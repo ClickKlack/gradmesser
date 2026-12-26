@@ -31,8 +31,15 @@ export default defineConfig(({ command }) => ({
     assetsDir: 'assets',
   },
   server: {
+    fs: {
+      // Nur diese Ordner ausliefern. Sonst wären über /@fs/ auch local/ und andere
+      // Projektdateien lesbar, sobald der Server mit --lan im WLAN erreichbar ist.
+      strict: true,
+      allow: ['frontend', 'public', 'node_modules'],
+    },
     proxy: {
-      '/api': 'http://127.0.0.1:8080',
+      // bin/dev-server setzt den Port, wenn er vom Standard abweicht.
+      '/api': `http://127.0.0.1:${process.env.GRADMESSER_API_PORT ?? '8080'}`,
     },
   },
 }));

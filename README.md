@@ -22,9 +22,10 @@ In `local/denylist.txt` gehören, je Zeile ein Begriff, alle Namen, Domains und 
 ## Entwickeln
 
 ```sh
-composer serve   # Schnittstelle auf http://127.0.0.1:8080
-npm run dev      # Oberfläche auf http://localhost:5173, leitet /api an Port 8080 weiter
+bin/dev-server   # oder: composer dev
 ```
+
+Erzeugt `build-info.json` und startet die Schnittstelle (PHP-Server, Port 8080) und die Oberfläche (Vite, http://localhost:5173, leitet `/api` an die Schnittstelle weiter). Strg+C beendet beide. Andere Ports: `bin/dev-server --api-port=9000 --web-port=3000`. Für Tests am Handy im selben WLAN: `bin/dev-server --lan`, dann die Adresse aus der Vite-Zeile „Network“ auf dem Handy öffnen. Funktionen, die HTTPS verlangen (Service Worker, Push), gehen so noch nicht. Die Konfiguration kommt aus `GRADMESSER_CONFIG` oder `local/config.php`.
 
 ## Prüfen
 

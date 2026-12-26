@@ -47,15 +47,14 @@
             "@analyse",
             "@test:coverage"
         ],
-        "serve": [
-            "@build-info",
+        "post-install-cmd": "git config core.hooksPath .githooks || true",
+        "dev": [
             "Composer\\Config::disableProcessTimeout",
-            "@php -S 127.0.0.1:8080 -t public public/index.php"
-        ],
-        "post-install-cmd": "git config core.hooksPath .githooks || true"
+            "@php bin/dev-server"
+        ]
     },
     "scripts-descriptions": {
         "check": "Alle Prüfungen des Backends: Formatierung, statische Analyse, Tests mit Abdeckung",
-        "serve": "Startet die Schnittstelle lokal auf Port 8080"
+        "dev": "Startet Schnittstelle und Oberfläche lokal (bin/dev-server)"
     }
 }
