@@ -21,6 +21,8 @@ final class StoredReading
         public readonly ?int $maxTenths,
         public readonly ?string $readingTime,
         public readonly ?string $readOn = null,
+        /** Bemerkung, etwa aus der Excel-Liste. */
+        public readonly ?string $note = null,
     ) {
     }
 

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
-import { useRouter } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import type { SlotRange } from '../api/ranges';
 import type { Comparison, Reading, ReadingRequest } from '../api/readings';
 import { periodStart, readingWindow, slotOf } from '../calendar';
@@ -12,7 +12,7 @@ import {
   type CaptureStep,
 } from '../capture-draft';
 import ValueEntry from '../components/ValueEntry.vue';
-import { formatDayMonth, formatTenths, formatWeekdayDayMonth } from '../format';
+import { formatDayMonth, formatTenths, formatWeekdayDayMonth, roundTenths } from '../format';
 import { t } from '../i18n';
 import type { TextKey } from '../locales/de';
 import { offlineStore, syncer } from '../offline';
@@ -28,9 +28,24 @@ import {
 import { berlinClock } from '../target-time';
 import { createUuid } from '../uuid';
 import { shiftTime } from '../capture-time';
+import { goBack } from '../go-back';
 
 const props = defineProps<{ date: string }>();
 const router = useRouter();
+// Aus „Frühere Werte“ geändert: zurück zum Stichtag. Dort steht niemand am
+// Thermometer, der Hinweis zum Zurücksetzen entfällt.
+const fromHistory = useRoute().query.from === 'day';
+const exitTo = fromHistory ? `/day/${props.date}` : '/';
+
+/** Aus „Frühere Werte“ zurück an dieselbe Stelle, sonst zur Startseite. */
+function leave(event: MouseEvent, navigate: (event: MouseEvent) => unknown): void {
+  if (fromHistory) {
+    event.preventDefault();
+    void goBack(router, exitTo);
+  } else {
+    void navigate(event);
+  }
+}
 
 type Field = 'current' | 'min' | 'max';
 type Screen =
@@ -262,7 +277,7 @@ async function keepMine(server: Reading | null): Promise<void> {
 async function keepServer(): Promise<void> {
   await offlineStore.remove(props.date, draft.value.clientUuid).catch(() => undefined);
   clearDraft(props.date);
-  await router.push('/');
+  await (fromHistory ? goBack(router, exitTo) : router.push(exitTo));
 }
 
 function shift(minutes: number): void {
@@ -301,7 +316,7 @@ function meanText(comparison: Comparison): string | null {
   return t('captureReferenceMean', {
     start: String(mean.start_year),
     end: String(mean.end_year),
-    value: formatTenths(Math.round(mean.mean_tenths)),
+    value: formatTenths(roundTenths(mean.mean_tenths)),
   });
 }
 </script>
@@ -309,7 +324,11 @@ function meanText(comparison: Comparison): string | null {
 <template>
   <div class="page capture">
     <header class="capture-header">
-      <RouterLink to="/" class="button button--small">{{ t('back') }}</RouterLink>
+      <RouterLink v-slot="{ href, navigate }" :to="exitTo" custom>
+        <a :href="href" class="button button--small" @click="leave($event, navigate)">{{
+          t('back')
+        }}</a>
+      </RouterLink>
       <p class="capture-date">{{ formatWeekdayDayMonth(date) }}</p>
     </header>
 
@@ -475,8 +494,12 @@ function meanText(comparison: Comparison): string | null {
     <section v-else-if="screen.kind === 'queued'" class="stack" data-test="queued">
       <h1 class="capture-title" role="status">{{ t('captureQueuedTitle') }}</h1>
       <p>{{ t('captureQueuedHint') }}</p>
-      <p class="notice">{{ t('captureResetThermometer') }}</p>
-      <RouterLink to="/" class="button button--primary">{{ t('captureDone') }}</RouterLink>
+      <p v-if="!fromHistory" class="notice">{{ t('captureResetThermometer') }}</p>
+      <RouterLink v-slot="{ href, navigate }" :to="exitTo" custom>
+        <a :href="href" class="button button--primary" @click="leave($event, navigate)">{{
+          t('captureDone')
+        }}</a>
+      </RouterLink>
       <button type="button" class="button button--secondary" @click="change">
         {{ t('captureQueuedChange') }}
       </button>
@@ -484,7 +507,7 @@ function meanText(comparison: Comparison): string | null {
 
     <section v-else-if="screen.kind === 'saved'" class="stack" data-test="saved">
       <h1 class="saved-title" role="status">{{ t('captureSavedTitle') }}</h1>
-      <p class="notice">{{ t('captureResetThermometer') }}</p>
+      <p v-if="!fromHistory" class="notice">{{ t('captureResetThermometer') }}</p>
       <div class="card stack">
         <p v-if="screen.comparison.previous_year.current_tenths !== null">
           {{
@@ -496,7 +519,11 @@ function meanText(comparison: Comparison): string | null {
         <p v-if="meanText(screen.comparison)">{{ meanText(screen.comparison) }}</p>
         <p v-if="recordLine(screen.comparison)">{{ recordLine(screen.comparison) }}</p>
       </div>
-      <RouterLink to="/" class="button button--primary">{{ t('captureDone') }}</RouterLink>
+      <RouterLink v-slot="{ href, navigate }" :to="exitTo" custom>
+        <a :href="href" class="button button--primary" @click="leave($event, navigate)">{{
+          t('captureDone')
+        }}</a>
+      </RouterLink>
     </section>
 
     <section v-else class="stack">

@@ -6,14 +6,28 @@ export type Role = 'recorder' | 'admin';
 export interface Session {
   user: { display_name: string; role: Role };
   device: { id: number; label: string };
+  /** Fehlt bei älteren Servern, solange nach einem Update noch beide Stände laufen. */
+  app?: { subtitle: string | null };
+}
+
+function isApp(value: unknown): boolean {
+  if (value === undefined) {
+    return true;
+  }
+  if (typeof value !== 'object' || value === null) {
+    return false;
+  }
+  const { subtitle } = value as Record<string, unknown>;
+  return subtitle === null || typeof subtitle === 'string';
 }
 
 export function isSession(value: unknown): value is Session {
   if (typeof value !== 'object' || value === null) {
     return false;
   }
-  const { user, device } = value as Record<string, Record<string, unknown> | undefined>;
+  const { user, device, app } = value as Record<string, Record<string, unknown> | undefined>;
   return (
+    isApp(app) &&
     typeof user?.display_name === 'string' &&
     (user.role === 'recorder' || user.role === 'admin') &&
     typeof device?.id === 'number' &&

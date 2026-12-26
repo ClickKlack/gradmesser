@@ -96,6 +96,20 @@ final class Config
     }
 
     /**
+     * Untertitel unter „Gradmesser“ im App-Kopf oder null für den Standardtext.
+     * Steht in der Konfiguration, weil er persönliche Angaben enthalten darf.
+     */
+    public function subtitle(): ?string
+    {
+        $value = $this->values['subtitle'] ?? null;
+        if (!is_string($value) || trim($value) === '') {
+            return null;
+        }
+
+        return trim($value);
+    }
+
+    /**
      * Cookies nur über HTTPS (SPEC 11). Abschalten nur zum Testen am Handy über
      * HTTP im eigenen WLAN; ein anderer Wert als false gilt als true.
      */

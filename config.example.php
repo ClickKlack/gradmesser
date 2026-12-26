@@ -26,6 +26,10 @@ return [
     // Leer lassen, wenn kein Verweis erscheinen soll.
     'repository_url' => 'https://github.com/example/gradmesser',
 
+    // Optional. Untertitel unter „Gradmesser“ im App-Kopf, nur für Angemeldete
+    // sichtbar. Leer lassen für den Standard „Temperaturen seit 1979“.
+    'subtitle' => 'Ein Temperaturarchiv',
+
     // Optional, Standard true. Anmelde-Cookies nur über HTTPS. Nur zum Testen am
     // Handy über HTTP im eigenen WLAN auf false setzen, nie auf dem Server.
     'secure_cookies' => true,

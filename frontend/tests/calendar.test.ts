@@ -6,6 +6,8 @@ import {
   previousReadingDate,
   readingDateForDay,
   readingDateOnOrAfter,
+  readingDatesOfMonth,
+  shiftMonth,
   readingWindow,
   slotOf,
 } from '../src/calendar';
@@ -79,5 +81,30 @@ describe('Zuordnung eines Tages', () => {
     expect(slotOf('2026-12-31')).toEqual({ month: 12, slot: 6 });
     expect(slotOf('2028-02-29')).toEqual({ month: 2, slot: 6 });
     expect(slotOf('2027-02-28')).toEqual({ month: 2, slot: 6 });
+  });
+});
+
+describe('Stichtage eines Monats', () => {
+  it('nennt sechs Stichtage mit dem Monatsletzten', () => {
+    expect(readingDatesOfMonth(2026, 12)).toEqual([
+      '2026-12-05',
+      '2026-12-10',
+      '2026-12-15',
+      '2026-12-20',
+      '2026-12-25',
+      '2026-12-31',
+    ]);
+    expect(readingDatesOfMonth(1979, 4).at(-1)).toBe('1979-04-30');
+  });
+
+  it('kennt den 29. Februar', () => {
+    expect(readingDatesOfMonth(2028, 2).at(-1)).toBe('2028-02-29');
+    expect(readingDatesOfMonth(2027, 2).at(-1)).toBe('2027-02-28');
+  });
+
+  it('blättert über den Jahreswechsel', () => {
+    expect(shiftMonth('2026-12', 1)).toBe('2027-01');
+    expect(shiftMonth('2027-01', -1)).toBe('2026-12');
+    expect(shiftMonth('1979-03', -2)).toBe('1979-01');
   });
 });

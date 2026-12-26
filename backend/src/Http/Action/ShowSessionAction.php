@@ -6,6 +6,7 @@ namespace Gradmesser\Http\Action;
 
 use Gradmesser\Http\JsonResponder;
 use Gradmesser\Http\RequestData;
+use Gradmesser\Http\SessionPayload;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 
@@ -14,12 +15,14 @@ use Psr\Http\Message\ServerRequestInterface;
  */
 final class ShowSessionAction
 {
-    public function __construct(private readonly JsonResponder $responder)
-    {
+    public function __construct(
+        private readonly JsonResponder $responder,
+        private readonly SessionPayload $payload,
+    ) {
     }
 
     public function __invoke(ServerRequestInterface $request, ResponseInterface $response): ResponseInterface
     {
-        return $this->responder->respond($response, RequestData::identityPayload(RequestData::identity($request)));
+        return $this->responder->respond($response, $this->payload->for(RequestData::identity($request)));
     }
 }

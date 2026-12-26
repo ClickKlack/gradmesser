@@ -9,6 +9,7 @@ import { formatDayMonth, formatLongDate, formatTenths, formatWeekdayDayMonth } f
 import { t } from '../i18n';
 import { offlineStore, syncer } from '../offline';
 import { cacheDue, cacheRanges, readCachedDue } from '../offline/due-cache';
+import { refreshRecentReadings } from '../offline/recent-readings';
 import type { QueuedReading } from '../offline/store';
 import { berlinClock, formatTargetTime, targetDistance, type LocalClock } from '../target-time';
 
@@ -94,6 +95,15 @@ async function refreshRanges(): Promise<void> {
   }
 }
 
+/** Die letzten 24 Monate für „Frühere Werte“ ohne Netz (SPEC 5.6). */
+async function refreshRecent(): Promise<void> {
+  try {
+    await refreshRecentReadings(api, offlineStore, berlinClock(new Date()).date);
+  } catch {
+    // Ohne Netz bleibt der zuletzt gespeicherte Stand.
+  }
+}
+
 async function loadStatus(): Promise<void> {
   try {
     status.value = await fetchStatus();
@@ -128,9 +138,11 @@ onMounted(() => {
   timer = setInterval(tick, 1000);
   document.addEventListener('visibilitychange', onVisible);
   window.addEventListener('online', refresh);
+  window.addEventListener('online', refreshRecent);
   // Nach jeder Übertragung neu laden: Der Server kennt dann den neuen Stand.
   unsubscribe = syncer.subscribe(() => void loadDue());
   void refreshRanges();
+  void refreshRecent();
   refresh();
 });
 
@@ -139,19 +151,12 @@ onUnmounted(() => {
   unsubscribe?.();
   document.removeEventListener('visibilitychange', onVisible);
   window.removeEventListener('online', refresh);
+  window.removeEventListener('online', refreshRecent);
 });
 </script>
 
 <template>
   <div class="page">
-    <header class="home-header">
-      <div>
-        <p class="app-name">{{ t('appName') }}</p>
-        <p class="app-subtitle">{{ t('appSubtitle') }}</p>
-      </div>
-      <RouterLink to="/settings" class="button button--small">{{ t('settingsTitle') }}</RouterLink>
-    </header>
-
     <main v-if="due" class="stack">
       <p class="today" data-test="today">{{ formatWeekdayDayMonth(due.today) }}</p>
       <p v-if="offline" class="notice" role="status" data-test="offline">{{ t('homeOffline') }}</p>
@@ -225,6 +230,14 @@ onUnmounted(() => {
             }}
           </p>
         </section>
+        <RouterLink
+          v-if="due.last_reading"
+          :to="`/day/${due.last_reading.reading_date}`"
+          class="button button--primary"
+          data-test="last-values"
+        >
+          {{ t('homeLastValues') }}
+        </RouterLink>
       </template>
 
       <section v-if="due.missed.length > 0" class="card stack" data-test="missed">
@@ -269,6 +282,13 @@ onUnmounted(() => {
           </div>
         </dl>
       </section>
+
+      <RouterLink to="/history" class="button button--secondary" data-test="history">
+        {{ t('homeHistory') }}
+      </RouterLink>
+      <RouterLink to="/analysis" class="button button--secondary" data-test="analysis">
+        {{ t('homeAnalysis') }}
+      </RouterLink>
     </main>
     <p v-else-if="dueFailed" class="notice" role="alert">{{ t('connectionFailed') }}</p>
 
@@ -289,23 +309,6 @@ onUnmounted(() => {
 </template>
 
 <style scoped>
-.home-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: var(--space-16);
-}
-
-.app-name {
-  font-size: 1.625rem;
-  font-weight: 700;
-  color: var(--color-primary);
-}
-
-.app-subtitle {
-  font-size: 1.25rem;
-}
-
 .home-title {
   margin: 0;
   font-size: 2.75rem;

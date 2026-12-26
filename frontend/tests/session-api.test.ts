@@ -17,6 +17,25 @@ function client(result: unknown): ApiClient & { request: ReturnType<typeof vi.fn
   };
 }
 
+describe('Untertitel in der Sitzung', () => {
+  it('nimmt einen Untertitel oder null an', () => {
+    expect(isSession({ ...session, app: { subtitle: 'Ein Archiv' } })).toBe(true);
+    expect(isSession({ ...session, app: { subtitle: null } })).toBe(true);
+  });
+
+  it('kommt ohne Angabe eines älteren Servers aus', () => {
+    expect(isSession(session)).toBe(true);
+  });
+
+  it.each([
+    ['Untertitel als Zahl', { subtitle: 1 }],
+    ['Untertitel fehlt', {}],
+    ['kein Objekt', 'x'],
+  ])('verwirft %s', (_label, app) => {
+    expect(isSession({ ...session, app })).toBe(false);
+  });
+});
+
 describe('Sitzung', () => {
   it('liefert die Sitzung', async () => {
     const api = client(session);

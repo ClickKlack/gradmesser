@@ -1,6 +1,7 @@
 import type { SlotRange } from './api/ranges';
 import { formatDayMonth } from './format';
 import { t } from './i18n';
+import type { TextKey } from './locales/de';
 import { formatDegrees } from './keypad-value';
 
 /** Werte einer Ablesung in Zehntelgrad, null = Wert fehlt. */
@@ -78,6 +79,35 @@ export function isWarning(value: unknown): value is Warning {
   );
 }
 
+const FIELD_LABELS: Record<(typeof FIELDS)[number], TextKey> = {
+  current: 'readingCurrent',
+  min: 'readingMin',
+  max: 'readingMax',
+};
+
+function isField(field: string | null): field is (typeof FIELDS)[number] {
+  return (FIELDS as readonly (string | null)[]).includes(field);
+}
+
+/**
+ * Rückfrage zur Spanne früherer Jahre. Fallen mehrere Messwerte auf, sähen
+ * gleiche Sätze doppelt aus; deshalb nennt jede ihren Messwert und die bisherige Grenze.
+ */
+function rangeText(warning: Warning, values: Values, readingDate: string, above: boolean): string {
+  const date = formatDayMonth(readingDate);
+  const field = warning.field;
+  const value = isField(field) ? values[field] : null;
+  if (!isField(field) || value === null || warning.limit_tenths === null) {
+    return t(above ? 'warningAboveKnownRange' : 'warningBelowKnownRange', { date });
+  }
+  return t(above ? 'warningAboveKnownRangeField' : 'warningBelowKnownRangeField', {
+    field: t(FIELD_LABELS[field]),
+    value: formatDegrees(value),
+    date,
+    limit: formatDegrees(warning.limit_tenths),
+  });
+}
+
 /** Deutscher Text zur Rückfrage. Unbekannte Codes fragen allgemein nach. */
 export function warningText(warning: Warning, values: Values, readingDate: string): string {
   const { current, min, max } = values;
@@ -95,9 +125,9 @@ export function warningText(warning: Warning, values: Values, readingDate: strin
     case 'min_above_max':
       return t('warningMinAboveMax');
     case 'above_known_range':
-      return t('warningAboveKnownRange', { date: formatDayMonth(readingDate) });
+      return rangeText(warning, values, readingDate, true);
     case 'below_known_range':
-      return t('warningBelowKnownRange', { date: formatDayMonth(readingDate) });
+      return rangeText(warning, values, readingDate, false);
     default:
       return t('warningUnknown');
   }

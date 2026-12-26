@@ -10,6 +10,8 @@ use Gradmesser\Capture\ReadMoment;
 use Gradmesser\Clock\Clock;
 use Gradmesser\Database\Timestamp;
 use Gradmesser\Import\ImportedReading;
+use Gradmesser\Statistics\ReadingSeries;
+use Gradmesser\Statistics\SlotReading;
 use PDO;
 use RuntimeException;
 
@@ -30,7 +32,8 @@ final class ReadingRepository
     public function findAll(): array
     {
         $statement = $this->pdo->prepare(
-            'SELECT id, reading_date, source, version, current_tenths, min_tenths, max_tenths, reading_time, read_on
+            'SELECT id, reading_date, source, version, current_tenths, min_tenths, max_tenths, reading_time, read_on,
+                note
              FROM readings ORDER BY reading_date'
         );
         $statement->execute();
@@ -41,6 +44,32 @@ final class ReadingRepository
         }
 
         return $readings;
+    }
+
+    /**
+     * Alle Ablesungen für die Auswertung, nach Stichtag sortiert.
+     */
+    public function findSeries(): ReadingSeries
+    {
+        $statement = $this->pdo->prepare(
+            'SELECT reading_date, year, month, slot, current_tenths, min_tenths, max_tenths
+             FROM readings ORDER BY reading_date'
+        );
+        $statement->execute();
+        $readings = [];
+        foreach ($statement->fetchAll() as $row) {
+            /** @var array{reading_date: string, year: int, month: int, slot: int, current_tenths: ?int,
+             *     min_tenths: ?int, max_tenths: ?int} $row */
+            $readings[] = new SlotReading(
+                $row['reading_date'],
+                $row['year'],
+                $row['month'],
+                $row['slot'],
+                new ReadingValues($row['current_tenths'], $row['min_tenths'], $row['max_tenths']),
+            );
+        }
+
+        return new ReadingSeries($readings);
     }
 
     /**
@@ -60,12 +89,41 @@ final class ReadingRepository
     }
 
     /**
+     * Ablesungen von $from bis $to einschließlich, nach Stichtag sortiert.
+     *
+     * @return list<StoredReading>
+     */
+    public function findBetween(string $from, string $to): array
+    {
+        $statement = $this->pdo->prepare(
+            'SELECT id, reading_date, source, version, current_tenths, min_tenths, max_tenths, reading_time, read_on,
+                note
+             FROM readings WHERE reading_date BETWEEN ? AND ? ORDER BY reading_date'
+        );
+        $statement->execute([$from, $to]);
+
+        return array_values(array_map(self::toStoredReading(...), $statement->fetchAll()));
+    }
+
+    /**
+     * Löscht nur, wenn niemand die Ablesung inzwischen geändert hat.
+     */
+    public function delete(int $id, int $expectedVersion): bool
+    {
+        $statement = $this->pdo->prepare('DELETE FROM readings WHERE id = ? AND version = ?');
+        $statement->execute([$id, $expectedVersion]);
+
+        return $statement->rowCount() === 1;
+    }
+
+    /**
      * Die Ablesung mit dem jüngsten Stichtag, nicht die zuletzt geänderte.
      */
     public function findLatest(): ?StoredReading
     {
         $statement = $this->pdo->prepare(
-            'SELECT id, reading_date, source, version, current_tenths, min_tenths, max_tenths, reading_time, read_on
+            'SELECT id, reading_date, source, version, current_tenths, min_tenths, max_tenths, reading_time, read_on,
+                note
              FROM readings ORDER BY reading_date DESC LIMIT 1'
         );
         $statement->execute();
@@ -80,7 +138,8 @@ final class ReadingRepository
     public function findByDate(string $date): ?StoredReading
     {
         $statement = $this->pdo->prepare(
-            'SELECT id, reading_date, source, version, current_tenths, min_tenths, max_tenths, reading_time, read_on
+            'SELECT id, reading_date, source, version, current_tenths, min_tenths, max_tenths, reading_time, read_on,
+                note
              FROM readings WHERE reading_date = ?'
         );
         $statement->execute([$date]);
@@ -246,7 +305,7 @@ final class ReadingRepository
     private static function toStoredReading(array $row): StoredReading
     {
         /** @var array{id: int, reading_date: string, source: string, version: int, current_tenths: ?int,
-         *     min_tenths: ?int, max_tenths: ?int, reading_time: ?string, read_on: ?string} $row */
+         *     min_tenths: ?int, max_tenths: ?int, reading_time: ?string, read_on: ?string, note: ?string} $row */
         return new StoredReading(
             $row['id'],
             $row['reading_date'],
@@ -257,6 +316,7 @@ final class ReadingRepository
             $row['max_tenths'],
             $row['reading_time'],
             $row['read_on'],
+            $row['note'],
         );
     }
 

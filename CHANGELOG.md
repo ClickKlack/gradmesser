@@ -2,6 +2,17 @@
 
 Jeder Eintrag beschreibt in Alltagssprache, was sich für die Nutzer ändert. Die Über-Seite zeigt die letzten fünf Einträge.
 
+## 0.6.0 – 2026-12-26
+
+- Unter „Frühere Werte“ lassen sich alle Ablesungen seit 1979 Monat für Monat ansehen. Jeder Stichtag zeigt seine Werte im Vergleich mit allen Jahren, mit Rang, Rekorden und einem Verlauf über alle Jahre.
+- Neue Auswertungen für einen Monat und ein Jahr, mit Diagramm, Tabelle und dem Vergleich mit den üblichen Werten.
+- Zahlentabellen wie in Excel: Monate je Jahr, alle Ablesetage und eine Jahresliste. Mit Hervorhebung des wärmsten und kältesten Jahres und Kopieren nach Excel.
+- Rekorde: die wärmsten und kältesten Werte, die größte Spanne und die größten Sprünge, gesamt oder für einen Monat.
+- Frost und Hitze: Anzahl je Jahr, erster und letzter Frost je Winter und die längsten Folgen.
+- Ein einheitlicher Kopf führt von jeder Seite zurück zur Startseite.
+- Die Werte der letzten 24 Monate lassen sich auch ohne Internet ansehen.
+- Rückfragen bei ungewöhnlichen Werten nennen jetzt den Messwert und den bisherigen Rekord.
+
 ## 0.5.0 – 2026-12-26
 
 - Handys werden einmal mit einem Code oder QR-Code gekoppelt und bleiben angemeldet. Unter „Meine Geräte“ lassen sich Geräte sehen und sperren.

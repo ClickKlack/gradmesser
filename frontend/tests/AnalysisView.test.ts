@@ -1,0 +1,76 @@
+import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createMemoryHistory, createRouter } from 'vue-router';
+import { routes } from '../src/router';
+import AnalysisView from '../src/views/AnalysisView.vue';
+import MoreAnalysisView from '../src/views/MoreAnalysisView.vue';
+
+let wide = false;
+
+async function render(component = AnalysisView) {
+  const router = createRouter({ history: createMemoryHistory(), routes });
+  await router.push('/analysis');
+  const wrapper = mount(component, { global: { plugins: [router] } });
+  await flushPromises();
+  return wrapper;
+}
+
+describe('AnalysisView', () => {
+  enableAutoUnmount(afterEach);
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    wide = false;
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: wide && query === '(min-width: 62.5rem)',
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }));
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it('zeigt am Handy fünf große Knöpfe und „Mehr Auswertungen“', async () => {
+    vi.setSystemTime(new Date('2026-12-26T09:00:00Z'));
+    const wrapper = await render();
+    const links = wrapper
+      .findAll('.analysis-links a')
+      .map((link) => [link.text(), link.attributes('href')]);
+
+    expect(wrapper.get('h1').text()).toBe('Auswertung');
+    expect(links).toEqual([
+      ['Ein Tag', '/history'],
+      ['Dieser Monat', '/month/2026-12'],
+      ['Dieses Jahr', '/year/2026'],
+      ['Rekorde', '/records'],
+      ['Frost und Hitze', '/frost'],
+    ]);
+    expect(wrapper.get('[data-test="more"]').attributes('href')).toBe('/analysis/more');
+  });
+
+  it('führt am Desktop auch direkt zu den Zahlentabellen', async () => {
+    wide = true;
+    vi.setSystemTime(new Date('2026-12-26T09:00:00Z'));
+    const wrapper = await render();
+
+    expect(wrapper.get('[data-test="tables"]').attributes('href')).toBe('/tables');
+  });
+
+  it('nimmt beim Jahreswechsel den Tag in Berlin', async () => {
+    vi.setSystemTime(new Date('2026-12-31T23:30:00Z'));
+    const wrapper = await render();
+
+    expect(wrapper.get('[data-test="this-month"]').attributes('href')).toBe('/month/2027-01');
+    expect(wrapper.get('[data-test="this-year"]').attributes('href')).toBe('/year/2027');
+  });
+
+  it('listet unter „Mehr Auswertungen“ die Zahlentabellen', async () => {
+    const wrapper = await render(MoreAnalysisView);
+
+    expect(wrapper.get('h1').text()).toBe('Mehr Auswertungen');
+    expect(wrapper.get('[data-test="tables"]').attributes('href')).toBe('/tables');
+  });
+});

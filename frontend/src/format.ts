@@ -50,6 +50,11 @@ export function formatWeekdayDayMonth(isoDate: string): string {
   return weekdayDayMonth.format(parseIsoDate(isoDate));
 }
 
+/** Zehntelgrad ohne Einheit für Tabellen, deren Kopf die Einheit nennt: „−3,7“, fehlend „–“. */
+export function formatDegrees(tenths: number | null): string {
+  return formatTenths(tenths).replace(' °C', '');
+}
+
 /** Zehntelgrad als „−3,7 °C“ mit echtem Minuszeichen (SPEC 6.2), fehlender Wert als „–“. */
 export function formatTenths(tenths: number | null): string {
   if (tenths === null) {
@@ -66,6 +71,13 @@ const shortDate = new Intl.DateTimeFormat('de-DE', {
   timeZone: 'Europe/Berlin',
 });
 
+/** ISO-Datum als „20.07.2007“ für Ranglisten, in denen das Jahr zählt. */
+export function formatShortDate(isoDate: string): string {
+  const date = parseIsoDate(isoDate);
+  const pad = (value: number): string => String(value).padStart(2, '0');
+  return `${pad(date.getUTCDate())}.${pad(date.getUTCMonth() + 1)}.${date.getUTCFullYear()}`;
+}
+
 /**
  * Formatiert einen Zeitpunkt aus der Datenbank (UTC, „2027-03-14T23:30:00Z“)
  * als Tag in deutscher Ortszeit: „15.03.2027“.
@@ -76,4 +88,62 @@ export function formatTimestampDate(timestamp: string): string {
     throw new Error(`Ungültiger Zeitpunkt: ${timestamp}`);
   }
   return shortDate.format(date);
+}
+
+const monthYear = new Intl.DateTimeFormat('de-DE', {
+  month: 'long',
+  year: 'numeric',
+  timeZone: 'UTC',
+});
+const monthLong = new Intl.DateTimeFormat('de-DE', { month: 'long', timeZone: 'UTC' });
+const monthShort = new Intl.DateTimeFormat('de-DE', { month: 'short', timeZone: 'UTC' });
+
+/** „Dezember 2026“ */
+export function formatMonthYear(year: number, month: number): string {
+  return monthYear.format(new Date(Date.UTC(year, month - 1, 1)));
+}
+
+/** Voller Monatsname, „Juli“. */
+export function formatMonthName(month: number): string {
+  return monthLong.format(new Date(Date.UTC(2000, month - 1, 1)));
+}
+
+/** Kurzname eines Monats für Achsen, „Jan“ bis „Dez“, ohne Punkt. */
+export function formatMonthShort(month: number): string {
+  return monthShort.format(new Date(Date.UTC(2000, month - 1, 1))).replace('.', '');
+}
+
+/** „20.12.“ für die Achse, wenn das Jahr schon im Titel steht. */
+export function formatDayMonthShort(isoDate: string): string {
+  const [, month, day] = isoDate.split('-').map(Number) as [number, number, number];
+  return `${day}.${month}.`;
+}
+
+/**
+ * Rundet auf ganze Zehntel, die Hälfte weg von null wie Excel und PHP.
+ * Math.round allein machte aus −5,5 Zehnteln −5 statt −6.
+ */
+export function roundTenths(tenths: number): number {
+  return Math.sign(tenths) * Math.round(Math.abs(tenths));
+}
+
+/**
+ * Kommazahl in Zehnteln, etwa ein Mittel, als „−3,7“; gerundet wird erst hier
+ * (CLAUDE.md, Kapitel 5).
+ */
+export function formatMeanDegrees(tenths: number | null): string {
+  return formatDegrees(tenths === null ? null : roundTenths(tenths));
+}
+
+/** Abweichung mit Vorzeichen: „+1,2“, „−0,8“, „±0,0“. */
+export function formatSignedDegrees(tenths: number | null): string {
+  if (tenths === null) {
+    return '–';
+  }
+  const rounded = roundTenths(tenths);
+  const text = formatDegrees(Math.abs(rounded));
+  if (rounded === 0) {
+    return `\u00b1${text}`;
+  }
+  return `${rounded > 0 ? '+' : '\u2212'}${text}`;
 }
