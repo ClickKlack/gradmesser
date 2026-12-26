@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import PageHeader from '../components/PageHeader.vue';
+import TargetTimeCard from '../components/TargetTimeCard.vue';
 import { t } from '../i18n';
 import { currentSession } from '../session';
 </script>
@@ -7,6 +8,7 @@ import { currentSession } from '../session';
 <template>
   <div class="page">
     <PageHeader :title="t('settingsTitle')" back-to="/" />
+    <TargetTimeCard />
     <nav class="stack">
       <RouterLink
         v-if="currentSession?.user.role === 'recorder'"

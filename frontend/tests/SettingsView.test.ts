@@ -1,17 +1,25 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { flushPromises } from '@vue/test-utils';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { resetSession, setSession } from '../src/session';
 import SettingsView from '../src/views/SettingsView.vue';
 import { mountWithRouter } from './support/mountWithRouter';
 
+vi.mock('../src/api/settings', () => ({
+  fetchSettings: vi.fn().mockResolvedValue({ target_time: '17:00' }),
+  saveTargetTime: vi.fn(),
+}));
+
 describe('SettingsView', () => {
   afterEach(() => resetSession());
 
-  it('zeigt Titel, Zurück und Über Gradmesser', async () => {
+  it('zeigt Titel, Zurück, Richtwert und Über Gradmesser', async () => {
     const { wrapper } = await mountWithRouter(SettingsView, '/settings');
+    await flushPromises();
 
     expect(wrapper.get('h1').text()).toBe('Einstellungen');
     expect(wrapper.get('a[href="/"]').text()).toBe('Zurück');
     expect(wrapper.get('a[href="/about"]').text()).toBe('Über Gradmesser');
+    expect(wrapper.get('[data-test="target-time"]').text()).toContain('17:00 Uhr');
   });
 
   it('zeigt die Verwaltung nur dem Admin', async () => {

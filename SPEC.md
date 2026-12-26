@@ -785,6 +785,8 @@ JSON unter `/api/v1`. Temperaturen als ganze Zehntel, Datumswerte im ISO-Format.
 | GET | `/readings/{date}` | ein Stichtag mit Vergleichswerten |
 | PUT | `/readings/{date}` | anlegen oder ändern, mit `client_uuid` und `version` |
 | DELETE | `/readings/{date}` | nur Admin |
+| GET | `/settings` | Einstellungen, etwa der Richtwert |
+| PUT | `/settings/target-time` | Richtwert ändern |
 | POST, DELETE | `/push/subscription` | Erinnerung ein- und ausschalten |
 | GET | `/statistics/{view}` | Auswertungen A1–A15 |
 | GET | `/tables/{view}?metric=&statistic=&from=&to=` | Zahlentabellen T1–T3 |

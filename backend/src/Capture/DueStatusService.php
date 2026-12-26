@@ -8,23 +8,20 @@ use DateTimeZone;
 use Gradmesser\Bootstrap;
 use Gradmesser\Calendar\DueDates;
 use Gradmesser\Calendar\ReadingDate;
-use Gradmesser\Calendar\TargetTime;
 use Gradmesser\Clock\Clock;
 use Gradmesser\Repository\ReadingRepository;
-use Gradmesser\Repository\SettingsRepository;
 use Gradmesser\Repository\StoredReading;
+use Gradmesser\Settings\TargetTimeSetting;
 
 /**
  * Stand für den Startbildschirm: offene Stichtage, Richtwert, letzte Ablesung (SPEC 5.1).
  */
 final class DueStatusService
 {
-    public const TARGET_TIME_KEY = 'target_time';
-
     public function __construct(
         private readonly Clock $clock,
         private readonly ReadingRepository $readings,
-        private readonly SettingsRepository $settings,
+        private readonly TargetTimeSetting $targetTime,
     ) {
     }
 
@@ -48,17 +45,12 @@ final class DueStatusService
 
         return [
             'today' => $today,
-            'target_time' => $this->targetTime()->toString(),
+            'target_time' => $this->targetTime->get()->toString(),
             'open' => $open,
             'missed' => array_map(static fn (ReadingDate $date): string => $date->toDateString(), $due->missed),
             'next' => $due->next()->toDateString(),
             'last_reading' => self::lastReading($this->readings->findLatest()),
         ];
-    }
-
-    private function targetTime(): TargetTime
-    {
-        return TargetTime::fromString($this->settings->get(self::TARGET_TIME_KEY) ?? TargetTime::DEFAULT);
     }
 
     /**

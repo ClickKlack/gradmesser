@@ -20,6 +20,7 @@ use Gradmesser\Http\Action\OwnPairingCodeAction;
 use Gradmesser\Http\Action\RedeemPairingCodeAction;
 use Gradmesser\Http\Action\DueStatusAction;
 use Gradmesser\Http\Action\PutReadingAction;
+use Gradmesser\Http\Action\SettingsAction;
 use Gradmesser\Http\Action\ShowSessionAction;
 use Gradmesser\Http\Action\StatusAction;
 use Gradmesser\Http\Csrf\CsrfStorage;
@@ -108,6 +109,8 @@ final class AppFactory
                 $signedIn->get('/session', ShowSessionAction::class);
                 $signedIn->get('/due', DueStatusAction::class);
                 $signedIn->put('/readings/{date}', PutReadingAction::class);
+                $signedIn->get('/settings', SettingsAction::class . ':show');
+                $signedIn->put('/settings/target-time', SettingsAction::class . ':updateTargetTime');
                 $signedIn->delete('/session', LogoutAction::class);
                 $signedIn->post('/pairing/code', OwnPairingCodeAction::class . ':create');
                 $signedIn->get('/pairing/code', OwnPairingCodeAction::class . ':status');
