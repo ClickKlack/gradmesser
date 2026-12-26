@@ -11,6 +11,7 @@ local/
 /build-info.json
 /public/assets/
 /public/index.html
+/public/about.json
 
 # Laufzeitdaten
 *.sqlite

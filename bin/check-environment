@@ -1,0 +1,44 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+// Prüft PHP, Erweiterungen, Schreibrechte, Datenbank und die Verbindung zum DWD.
+// Läuft lokal und auf dem Server. Die Admin-Seite dafür folgt mit der Anmeldung.
+
+use Gradmesser\Bootstrap;
+use Gradmesser\Clock\SystemClock;
+use Gradmesser\Database\Migration;
+use Gradmesser\Database\Migrator;
+use Gradmesser\Environment\CurlHttpProbe;
+use Gradmesser\Environment\EnvironmentCheck;
+
+$projectRoot = dirname(__DIR__);
+require $projectRoot . '/vendor/autoload.php';
+
+try {
+    $configPath = getenv('GRADMESSER_CONFIG');
+    $bootstrap = new Bootstrap($projectRoot, $configPath === false ? null : $configPath);
+    $config = $bootstrap->loadConfig();
+} catch (Throwable $exception) {
+    echo "✗ Konfiguration: " . $exception->getMessage() . "\n";
+    exit(1);
+}
+echo "✓ Konfiguration vollständig\n";
+
+$check = new EnvironmentCheck(
+    PHP_VERSION,
+    static fn (string $extension): bool => extension_loaded($extension),
+    static fn (string $directory): bool => is_dir($directory) && is_writable($directory),
+    static fn (): array => array_map(
+        static fn (Migration $migration): string => $migration->label(),
+        (new Migrator($bootstrap->openDatabase($config), $projectRoot . '/backend/migrations', new SystemClock()))
+            ->pending()
+    ),
+    new CurlHttpProbe(),
+);
+$results = $check->run($config);
+foreach ($results as $result) {
+    echo $result->line() . "\n";
+}
+exit(EnvironmentCheck::allPassed($results) ? 0 : 1);

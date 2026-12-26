@@ -1,8 +1,8 @@
-vendor/
+/vendor/
 node_modules/
-public/
-build/
-local/
+/public/
+/build/
+/local/
 *.md
 *.php
 composer.json

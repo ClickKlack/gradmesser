@@ -26,7 +26,12 @@ final class AppTest extends TestCase
         self::assertSame(200, $response->getStatusCode());
         self::assertSame('application/json; charset=utf-8', $response->getHeaderLine('Content-Type'));
         self::assertSame(
-            ['version' => '1.9.0', 'build_date' => '2027-03-14', 'commit' => 'abc1234'],
+            [
+                'version' => '1.9.0',
+                'build_date' => '2027-03-14',
+                'commit' => 'abc1234',
+                'repository_url' => 'https://example.org/gradmesser',
+            ],
             json_decode((string) $response->getBody(), true)
         );
     }
@@ -76,7 +81,11 @@ final class AppTest extends TestCase
             }
         };
         $app = AppFactory::create(
-            Config::fromArray(['log_path' => '/nicht/benutzt', 'database_path' => '/nicht/benutzt.sqlite']),
+            Config::fromArray([
+                'log_path' => '/nicht/benutzt',
+                'database_path' => '/nicht/benutzt.sqlite',
+                'repository_url' => 'https://example.org/gradmesser',
+            ]),
             BuildInfo::fromArray(['version' => '1.9.0', 'build_date' => '2027-03-14', 'commit' => 'abc1234']),
             $logger,
         );

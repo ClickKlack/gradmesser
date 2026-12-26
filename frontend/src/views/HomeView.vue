@@ -18,9 +18,12 @@ onMounted(async () => {
 
 <template>
   <div class="page">
-    <header class="app-header">
-      <p class="app-name">{{ t('appName') }}</p>
-      <p class="app-subtitle">{{ t('appSubtitle') }}</p>
+    <header class="home-header">
+      <div>
+        <p class="app-name">{{ t('appName') }}</p>
+        <p class="app-subtitle">{{ t('appSubtitle') }}</p>
+      </div>
+      <RouterLink to="/settings" class="button button--small">{{ t('settingsTitle') }}</RouterLink>
     </header>
 
     <main class="card">
@@ -42,12 +45,11 @@ onMounted(async () => {
 </template>
 
 <style scoped>
-.page {
+.home-header {
   display: flex;
-  flex-direction: column;
-  gap: var(--space-24);
-  min-height: 100vh;
-  padding: var(--space-20);
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--space-16);
 }
 
 .app-name {
@@ -60,23 +62,11 @@ onMounted(async () => {
   font-size: 1.25rem;
 }
 
-.card {
-  background: var(--color-surface);
-  border-radius: var(--radius-large);
-  padding: var(--space-24);
-}
-
 .version {
   margin-top: auto;
 }
 
 .commit {
   font-variant-numeric: tabular-nums;
-}
-
-.notice {
-  background: var(--color-notice);
-  border-radius: var(--radius-large);
-  padding: var(--space-16);
 }
 </style>

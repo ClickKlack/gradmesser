@@ -21,9 +21,12 @@ Danach die Datenbank anlegen oder auf den neuesten Stand bringen:
 
 ```sh
 mkdir -p local/data      # Ordner aus database_path, außerhalb von public/
+mkdir -p local/logs      # Ordner aus log_path
 bin/migrate              # führt ausstehende Migrationen aus
 bin/migrate --status     # zeigt nur, was aussteht
 ```
+
+Ob die Umgebung passt, zeigt `bin/check-environment`: PHP-Version und Erweiterungen, beschreibbare Ordner für Log und Datenbank, ausstehende Migrationen und die Erreichbarkeit des Deutschen Wetterdienstes. HTTPS, Cron und Mailversand lassen sich erst auf dem Server prüfen und erscheinen als übersprungen. Der Befehl endet mit Status 1, wenn eine Prüfung fehlschlägt.
 
 In `local/denylist.txt` gehören, je Zeile ein Begriff, alle Namen, Domains und Adressen, die nie ins Repository dürfen. Ohne diese Datei bricht der Hook vor dem Commit ab.
 
@@ -50,7 +53,7 @@ Mindestabdeckung: 90 % insgesamt, 100 % für die Bereiche in `coverage-threshold
 npm run build
 ```
 
-Erzeugt `build-info.json` (Version, Datum, Commit-Kürzel) und die Oberfläche in `public/`. Der Webroot ist `public/`, die Konfiguration liegt außerhalb davon. Ihr Pfad kommt aus der Umgebungsvariablen `GRADMESSER_CONFIG`, sonst gilt `local/config.php` neben `public/`.
+Erzeugt `build-info.json` (Version, Datum, Commit-Kürzel) und die Oberfläche in `public/`, dazu `public/about.json` für die Über-Seite: die letzten fünf Einträge aus `CHANGELOG.md` und alle ausgelieferten Bibliotheken mit Version, Lizenz und Lizenztext. PHP-Pakete kommen aus `composer.lock` ohne Entwicklungspakete, npm-Pakete aus dem fertigen Bundle. Fehlt bei einer Bibliothek eine Angabe, bricht der Build ab. Der Webroot ist `public/`, die Konfiguration liegt außerhalb davon. Ihr Pfad kommt aus der Umgebungsvariablen `GRADMESSER_CONFIG`, sonst gilt `local/config.php` neben `public/`.
 
 ## Datenbank
 

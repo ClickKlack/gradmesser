@@ -2,6 +2,10 @@
 
 Jeder Eintrag beschreibt in Alltagssprache, was sich für die Nutzer ändert. Die Über-Seite zeigt die letzten fünf Einträge.
 
+## 0.4.0 – 2026-12-26
+
+- Unter Einstellungen gibt es jetzt die Seite „Über Gradmesser“ mit Version, Neuigkeiten, Quellen und allen verwendeten Bibliotheken samt Lizenz.
+
 ## 0.3.0 – 2026-12-26
 
 - Alle Ablesungen seit 1979 lassen sich aus der Excel-Liste übernehmen, mit den bekannten Uhrzeiten vom Zettel.

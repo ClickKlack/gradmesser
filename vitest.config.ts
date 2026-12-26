@@ -9,8 +9,9 @@ export default defineConfig({
     sequence: { shuffle: true },
     coverage: {
       provider: 'v8',
-      include: ['frontend/src/**/*.{ts,vue}'],
-      exclude: ['frontend/src/main.ts', 'frontend/src/**/*.d.ts'],
+      include: ['frontend/src/**/*.{ts,vue}', 'frontend/build/**/*.ts'],
+      // Das Plugin selbst verbindet nur Dateisystem und Vite; die Logik steckt in changelog.ts und licenses.ts.
+      exclude: ['frontend/src/main.ts', 'frontend/src/**/*.d.ts', 'frontend/build/about-plugin.ts'],
       reportsDirectory: 'build/coverage-frontend',
       thresholds: { lines: 90 },
     },

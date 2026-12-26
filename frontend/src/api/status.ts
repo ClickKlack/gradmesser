@@ -3,6 +3,7 @@ export interface ServerStatus {
   version: string;
   build_date: string;
   commit: string;
+  repository_url: string | null;
 }
 
 function isServerStatus(value: unknown): value is ServerStatus {
@@ -13,7 +14,8 @@ function isServerStatus(value: unknown): value is ServerStatus {
   return (
     typeof record.version === 'string' &&
     typeof record.build_date === 'string' &&
-    typeof record.commit === 'string'
+    typeof record.commit === 'string' &&
+    (typeof record.repository_url === 'string' || record.repository_url === null)
   );
 }
 

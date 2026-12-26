@@ -10,4 +10,15 @@ describe('router', () => {
 
     expect(router.currentRoute.value.name).toBe('home');
   });
+
+  it.each([
+    ['/settings', 'settings'],
+    ['/about', 'about'],
+  ])('kennt %s', async (path, name) => {
+    const router = createRouter({ history: createMemoryHistory(), routes });
+
+    await router.push(path);
+
+    expect(router.currentRoute.value.name).toBe(name);
+  });
 });
