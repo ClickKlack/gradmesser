@@ -96,4 +96,13 @@ final class PairingCodeRepository
 
         return $statement->rowCount() === 1;
     }
+
+    /** Löscht Codes, die vor $before abgelaufen sind, egal ob benutzt oder nicht. */
+    public function deleteExpiredBefore(DateTimeImmutable $before): int
+    {
+        $statement = $this->pdo->prepare('DELETE FROM pairing_codes WHERE expires_at < ?');
+        $statement->execute([Timestamp::format($before)]);
+
+        return $statement->rowCount();
+    }
 }

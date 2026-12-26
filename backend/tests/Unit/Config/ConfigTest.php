@@ -138,6 +138,31 @@ final class ConfigTest extends TestCase
         self::assertNull(Config::fromArray(self::VALID + ['subtitle' => $value])->subtitle());
     }
 
+    public function testBackupPathAndCronTokenAreOptional(): void
+    {
+        $config = Config::fromArray(self::VALID);
+
+        self::assertNull($config->backupPath());
+        self::assertNull($config->cronToken());
+    }
+
+    #[DataProvider('emptyRepositoryUrls')]
+    public function testEmptyBackupPathAndCronTokenMeanNotConfigured(mixed $value): void
+    {
+        $config = Config::fromArray(self::VALID + ['backup_path' => $value, 'cron_token' => $value]);
+
+        self::assertNull($config->backupPath());
+        self::assertNull($config->cronToken());
+    }
+
+    public function testBackupPathAndCronTokenAreTrimmed(): void
+    {
+        $config = Config::fromArray(self::VALID + ['backup_path' => ' /srv/backups ', 'cron_token' => ' geheim ']);
+
+        self::assertSame('/srv/backups', $config->backupPath());
+        self::assertSame('geheim', $config->cronToken());
+    }
+
     public function testCookiesAreSecureByDefault(): void
     {
         self::assertTrue(Config::fromArray(['log_path' => '/l', 'database_path' => '/d.sqlite'])->secureCookies());

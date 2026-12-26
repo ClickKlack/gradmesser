@@ -83,11 +83,27 @@ export function formatShortDate(isoDate: string): string {
  * als Tag in deutscher Ortszeit: „15.03.2027“.
  */
 export function formatTimestampDate(timestamp: string): string {
+  return shortDate.format(parseTimestamp(timestamp));
+}
+
+const shortTime = new Intl.DateTimeFormat('de-DE', {
+  hour: '2-digit',
+  minute: '2-digit',
+  timeZone: 'Europe/Berlin',
+});
+
+/** Zeitpunkt aus der Datenbank mit Uhrzeit in Ortszeit: „15.03.2027, 00:30 Uhr“ */
+export function formatTimestamp(timestamp: string): string {
+  const date = parseTimestamp(timestamp);
+  return `${shortDate.format(date)}, ${shortTime.format(date)} Uhr`;
+}
+
+function parseTimestamp(timestamp: string): Date {
   const date = new Date(timestamp);
   if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/.test(timestamp) || Number.isNaN(date.getTime())) {
     throw new Error(`Ungültiger Zeitpunkt: ${timestamp}`);
   }
-  return shortDate.format(date);
+  return date;
 }
 
 const monthYear = new Intl.DateTimeFormat('de-DE', {

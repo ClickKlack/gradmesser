@@ -61,6 +61,22 @@ final class Bootstrap
     }
 
     /**
+     * Container ohne Web-Anwendung, etwa für den Cron.
+     */
+    public function createContainer(): Container
+    {
+        $config = $this->loadConfig();
+        $buildInfo = BuildInfo::fromFile($this->projectRoot . '/build-info.json');
+
+        return ContainerFactory::create(
+            $config,
+            $buildInfo,
+            self::createLogger($config, $buildInfo),
+            $this->openDatabase($config),
+        );
+    }
+
+    /**
      * Lädt die Konfiguration und prüft dabei die Lage der Datenbank, damit ein
      * Fehler schon beim Start auffällt und nicht erst beim ersten Zugriff.
      */

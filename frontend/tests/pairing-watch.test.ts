@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PairingStatus } from '../src/api/devices';
 import { PAIRING_POLL_MS, pairingOutcome, watchPairing } from '../src/pairing-watch';
-import { formatTimestampDate } from '../src/format';
+import { formatTimestamp, formatTimestampDate } from '../src/format';
 import { qrPath } from '../src/qr';
 
 const pending: PairingStatus = { state: 'pending', id: 5, device_label: null };
@@ -73,6 +73,21 @@ describe('formatTimestampDate', () => {
 
   it.each(['2027-03-14', '2027-13-01T00:00:00Z', 'gestern'])('lehnt %s ab', (value) => {
     expect(() => formatTimestampDate(value)).toThrow('Ungültiger Zeitpunkt');
+  });
+});
+
+describe('formatTimestamp', () => {
+  it.each([
+    ['2027-03-14T15:05:00Z', '14.03.2027, 16:05 Uhr'],
+    ['2027-07-14T22:30:00Z', '15.07.2027, 00:30 Uhr'],
+    ['2027-10-31T00:30:00Z', '31.10.2027, 02:30 Uhr'],
+    ['2027-10-31T01:30:00Z', '31.10.2027, 02:30 Uhr'],
+  ])('%s → %s mit Sommer- und Winterzeit', (timestamp, expected) => {
+    expect(formatTimestamp(timestamp)).toBe(expected);
+  });
+
+  it('lehnt ungültige Zeitpunkte ab', () => {
+    expect(() => formatTimestamp('heute')).toThrow('Ungültiger Zeitpunkt');
   });
 });
 

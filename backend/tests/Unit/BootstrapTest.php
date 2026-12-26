@@ -8,6 +8,7 @@ use Gradmesser\Bootstrap;
 use Gradmesser\Build\BuildInfo;
 use Gradmesser\Config\Config;
 use Gradmesser\Config\ConfigException;
+use Gradmesser\Scheduling\Scheduler;
 use Gradmesser\Tests\Support\Sql;
 use Gradmesser\Tests\Support\TemporaryDirectory;
 use PHPUnit\Framework\TestCase;
@@ -52,6 +53,16 @@ final class BootstrapTest extends TestCase
 
         self::assertSame(200, $response->getStatusCode());
         self::assertStringContainsString('"version":"0.1.0"', (string) $response->getBody());
+    }
+
+    public function testCreatesContainerWithSchedulerForCron(): void
+    {
+        $this->writeProject();
+
+        $container = (new Bootstrap($this->root->path, null))->createContainer();
+
+        self::assertInstanceOf(Scheduler::class, $container->get(Scheduler::class));
+        self::assertInstanceOf(Config::class, $container->get(Config::class));
     }
 
     public function testMissingConfigStopsStartup(): void

@@ -83,11 +83,33 @@ Andere Dateien: `--file=<xlsx>`, `--times=<csv>`. Ein erneuter Import überschre
 
 Der Referenztest (`backend/tests/Reference`) prüft den Import gegen `local/reference-values.md` und wird übersprungen, wenn die Dateien fehlen, etwa in der CI.
 
+## Cron und Sicherung
+
+Es gibt genau einen Cron-Eintrag. `bin/cron.php` prüft selbst, was fällig ist, und endet sofort, wenn nichts zu tun ist. Fälligkeit gilt in Berliner Zeit, unabhängig von der Zeitzone des Servers.
+
+```sh
+*/15 * * * * php /pfad/zu/gradmesser/bin/cron.php   # Standard
+45 * * * *   php /pfad/zu/gradmesser/bin/cron.php   # Ersatz, wenn nur stündlich möglich
+```
+
+Kann der Hoster nur URLs aufrufen: `cron_token` in `local/config.php` setzen und `https://<adresse>/api/v1/cron?token=<token>` aufrufen lassen. Ohne Token gibt es diesen Weg nicht.
+
+Die Sicherung läuft täglich ab 03:00 per `VACUUM INTO` in den Ordner `backup_path` (`gradmesser-JJJJ-MM-TT.sqlite`). Aufbewahrt werden die 30 neuesten Tage und für die 12 neuesten Monate jeweils der erste Stand des Monats. Den Stand aller Aufgaben zeigt Einstellungen, Verwaltung. Dort steht auch eine Warnung, wenn der Cron seit mehr als zwei Stunden nicht gelaufen ist. Fehlgeschlagene Aufgaben werden frühestens nach einer Stunde wiederholt, höchstens dreimal am Tag.
+
+Zurückspielen, am besten während niemand die App benutzt:
+
+```sh
+bin/restore <ordner>/gradmesser-2027-01-10.sqlite         # zeigt nur, was passiert
+bin/restore <ordner>/gradmesser-2027-01-10.sqlite --yes   # spielt zurück
+```
+
+Vorher wird die Sicherung geprüft und der aktuelle Stand als `before-restore-….sqlite` im selben Ordner abgelegt.
+
 ## Versionen
 
 Einzige Quelle ist die Datei `VERSION`. Eine neue Nummer gibt es je Auslieferung: Der letzte Commit eines Bündels erhöht sie genau einmal, bekommt einen Eintrag in `CHANGELOG.md` und automatisch den Tag `v<Version>`. Zwischencommits lassen `VERSION` unverändert und beginnen ohne Nummer. Einzelheiten in [CLAUDE.md](CLAUDE.md), Kapitel 6.
 
-Deployment, Cron-Eintrag und Rücksicherung folgen mit den jeweiligen Etappen.
+Das Deployment folgt in einer späteren Etappe.
 
 ## Lizenz
 

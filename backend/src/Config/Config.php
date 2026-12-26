@@ -96,6 +96,24 @@ final class Config
     }
 
     /**
+     * Ordner für die täglichen Sicherungen oder null, wenn er nicht eingerichtet
+     * ist. Dann meldet die Sicherung im Admin-Bereich einen Fehler.
+     */
+    public function backupPath(): ?string
+    {
+        return $this->optionalString('backup_path');
+    }
+
+    /**
+     * Geheimer Schlüssel für den Aufruf des Crons per URL oder null, wenn nur die
+     * Kommandozeile erlaubt ist.
+     */
+    public function cronToken(): ?string
+    {
+        return $this->optionalString('cron_token');
+    }
+
+    /**
      * Untertitel unter „Gradmesser“ im App-Kopf oder null für den Standardtext.
      * Steht in der Konfiguration, weil er persönliche Angaben enthalten darf.
      */
@@ -116,6 +134,13 @@ final class Config
     public function secureCookies(): bool
     {
         return ($this->values['secure_cookies'] ?? true) !== false;
+    }
+
+    private function optionalString(string $key): ?string
+    {
+        $value = $this->values[$key] ?? null;
+
+        return is_string($value) && trim($value) !== '' ? trim($value) : null;
     }
 
     private function requiredString(string $key): string

@@ -42,3 +42,59 @@ export async function fetchPairingStatus(
 export async function cancelPairingCode(client: ApiClient, userId: number): Promise<void> {
   await client.request('DELETE', `/admin/users/${userId}/pairing-code`);
 }
+
+export interface TaskStatus {
+  name: string;
+  last_started_at: string | null;
+  last_success_at: string | null;
+  last_failure_at: string | null;
+  last_error: string | null;
+}
+
+export interface TasksOverview {
+  cron: { last_run_at: string | null; stale: boolean };
+  tasks: TaskStatus[];
+}
+
+function isNullableString(value: unknown): value is string | null {
+  return value === null || typeof value === 'string';
+}
+
+function isTaskStatus(value: unknown): value is TaskStatus {
+  if (typeof value !== 'object' || value === null) {
+    return false;
+  }
+  const record = value as Record<string, unknown>;
+  return (
+    typeof record.name === 'string' &&
+    isNullableString(record.last_started_at) &&
+    isNullableString(record.last_success_at) &&
+    isNullableString(record.last_failure_at) &&
+    isNullableString(record.last_error)
+  );
+}
+
+function isTasksOverview(value: unknown): value is TasksOverview {
+  if (typeof value !== 'object' || value === null) {
+    return false;
+  }
+  const { cron, tasks } = value as Record<string, unknown>;
+  if (typeof cron !== 'object' || cron === null) {
+    return false;
+  }
+  const { last_run_at: lastRun, stale } = cron as Record<string, unknown>;
+  return (
+    isNullableString(lastRun) &&
+    typeof stale === 'boolean' &&
+    Array.isArray(tasks) &&
+    tasks.every(isTaskStatus)
+  );
+}
+
+export async function fetchTasks(client: ApiClient): Promise<TasksOverview> {
+  const data = await client.request('GET', '/admin/tasks');
+  if (!isTasksOverview(data)) {
+    throw new ApiError(500, 'unexpected_response');
+  }
+  return data;
+}
