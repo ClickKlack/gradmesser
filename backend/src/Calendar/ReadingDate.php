@@ -59,6 +59,26 @@ final class ReadingDate
     }
 
     /**
+     * Der erste Stichtag am oder nach einem Datum (YYYY-MM-DD).
+     */
+    public static function onOrAfter(string $date): self
+    {
+        if (preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $date, $matches) !== 1) {
+            throw new InvalidArgumentException('Ungültiges Datum: ' . $date);
+        }
+        [$year, $month, $day] = [(int) $matches[1], (int) $matches[2], (int) $matches[3]];
+        if (!checkdate($month, $day, $year)) {
+            throw new InvalidArgumentException('Ungültiges Datum: ' . $date);
+        }
+        $candidate = self::fromSlot($year, $month, 1);
+        while ($candidate->toDateString() < $date) {
+            $candidate = $candidate->next();
+        }
+
+        return $candidate;
+    }
+
+    /**
      * Slot für einen Tag oder null, wenn der Tag kein Stichtag ist.
      */
     public static function slotForDay(int $year, int $month, int $day): ?int

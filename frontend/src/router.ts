@@ -11,6 +11,7 @@ import { ensureSessionLoaded } from './session';
 import AboutView from './views/AboutView.vue';
 import AddDeviceView from './views/AddDeviceView.vue';
 import AdminView from './views/AdminView.vue';
+import CaptureView from './views/CaptureView.vue';
 import DevicesView from './views/DevicesView.vue';
 import HomeView from './views/HomeView.vue';
 import LoginView from './views/LoginView.vue';
@@ -31,6 +32,12 @@ export const routes: RouteRecordRaw[] = [
   { path: '/settings', name: 'settings', component: SettingsView },
   { path: '/about', name: 'about', component: AboutView },
   { path: '/devices', name: 'devices', component: DevicesView },
+  {
+    path: '/capture/:date(\\d{4}-\\d{2}-\\d{2})',
+    name: 'capture',
+    component: CaptureView,
+    props: true,
+  },
   { path: '/devices/add', name: 'add-device', component: AddDeviceView },
   { path: '/pair', name: 'pair', component: PairView, meta: { public: true } },
   { path: '/login', name: 'login', component: LoginView, meta: { public: true } },

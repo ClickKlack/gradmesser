@@ -18,12 +18,17 @@ async function navigate(path: string, session: Session | null | Error) {
 }
 
 describe('Anmeldeschutz', () => {
-  it.each(['/', '/settings', '/about', '/admin', '/devices', '/devices/add'])(
-    'führt ohne Anmeldung von %s zur Kopplung',
-    async (path) => {
-      expect((await navigate(path, null)).name).toBe('pair');
-    },
-  );
+  it.each([
+    '/',
+    '/settings',
+    '/about',
+    '/admin',
+    '/devices',
+    '/devices/add',
+    '/capture/2026-12-20',
+  ])('führt ohne Anmeldung von %s zur Kopplung', async (path) => {
+    expect((await navigate(path, null)).name).toBe('pair');
+  });
 
   it('behält den Code im Fragment beim Umleiten', async () => {
     const route = await navigate('/#code=12345678', null);

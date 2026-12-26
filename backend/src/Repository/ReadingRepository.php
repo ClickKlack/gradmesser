@@ -33,21 +33,45 @@ final class ReadingRepository
         $statement->execute();
         $readings = [];
         foreach ($statement->fetchAll() as $row) {
-            /** @var array{id: int, reading_date: string, source: string, version: int, current_tenths: ?int,
-             *     min_tenths: ?int, max_tenths: ?int, reading_time: ?string} $row */
-            $readings[$row['reading_date']] = new StoredReading(
-                $row['id'],
-                $row['reading_date'],
-                $row['source'],
-                $row['version'],
-                $row['current_tenths'],
-                $row['min_tenths'],
-                $row['max_tenths'],
-                $row['reading_time'],
-            );
+            $reading = self::toStoredReading($row);
+            $readings[$reading->readingDate] = $reading;
         }
 
         return $readings;
+    }
+
+    /**
+     * Stichtage mit Ablesung von $from bis $to einschließlich.
+     *
+     * @return list<string>
+     */
+    public function findDatesBetween(string $from, string $to): array
+    {
+        $statement = $this->pdo->prepare(
+            'SELECT reading_date FROM readings WHERE reading_date BETWEEN ? AND ? ORDER BY reading_date'
+        );
+        $statement->execute([$from, $to]);
+
+        /** @var list<string> */
+        return $statement->fetchAll(PDO::FETCH_COLUMN);
+    }
+
+    /**
+     * Die Ablesung mit dem jüngsten Stichtag, nicht die zuletzt geänderte.
+     */
+    public function findLatest(): ?StoredReading
+    {
+        $statement = $this->pdo->prepare(
+            'SELECT id, reading_date, source, version, current_tenths, min_tenths, max_tenths, reading_time
+             FROM readings ORDER BY reading_date DESC LIMIT 1'
+        );
+        $statement->execute();
+        $row = $statement->fetch();
+        if (!is_array($row)) {
+            return null;
+        }
+
+        return self::toStoredReading($row);
     }
 
     public function insertImported(ImportedReading $reading): void
@@ -93,6 +117,25 @@ final class ReadingRepository
         if ($statement->rowCount() !== 1) {
             throw new RuntimeException('Die Ablesung vom ' . $reading->date() . ' wurde inzwischen geändert.');
         }
+    }
+
+    /**
+     * @param array<mixed> $row
+     */
+    private static function toStoredReading(array $row): StoredReading
+    {
+        /** @var array{id: int, reading_date: string, source: string, version: int, current_tenths: ?int,
+         *     min_tenths: ?int, max_tenths: ?int, reading_time: ?string} $row */
+        return new StoredReading(
+            $row['id'],
+            $row['reading_date'],
+            $row['source'],
+            $row['version'],
+            $row['current_tenths'],
+            $row['min_tenths'],
+            $row['max_tenths'],
+            $row['reading_time'],
+        );
     }
 
     /**

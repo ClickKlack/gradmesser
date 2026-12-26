@@ -142,4 +142,43 @@ final class ReadingDateTest extends TestCase
         self::assertGreaterThan(0, $later->compare($earlier));
         self::assertSame(0, $earlier->compare(ReadingDate::fromSlot(2026, 12, 4)));
     }
+
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function onOrAfterCases(): iterable
+    {
+        yield 'Stichtag selbst' => ['2026-12-20', '2026-12-20'];
+        yield 'Tag danach' => ['2026-12-21', '2026-12-25'];
+        yield 'Monatsanfang' => ['2026-03-01', '2026-03-05'];
+        yield 'nach dem 25. kommt der Monatsletzte' => ['2026-04-26', '2026-04-30'];
+        yield 'Jahreswechsel' => ['2026-12-31', '2026-12-31'];
+        yield 'Neujahr' => ['2027-01-01', '2027-01-05'];
+        yield 'Februar ohne Schaltjahr' => ['2027-02-26', '2027-02-28'];
+        yield 'Februar im Schaltjahr' => ['2028-02-26', '2028-02-29'];
+    }
+
+    #[DataProvider('onOrAfterCases')]
+    public function testOnOrAfterFindsNextReadingDate(string $date, string $expected): void
+    {
+        self::assertSame($expected, ReadingDate::onOrAfter($date)->toDateString());
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function invalidOnOrAfterDates(): iterable
+    {
+        yield 'falsches Format' => ['20.12.2026'];
+        yield 'kein Kalendertag' => ['2027-02-29'];
+    }
+
+    #[DataProvider('invalidOnOrAfterDates')]
+    public function testOnOrAfterRejectsInvalidDates(string $date): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Ungültiges Datum: ' . $date);
+
+        ReadingDate::onOrAfter($date);
+    }
 }

@@ -18,6 +18,7 @@ use Gradmesser\Http\Action\LoginAction;
 use Gradmesser\Http\Action\LogoutAction;
 use Gradmesser\Http\Action\OwnPairingCodeAction;
 use Gradmesser\Http\Action\RedeemPairingCodeAction;
+use Gradmesser\Http\Action\DueStatusAction;
 use Gradmesser\Http\Action\ShowSessionAction;
 use Gradmesser\Http\Action\StatusAction;
 use Gradmesser\Http\Csrf\CsrfStorage;
@@ -104,6 +105,7 @@ final class AppFactory
 
             $api->group('', function (RouteCollectorProxy $signedIn): void {
                 $signedIn->get('/session', ShowSessionAction::class);
+                $signedIn->get('/due', DueStatusAction::class);
                 $signedIn->delete('/session', LogoutAction::class);
                 $signedIn->post('/pairing/code', OwnPairingCodeAction::class . ':create');
                 $signedIn->get('/pairing/code', OwnPairingCodeAction::class . ':status');

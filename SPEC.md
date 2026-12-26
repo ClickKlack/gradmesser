@@ -774,7 +774,8 @@ JSON unter `/api/v1`. Temperaturen als ganze Zehntel, Datumswerte im ISO-Format.
 | POST, DELETE | `/pairing/code` | Code für weiteres Gerät erzeugen oder verwerfen |
 | GET, PATCH, DELETE | `/devices`, `/devices/{id}` | eigene Geräte anzeigen, umbenennen, entfernen |
 | POST, DELETE | `/session` | Admin an- und abmelden |
-| GET | `/status` | fällige und überfällige Stichtage, letzte Ablesung |
+| GET | `/status` | Version und Stand des Servers, ohne Anmeldung |
+| GET | `/due` | fällige und überfällige Stichtage, nächste Ablesung, Richtwert, letzte Ablesung |
 | GET | `/readings?from=&to=` | Liste |
 | GET | `/readings/{date}` | ein Stichtag mit Vergleichswerten |
 | PUT | `/readings/{date}` | anlegen oder ändern, mit `client_uuid` und `version` |

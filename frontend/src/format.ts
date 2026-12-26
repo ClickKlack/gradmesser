@@ -5,13 +5,7 @@ const longDate = new Intl.DateTimeFormat('de-DE', {
   timeZone: 'UTC',
 });
 
-/**
- * Formatiert ein ISO-Datum als „14. März 2027“.
- *
- * Gerechnet wird in UTC, weil Datumswerte ohne Uhrzeit sonst je nach Zeitzone
- * des Geräts auf den Vortag rutschen könnten.
- */
-export function formatLongDate(isoDate: string): string {
+function parseIsoDate(isoDate: string): Date {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDate);
   if (match === null) {
     throw new Error(`Ungültiges Datum: ${isoDate}`);
@@ -21,7 +15,48 @@ export function formatLongDate(isoDate: string): string {
   if (date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) {
     throw new Error(`Ungültiges Datum: ${isoDate}`);
   }
-  return longDate.format(date);
+  return date;
+}
+
+/**
+ * Formatiert ein ISO-Datum als „14. März 2027“.
+ *
+ * Gerechnet wird in UTC, weil Datumswerte ohne Uhrzeit sonst je nach Zeitzone
+ * des Geräts auf den Vortag rutschen könnten.
+ */
+export function formatLongDate(isoDate: string): string {
+  return longDate.format(parseIsoDate(isoDate));
+}
+
+const dayMonth = new Intl.DateTimeFormat('de-DE', {
+  day: 'numeric',
+  month: 'long',
+  timeZone: 'UTC',
+});
+const weekdayDayMonth = new Intl.DateTimeFormat('de-DE', {
+  weekday: 'long',
+  day: 'numeric',
+  month: 'long',
+  timeZone: 'UTC',
+});
+
+/** „20. Dezember“: Stichtage der letzten Wochen brauchen kein Jahr. */
+export function formatDayMonth(isoDate: string): string {
+  return dayMonth.format(parseIsoDate(isoDate));
+}
+
+/** „Freitag, 25. Dezember“ */
+export function formatWeekdayDayMonth(isoDate: string): string {
+  return weekdayDayMonth.format(parseIsoDate(isoDate));
+}
+
+/** Zehntelgrad als „−3,7 °C“ mit echtem Minuszeichen (SPEC 6.2), fehlender Wert als „–“. */
+export function formatTenths(tenths: number | null): string {
+  if (tenths === null) {
+    return '–';
+  }
+  const absolute = Math.abs(tenths);
+  return `${tenths < 0 ? '\u2212' : ''}${Math.floor(absolute / 10)},${absolute % 10} °C`;
 }
 
 const shortDate = new Intl.DateTimeFormat('de-DE', {
