@@ -105,3 +105,17 @@ export function slotOf(readingDate: string): { month: number; slot: number } {
   const index = SLOT_DAYS.indexOf(date.getUTCDate());
   return { month: date.getUTCMonth() + 1, slot: index === -1 ? 6 : index + 1 };
 }
+
+/** Die sechs Stichtage eines Monats, Monat 1 bis 12. */
+export function readingDatesOfMonth(year: number, month: number): string[] {
+  const prefix = `${String(year).padStart(4, '0')}-${String(month).padStart(2, '0')}-`;
+  const days = [...SLOT_DAYS, lastDay(year, month - 1)];
+  return days.map((day) => prefix + String(day).padStart(2, '0'));
+}
+
+/** Monat davor oder danach als „JJJJ-MM“. */
+export function shiftMonth(yearMonth: string, months: number): string {
+  const [year, month] = yearMonth.split('-').map(Number) as [number, number];
+  const date = new Date(Date.UTC(year, month - 1 + months, 1));
+  return date.toISOString().slice(0, 7);
+}

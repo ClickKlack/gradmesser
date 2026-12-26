@@ -215,6 +215,25 @@ describe('HomeView', () => {
     expect(last).toContain('0,0 °C');
   });
 
+  it('führt zu den früheren Werten', async () => {
+    const wrapper = await render();
+
+    expect(wrapper.get('a[href="/history"]').text()).toBe('Frühere Werte');
+  });
+
+  it('bietet die letzten Werte an, wenn alles eingetragen ist', async () => {
+    const wrapper = await render({ last_reading: lastReading });
+
+    expect(wrapper.get('[data-test="last-values"]').attributes('href')).toBe('/day/2026-12-15');
+    expect(wrapper.get('[data-test="last-values"]').text()).toBe('Letzte Werte ansehen');
+  });
+
+  it('bietet keine letzten Werte an, solange es keine gibt', async () => {
+    const wrapper = await render();
+
+    expect(wrapper.find('[data-test="last-values"]').exists()).toBe(false);
+  });
+
   it('lässt die letzte Ablesung weg, solange es keine gibt', async () => {
     const wrapper = await render();
 

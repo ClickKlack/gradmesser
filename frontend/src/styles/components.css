@@ -125,3 +125,112 @@
   color: var(--color-text);
   font: inherit;
 }
+
+/* Nur für Bildschirmleser, etwa die Beschriftung der Monatsauswahl. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Breite Seiten nutzen am Desktop die volle Fensterbreite (SPEC 6.4). */
+@media (min-width: 62.5rem) {
+  .page--wide {
+    max-width: none;
+    padding: var(--space-32);
+  }
+}
+
+/* Tabellen mit Zahlen: Einheit steht im Kopf, Werte brechen nie um. */
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.data-table th,
+.data-table td {
+  padding: var(--space-12) var(--space-8);
+  text-align: right;
+  white-space: nowrap;
+  border-bottom: 1px solid var(--color-line);
+}
+
+.data-table thead th {
+  font-size: 1.125rem;
+  font-weight: 700;
+  border-bottom-width: 2px;
+}
+
+.data-table th[scope='row'],
+.data-table thead th:first-child {
+  text-align: left;
+}
+
+.data-table th[scope='row'] {
+  font-weight: 400;
+}
+
+.data-table tbody tr:last-child > * {
+  border-bottom: 0;
+}
+
+/* Ganze Zeile als Ziel: Der Link spannt sich über die Zeile, ohne Unterstreichung. */
+.link-row {
+  position: relative;
+}
+
+.link-row a {
+  color: var(--color-text);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.link-row a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.link-row a:focus-visible {
+  outline: none;
+}
+
+.link-row:has(a:focus-visible) {
+  outline: 4px solid var(--color-text);
+  outline-offset: -4px;
+}
+
+@media (hover: hover) {
+  .link-row:hover {
+    background: var(--color-background);
+  }
+}
+
+.link-row.is-selected {
+  background: var(--color-secondary);
+}
+
+.data-table .row-chevron {
+  width: 1.5rem;
+  padding-left: 0;
+  font-size: 1.5rem;
+  line-height: 1;
+}
+
+.unit-note {
+  font-size: 1.125rem;
+}
+
+.select {
+  min-height: 3.5rem;
+  padding: 0 var(--space-12);
+  font: inherit;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 2px solid var(--color-key-edge);
+  border-radius: var(--radius-small);
+}

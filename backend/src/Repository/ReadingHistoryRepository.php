@@ -45,4 +45,30 @@ final class ReadingHistoryRepository
             $deviceId,
         ]);
     }
+
+    /**
+     * Löschen hält den alten Stand fest. reading_id zeigt danach auf keine Zeile mehr.
+     *
+     * @param array<string, mixed> $oldValues
+     */
+    public function recordUserDeletion(
+        int $readingId,
+        string $readingDate,
+        array $oldValues,
+        int $userId,
+        int $deviceId,
+    ): void {
+        $this->pdo->prepare(
+            "INSERT INTO reading_history (reading_id, reading_date, old_values, new_values, changed_at, actor,
+                user_id, device_id)
+             VALUES (?, ?, ?, NULL, ?, 'user', ?, ?)"
+        )->execute([
+            $readingId,
+            $readingDate,
+            json_encode($oldValues, JSON_THROW_ON_ERROR),
+            Timestamp::format($this->clock->now()),
+            $userId,
+            $deviceId,
+        ]);
+    }
 }

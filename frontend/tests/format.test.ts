@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { formatDayMonth, formatLongDate, formatTenths, formatWeekdayDayMonth } from '../src/format';
+import {
+  formatDayMonth,
+  formatDegrees,
+  formatLongDate,
+  formatTenths,
+  formatWeekdayDayMonth,
+} from '../src/format';
 
 describe('formatLongDate', () => {
   it.each([
@@ -45,5 +51,16 @@ describe('formatTenths', () => {
     [null, '–'],
   ])('%s → %s', (tenths, expected) => {
     expect(formatTenths(tenths)).toBe(expected);
+  });
+});
+
+describe('formatDegrees', () => {
+  it.each([
+    [-37, '\u22123,7'],
+    [0, '0,0'],
+    [5, '0,5'],
+    [null, '–'],
+  ])('zeigt %s ohne Einheit als %s', (tenths, expected) => {
+    expect(formatDegrees(tenths)).toBe(expected);
   });
 });

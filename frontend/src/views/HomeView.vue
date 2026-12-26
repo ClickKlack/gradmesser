@@ -225,6 +225,14 @@ onUnmounted(() => {
             }}
           </p>
         </section>
+        <RouterLink
+          v-if="due.last_reading"
+          :to="`/day/${due.last_reading.reading_date}`"
+          class="button button--primary"
+          data-test="last-values"
+        >
+          {{ t('homeLastValues') }}
+        </RouterLink>
       </template>
 
       <section v-if="due.missed.length > 0" class="card stack" data-test="missed">
@@ -269,6 +277,10 @@ onUnmounted(() => {
           </div>
         </dl>
       </section>
+
+      <RouterLink to="/history" class="button button--secondary" data-test="history">
+        {{ t('homeHistory') }}
+      </RouterLink>
     </main>
     <p v-else-if="dueFailed" class="notice" role="alert">{{ t('connectionFailed') }}</p>
 

@@ -1,0 +1,535 @@
+<script setup lang="ts">
+import { computed, ref, watch } from 'vue';
+import { useRouter, type RouteLocationRaw } from 'vue-router';
+import { api } from '../api/client';
+import {
+  deleteReading,
+  fetchReadingDetail,
+  READING_FIELDS,
+  type Figure,
+  type ReadingDetail,
+  type ReadingField,
+  type YearRecord,
+} from '../api/history';
+import { nextReadingDate, previousReadingDate } from '../calendar';
+import { saveDraft } from '../capture-draft';
+import type { YearsChartInput } from '../charts/years-chart';
+import PageHeader from '../components/PageHeader.vue';
+import YearsChart from '../components/YearsChart.vue';
+import { formatDayMonth, formatDegrees, formatLongDate, formatTenths } from '../format';
+import { t } from '../i18n';
+import type { TextKey } from '../locales/de';
+import { currentSession } from '../session';
+import { berlinClock } from '../target-time';
+import { createUuid } from '../uuid';
+import { useWideScreen } from '../wide-screen';
+
+const props = withDefaults(defineProps<{ date: string; embedded?: boolean }>(), {
+  embedded: false,
+});
+const router = useRouter();
+const today = berlinClock(new Date()).date;
+
+type Notice = 'dayDeleted' | 'dayDeleteConflict' | null;
+
+const detail = ref<ReadingDetail | null>(null);
+const failed = ref(false);
+const notice = ref<Notice>(null);
+const asking = ref(false);
+const deleting = ref(false);
+const field = ref<ReadingField>('current');
+const wide = useWideScreen();
+
+// Am Desktop gibt es nur eine Ansicht: den Stichtag neben der Monatsliste (SPEC 6.4).
+watch(wide, (isWide) => {
+  if (isWide && !props.embedded) {
+    void router.replace({
+      name: 'history',
+      query: { month: props.date.slice(0, 7), day: props.date },
+    });
+  }
+});
+
+const COLUMN_KEYS: { [key in ReadingField]: TextKey } = {
+  current: 'columnCurrent',
+  min: 'columnMin',
+  max: 'columnMax',
+};
+
+const isAdmin = computed(() => currentSession.value?.user.role === 'admin');
+const previous = computed(() => previousReadingDate(props.date));
+const next = computed(() => nextReadingDate(props.date));
+const year = computed(() => Number(props.date.slice(0, 4)));
+const reference = computed(() => detail.value?.figures.current.reference ?? null);
+const newestFirst = computed(() => [...(detail.value?.years ?? [])].reverse());
+
+const chartInput = computed<YearsChartInput | null>(() => {
+  if (detail.value === null || reference.value === null) {
+    return null;
+  }
+  const figure = detail.value.figures[field.value];
+  return {
+    years: detail.value.years,
+    field: field.value,
+    year: year.value,
+    meanTenths: figure.reference.mean_tenths,
+    meanLabel: t('dayRowMean', {
+      start: String(reference.value.start_year),
+      end: String(reference.value.end_year),
+    }),
+    seriesName: t(COLUMN_KEYS[field.value]),
+  };
+});
+
+/** In „Frühere Werte“ eingebettet bleibt die Liste daneben stehen. */
+function dayTarget(date: string): RouteLocationRaw {
+  return props.embedded
+    ? { name: 'history', query: { month: date.slice(0, 7), day: date } }
+    : `/day/${date}`;
+}
+
+/** Mittel und Median sind Kommazahlen; gerundet wird erst hier (CLAUDE.md, Kapitel 5). */
+function statistic(value: number | null): string {
+  return formatDegrees(value === null ? null : Math.round(value));
+}
+
+interface Cell {
+  value: string;
+  years?: string;
+}
+
+function record(value: YearRecord | null): Cell {
+  return value === null
+    ? { value: '–' }
+    : { value: formatDegrees(value.tenths), years: value.years.join(', ') };
+}
+
+function rank(figure: Figure): string {
+  return figure.rank === null
+    ? '–'
+    : t('dayRankValue', { rank: String(figure.rank.warm), n: String(figure.rank.n) });
+}
+
+const compareRows = computed(() => {
+  const figures = detail.value?.figures;
+  const span = reference.value;
+  if (figures === undefined || span === null) {
+    return [];
+  }
+  const range = { start: String(span.start_year), end: String(span.end_year) };
+  const row = (label: string, cell: (figure: Figure) => Cell | string) => ({
+    label,
+    cells: READING_FIELDS.map((name) => {
+      const content = cell(figures[name]);
+      return typeof content === 'string' ? { value: content } : content;
+    }),
+  });
+  return [
+    row(t('dayRowValue'), (figure) => formatDegrees(figure.value)),
+    row(t('dayRowPrevious'), (figure) => formatDegrees(figure.previous_year)),
+    row(t('dayRowMean', range), (figure) => statistic(figure.reference.mean_tenths)),
+    row(t('dayRowMedian', range), (figure) => statistic(figure.reference.median_tenths)),
+    row(t('dayRowReferenceN'), (figure) => String(figure.reference.n)),
+    row(t('dayRowRank'), rank),
+    row(t('dayRowWarmest'), (figure) => record(figure.warmest)),
+    row(t('dayRowColdest'), (figure) => record(figure.coldest)),
+  ];
+});
+
+async function load(): Promise<void> {
+  failed.value = false;
+  try {
+    detail.value = await fetchReadingDetail(api, props.date);
+  } catch {
+    detail.value = null;
+    failed.value = true;
+  }
+}
+
+/** Ändern mit derselben Eingabemaske (SPEC 5.5): Start auf der Kontrollseite. */
+async function change(): Promise<void> {
+  const reading = detail.value?.reading;
+  if (reading) {
+    saveDraft({
+      readingDate: props.date,
+      step: 'review',
+      readOn: reading.read_on,
+      readingTime: reading.reading_time,
+      current: reading.current_tenths,
+      min: reading.min_tenths,
+      max: reading.max_tenths,
+      clientUuid: createUuid(),
+      version: reading.version,
+    });
+  }
+  await router.push({ path: `/capture/${props.date}`, query: { from: 'day' } });
+}
+
+async function remove(): Promise<void> {
+  const reading = detail.value?.reading;
+  if (!reading) {
+    return;
+  }
+  deleting.value = true;
+  try {
+    const outcome = await deleteReading(api, props.date, reading.version);
+    notice.value = outcome.kind === 'conflict' ? 'dayDeleteConflict' : 'dayDeleted';
+    asking.value = false;
+    await load();
+  } catch {
+    failed.value = true;
+  } finally {
+    deleting.value = false;
+  }
+}
+
+watch(
+  () => props.date,
+  () => {
+    notice.value = null;
+    asking.value = false;
+    detail.value = null;
+    void load();
+  },
+  { immediate: true },
+);
+</script>
+
+<template>
+  <div class="day" :class="{ page: !embedded, 'page--wide': !embedded }">
+    <PageHeader
+      v-if="!embedded"
+      :title="formatLongDate(date)"
+      :back-to="`/history?month=${date.slice(0, 7)}`"
+      follow-history
+    />
+    <h2 v-else class="day-title">{{ formatLongDate(date) }}</h2>
+
+    <nav class="day-nav">
+      <RouterLink
+        :to="dayTarget(previous)"
+        :replace="embedded"
+        class="button button--small"
+        data-test="earlier"
+      >
+        {{ t('dayEarlier') }}
+      </RouterLink>
+      <RouterLink
+        v-if="next <= today"
+        :to="dayTarget(next)"
+        :replace="embedded"
+        class="button button--small"
+        data-test="later"
+      >
+        {{ t('dayLater') }}
+      </RouterLink>
+    </nav>
+
+    <p v-if="notice" class="notice" role="status" data-test="notice">{{ t(notice) }}</p>
+    <p v-if="failed" class="notice" role="alert">{{ t('connectionFailed') }}</p>
+
+    <div v-if="detail" class="day-grid">
+      <div class="stack day-main">
+        <section class="card stack" data-test="reading">
+          <template v-if="detail.reading">
+            <dl class="values">
+              <div v-for="name in READING_FIELDS" :key="name">
+                <dt>{{ t(COLUMN_KEYS[name]) }}</dt>
+                <dd :class="`value value--${name}`">
+                  {{ formatTenths(detail.reading[`${name}_tenths`]) }}
+                </dd>
+              </div>
+            </dl>
+            <p v-if="detail.reading.read_on && detail.reading.reading_time" data-test="read-at">
+              {{
+                t('dayReadAt', {
+                  date: formatDayMonth(detail.reading.read_on),
+                  time: detail.reading.reading_time,
+                })
+              }}
+            </p>
+            <p v-else data-test="read-at">{{ t('dayReadUnknown') }}</p>
+            <p data-test="period">
+              {{
+                t('dayPeriod', {
+                  start: formatDayMonth(detail.period.start),
+                  end: formatDayMonth(detail.period.end),
+                })
+              }}
+            </p>
+            <p v-if="detail.period.previous_missing" class="notice" data-test="previous-missing">
+              {{ t('dayPreviousMissing') }}
+            </p>
+            <p v-if="detail.reading.note" data-test="note">
+              {{ t('dayNote', { note: detail.reading.note }) }}
+            </p>
+            <div class="actions">
+              <button type="button" class="button button--primary" @click="change">
+                {{ t('dayChange') }}
+              </button>
+              <template v-if="isAdmin">
+                <button
+                  v-if="!asking"
+                  type="button"
+                  class="button button--secondary"
+                  data-test="delete"
+                  @click="asking = true"
+                >
+                  {{ t('dayDelete') }}
+                </button>
+                <div v-else class="stack" data-test="delete-question">
+                  <p>{{ t('dayDeleteQuestion', { date: formatLongDate(date) }) }}</p>
+                  <button
+                    type="button"
+                    class="button button--primary"
+                    :disabled="deleting"
+                    @click="remove"
+                  >
+                    {{ t('dayDeleteConfirm') }}
+                  </button>
+                  <button type="button" class="button button--secondary" @click="asking = false">
+                    {{ t('dayCancel') }}
+                  </button>
+                </div>
+              </template>
+            </div>
+          </template>
+          <template v-else>
+            <p data-test="empty">{{ t('dayEmpty') }}</p>
+            <button
+              v-if="date <= today"
+              type="button"
+              class="button button--primary"
+              @click="change"
+            >
+              {{ t('dayEnter') }}
+            </button>
+          </template>
+        </section>
+
+        <section class="card stack">
+          <h2 class="section-title">{{ t('dayCompareTitle') }}</h2>
+          <table class="data-table" data-test="figures">
+            <thead>
+              <tr>
+                <th scope="col">
+                  <span class="visually-hidden">{{ t('dayMetricColumn') }}</span>
+                </th>
+                <th v-for="name in READING_FIELDS" :key="name" scope="col">
+                  {{ t(COLUMN_KEYS[name]) }}
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="row in compareRows" :key="row.label">
+                <th scope="row">{{ row.label }}</th>
+                <td v-for="(cell, index) in row.cells" :key="index">
+                  {{ cell.value }}
+                  <span v-if="cell.years" class="record-years">{{ cell.years }}</span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+          <p class="unit-note">{{ t('unitNote') }}</p>
+        </section>
+      </div>
+
+      <section v-if="detail.years.length > 0" class="card stack day-course" data-test="course">
+        <h2 class="section-title">{{ t('dayCourseTitle') }}</h2>
+        <div class="field-choice" role="group" :aria-label="t('dayFieldChoice')">
+          <button
+            v-for="name in READING_FIELDS"
+            :key="name"
+            type="button"
+            class="button button--small"
+            :class="{ 'button--chosen': field === name }"
+            :aria-pressed="field === name"
+            :data-test="`field-${name}`"
+            @click="field = name"
+          >
+            {{ t(COLUMN_KEYS[name]) }}
+          </button>
+        </div>
+        <div class="course">
+          <YearsChart
+            v-if="chartInput"
+            :input="chartInput"
+            :label="
+              t('dayChartLabel', { field: t(COLUMN_KEYS[field]), date: formatDayMonth(date) })
+            "
+          />
+          <div class="years-scroll">
+            <table class="data-table" data-test="years">
+              <thead>
+                <tr>
+                  <th scope="col">{{ t('dayYearColumn') }}</th>
+                  <th v-for="name in READING_FIELDS" :key="name" scope="col">
+                    {{ t(COLUMN_KEYS[name]) }}
+                  </th>
+                  <th scope="col">
+                    <span class="visually-hidden">{{ t('dayOpen') }}</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr
+                  v-for="row in newestFirst"
+                  :key="row.year"
+                  class="link-row"
+                  :class="{ 'is-selected': row.year === year }"
+                >
+                  <th scope="row">
+                    <RouterLink :to="dayTarget(row.reading_date)" :replace="embedded">
+                      {{ row.year }}
+                    </RouterLink>
+                  </th>
+                  <td>{{ formatDegrees(row.current_tenths) }}</td>
+                  <td>{{ formatDegrees(row.min_tenths) }}</td>
+                  <td>{{ formatDegrees(row.max_tenths) }}</td>
+                  <td class="row-chevron" aria-hidden="true">›</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="unit-note">{{ t('unitNote') }}</p>
+        </div>
+      </section>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+/* Container statt Fensterbreite: A1 steht allein oder neben der Liste. */
+.day {
+  container: day / inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-24);
+}
+
+.day-title {
+  margin: 0;
+  font-size: 2rem;
+}
+
+.day-nav {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-8);
+  flex-wrap: wrap;
+}
+
+.field-choice {
+  display: flex;
+  gap: var(--space-8);
+  flex-wrap: wrap;
+}
+
+.day-grid {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-24);
+}
+
+.day-main {
+  gap: var(--space-24);
+}
+
+.day-course {
+  container: course / inline-size;
+}
+
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+}
+
+.values {
+  display: grid;
+  gap: var(--space-8);
+  margin: 0;
+}
+
+.values div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-16);
+}
+
+.values dd {
+  margin: 0;
+}
+
+.value {
+  font-size: 2.5rem;
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.value--current {
+  color: var(--color-primary);
+}
+
+.value--min {
+  color: var(--color-min);
+}
+
+.value--max {
+  color: var(--color-max);
+}
+
+.record-years {
+  display: block;
+  font-size: 1.125rem;
+}
+
+.button--chosen {
+  background: var(--color-primary);
+  color: var(--color-surface);
+}
+
+.years-scroll {
+  max-height: 28rem;
+  overflow-y: auto;
+}
+
+/*
+ * Mittel: Werte und Vergleich nebeneinander, der Verlauf darunter in voller Breite.
+ * Breit: alle drei nebeneinander, der Verlauf bekommt den meisten Platz (SPEC 6.4).
+ */
+@container day (min-width: 52rem) {
+  .day-main {
+    display: grid;
+    grid-template-columns: minmax(20rem, 1fr) minmax(30rem, 1.4fr);
+    align-items: start;
+  }
+}
+
+@container day (min-width: 96rem) {
+  .day-grid {
+    display: grid;
+    grid-template-columns: minmax(48rem, 1fr) minmax(0, 1.6fr);
+    align-items: start;
+  }
+}
+
+@container course (min-width: 44rem) {
+  .course {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(20rem, 24rem);
+    gap: var(--space-24);
+    align-items: start;
+  }
+
+  .course .unit-note {
+    grid-column: 2;
+  }
+
+  .course :deep(.years-chart) {
+    height: 26rem;
+  }
+}
+</style>

@@ -12,7 +12,9 @@ import AboutView from './views/AboutView.vue';
 import AddDeviceView from './views/AddDeviceView.vue';
 import AdminView from './views/AdminView.vue';
 import CaptureView from './views/CaptureView.vue';
+import DayView from './views/DayView.vue';
 import DevicesView from './views/DevicesView.vue';
+import HistoryView from './views/HistoryView.vue';
 import HomeView from './views/HomeView.vue';
 import LoginView from './views/LoginView.vue';
 import PairView from './views/PairView.vue';
@@ -36,6 +38,13 @@ export const routes: RouteRecordRaw[] = [
     path: '/capture/:date(\\d{4}-\\d{2}-\\d{2})',
     name: 'capture',
     component: CaptureView,
+    props: true,
+  },
+  { path: '/history', name: 'history', component: HistoryView },
+  {
+    path: '/day/:date(\\d{4}-\\d{2}-\\d{2})',
+    name: 'day',
+    component: DayView,
     props: true,
   },
   { path: '/devices/add', name: 'add-device', component: AddDeviceView },

@@ -1,8 +1,10 @@
-import { enableAutoUnmount } from '@vue/test-utils';
+import { enableAutoUnmount, mount } from '@vue/test-utils';
+import { createRouter, createWebHistory } from 'vue-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../src/api/client';
 import { saveReading, type Comparison, type Reading } from '../src/api/readings';
 import App from '../src/App.vue';
+import { routes } from '../src/router';
 import { loadDraft, saveDraft } from '../src/capture-draft';
 import { offlineStore } from '../src/offline';
 import type { QueuedReading, QueueState } from '../src/offline/store';
@@ -131,6 +133,70 @@ describe('CaptureView', () => {
     );
     expect(saved.get('a[href="/"]').text()).toBe('Fertig');
     expect(loadDraft('2026-12-20')).toBeNull();
+  });
+
+  it('ändert aus den früheren Werten und führt dorthin zurück', async () => {
+    saveDraft({
+      readingDate: '2025-12-20',
+      step: 'review',
+      readOn: null,
+      readingTime: null,
+      current: 0,
+      min: -40,
+      max: 20,
+      clientUuid: UUID,
+      version: 3,
+    });
+    const { wrapper } = await mountWithRouter(App, '/capture/2025-12-20?from=day', true);
+    await settle();
+
+    expect(wrapper.get('[data-test="review-min"]').text()).toContain('\u22124,0 °C');
+    expect(wrapper.get('a[href="/day/2025-12-20"]').text()).toBe('Zurück');
+    await buttonWithText(wrapper, 'Speichern').trigger('click');
+    await settle();
+
+    expect(lastRequest()).toMatchObject({ client_uuid: UUID, version: 3, current_tenths: 0 });
+    const saved = wrapper.get('[data-test="saved"]');
+    expect(saved.text()).not.toContain('Thermometer');
+    expect(saved.get('a[href="/day/2025-12-20"]').text()).toBe('Fertig');
+  });
+
+  it('kehrt nach dem Ändern an die Stelle in den früheren Werten zurück', async () => {
+    saveDraft({
+      readingDate: '2025-12-20',
+      step: 'review',
+      current: 0,
+      min: -40,
+      max: 20,
+      clientUuid: UUID,
+      version: 3,
+    });
+    // Nur der Browserverlauf merkt sich den Vorgänger, der Speicherverlauf nicht.
+    const router = createRouter({ history: createWebHistory(), routes });
+    await router.push('/history?month=2025-12');
+    await router.push('/capture/2025-12-20?from=day');
+    const wrapper = mount(App, { global: { plugins: [router] }, attachTo: document.body });
+    await settle();
+
+    await buttonWithText(wrapper, 'Speichern').trigger('click');
+    await settle();
+    await wrapper.get('[data-test="saved"] a').trigger('click');
+
+    await vi.waitFor(() =>
+      expect(router.currentRoute.value.fullPath).toBe('/history?month=2025-12'),
+    );
+  });
+
+  it('führt ohne Herkunft mit „Fertig“ zur Startseite', async () => {
+    const { wrapper, router } = await render();
+    await enterAll(wrapper, ['1'], ['1'], ['1']);
+    await buttonWithText(wrapper, 'Speichern').trigger('click');
+    await settle();
+
+    await wrapper.get('[data-test="saved"] a').trigger('click');
+    await settle();
+
+    expect(router.currentRoute.value.fullPath).toBe('/');
   });
 
   it('zählt die Uhrzeit beim Öffnen, nicht beim Speichern', async () => {

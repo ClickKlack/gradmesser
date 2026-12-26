@@ -50,6 +50,11 @@ export function formatWeekdayDayMonth(isoDate: string): string {
   return weekdayDayMonth.format(parseIsoDate(isoDate));
 }
 
+/** Zehntelgrad ohne Einheit für Tabellen, deren Kopf die Einheit nennt: „−3,7“, fehlend „–“. */
+export function formatDegrees(tenths: number | null): string {
+  return formatTenths(tenths).replace(' °C', '');
+}
+
 /** Zehntelgrad als „−3,7 °C“ mit echtem Minuszeichen (SPEC 6.2), fehlender Wert als „–“. */
 export function formatTenths(tenths: number | null): string {
   if (tenths === null) {
