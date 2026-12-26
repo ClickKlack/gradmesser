@@ -9,7 +9,7 @@ use Gradmesser\Clock\Clock;
 use Gradmesser\Repository\ReadingRepository;
 
 /**
- * Auswertungen A2 und A3 (SPEC 7.3). Rechnet immer über die ganze Reihe, weil
+ * Auswertungen A2, A3, A10 und A11 (SPEC 7.3). Rechnet immer über die ganze Reihe, weil
  * Referenz und Vorjahr außerhalb des gewählten Zeitraums liegen.
  */
 final class StatisticsService
@@ -57,6 +57,26 @@ final class StatisticsService
             $this->completeness,
             $this->today(),
         );
+    }
+
+    /**
+     * Rekorde A10, auf Wunsch nur für einen Monat aller Jahre.
+     *
+     * @return array<string, mixed>
+     */
+    public function records(?int $month): array
+    {
+        return Records::build($this->readings->findSeries(), $month);
+    }
+
+    /**
+     * Frost und Hitze A11.
+     *
+     * @return array<string, mixed>
+     */
+    public function frostAndHeat(): array
+    {
+        return FrostAndHeat::build($this->readings->findSeries(), $this->completeness, $this->today());
     }
 
     /**

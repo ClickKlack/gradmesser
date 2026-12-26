@@ -15,11 +15,14 @@ import AnalysisView from './views/AnalysisView.vue';
 import CaptureView from './views/CaptureView.vue';
 import DayView from './views/DayView.vue';
 import DevicesView from './views/DevicesView.vue';
+import FrostView from './views/FrostView.vue';
 import HistoryView from './views/HistoryView.vue';
 import HomeView from './views/HomeView.vue';
 import LoginView from './views/LoginView.vue';
 import MonthView from './views/MonthView.vue';
+import MoreAnalysisView from './views/MoreAnalysisView.vue';
 import PairView from './views/PairView.vue';
+import RecordsView from './views/RecordsView.vue';
 import SettingsView from './views/SettingsView.vue';
 import TablesView from './views/TablesView.vue';
 import YearView from './views/YearView.vue';
@@ -62,7 +65,10 @@ export const routes: RouteRecordRaw[] = [
   },
   { path: '/year/:year(\\d{4})', name: 'year', component: YearView, props: true },
   { path: '/analysis', name: 'analysis', component: AnalysisView },
+  { path: '/analysis/more', name: 'analysis-more', component: MoreAnalysisView },
   { path: '/tables', name: 'tables', component: TablesView },
+  { path: '/records', name: 'records', component: RecordsView },
+  { path: '/frost', name: 'frost', component: FrostView },
   { path: '/devices/add', name: 'add-device', component: AddDeviceView },
   { path: '/pair', name: 'pair', component: PairView, meta: { public: true, bare: true } },
   { path: '/login', name: 'login', component: LoginView, meta: { public: true, bare: true } },

@@ -57,6 +57,15 @@ Ist doch etwas Vertrauliches ins Git geraten: sofort stoppen und melden. Das Sec
 | Erinnerung | `reminder` |
 | Monatsversand | `reportDelivery` |
 | Wetterstation | `station` |
+| Rekord | `record` |
+| Spanne (HT − NT) | `range` |
+| Sprung zwischen Stichtagen | `jump` |
+| Frostzeitraum (NT < 0 °C) | `frost` |
+| Dauerfrostzeitraum (HT < 0 °C) | `ice` |
+| Warmzeitraum (HT ≥ 25 °C) | `warm` |
+| Hitzezeitraum (HT ≥ 30 °C) | `hot` |
+| Winter (1.7. bis 30.6.) | `winter` |
+| Folge aufeinanderfolgender Stichtage | `run` |
 
 Fehlt ein Begriff, hier ergänzen, bevor er im Code benutzt wird.
 

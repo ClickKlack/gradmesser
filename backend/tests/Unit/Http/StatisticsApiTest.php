@@ -115,4 +115,71 @@ final class StatisticsApiTest extends TestCase
 
         self::assertSame(200, $app->request('GET', '/api/v1/statistics/year?year=2027')->getStatusCode());
     }
+
+    public function testRecords(): void
+    {
+        $response = $this->app->request('GET', '/api/v1/statistics/records');
+
+        self::assertSame(200, $response->getStatusCode());
+        $records = AppHarness::json($response);
+        self::assertNull($records['month']);
+        self::assertSame(4, $records['fields']['current']['n']);
+        self::assertSame(
+            ['rank' => 1, 'value_tenths' => 60, 'reading_date' => '2026-03-05'],
+            $records['fields']['current']['warm'][0],
+        );
+        self::assertSame(-55, $records['jumps']['drops'][0]['value_tenths']);
+    }
+
+    public function testRecordsForOneMonth(): void
+    {
+        $response = $this->app->request('GET', '/api/v1/statistics/records?month=3');
+
+        self::assertSame(3, AppHarness::json($response)['month']);
+        $empty = AppHarness::json($this->app->request('GET', '/api/v1/statistics/records?month=7'));
+        self::assertSame(0, $empty['fields']['current']['n']);
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function invalidMonths(): iterable
+    {
+        yield 'null' => ['0'];
+        yield 'dreizehn' => ['13'];
+        yield 'Text' => ['juli'];
+        yield 'leer' => [''];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('invalidMonths')]
+    public function testRecordsRejectInvalidMonth(string $month): void
+    {
+        $response = $this->app->request('GET', '/api/v1/statistics/records?month=' . $month);
+
+        self::assertSame(422, $response->getStatusCode());
+        self::assertSame('invalid_period', AppHarness::json($response)['code']);
+    }
+
+    public function testFrostAndHeat(): void
+    {
+        $response = $this->app->request('GET', '/api/v1/statistics/frost');
+
+        self::assertSame(200, $response->getStatusCode());
+        $frost = AppHarness::json($response);
+        self::assertSame(2027, $frost['years'][0]['year']);
+        self::assertTrue($frost['years'][0]['running']);
+        self::assertSame(2, $frost['years'][0]['frost']);
+        // Heute ist der 14.03.2027: der Winter 2026/27 läuft.
+        self::assertSame(2026, $frost['winters'][0]['start_year']);
+        self::assertTrue($frost['winters'][0]['running']);
+        self::assertSame('2027-03-05', $frost['winters'][0]['first_frost']);
+        self::assertSame(2, $frost['runs']['frost'][0]['length']);
+    }
+
+    public function testRecordsNeedSignIn(): void
+    {
+        $this->app->forgetCookies();
+
+        self::assertSame(401, $this->app->request('GET', '/api/v1/statistics/frost')->getStatusCode());
+    }
 }

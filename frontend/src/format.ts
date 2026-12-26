@@ -71,6 +71,13 @@ const shortDate = new Intl.DateTimeFormat('de-DE', {
   timeZone: 'Europe/Berlin',
 });
 
+/** ISO-Datum als „20.07.2007“ für Ranglisten, in denen das Jahr zählt. */
+export function formatShortDate(isoDate: string): string {
+  const date = parseIsoDate(isoDate);
+  const pad = (value: number): string => String(value).padStart(2, '0');
+  return `${pad(date.getUTCDate())}.${pad(date.getUTCMonth() + 1)}.${date.getUTCFullYear()}`;
+}
+
 /**
  * Formatiert einen Zeitpunkt aus der Datenbank (UTC, „2027-03-14T23:30:00Z“)
  * als Tag in deutscher Ortszeit: „15.03.2027“.

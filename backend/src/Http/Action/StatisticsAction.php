@@ -10,7 +10,8 @@ use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 
 /**
- * GET /statistics/{view}: Auswertungen (SPEC 12). Bisher A2 „month“ und A3 „year“.
+ * GET /statistics/{view}: Auswertungen (SPEC 12): A2 „month“, A3 „year“,
+ * A10 „records“ und A11 „frost“.
  */
 final class StatisticsAction
 {
@@ -33,6 +34,17 @@ final class StatisticsAction
         $currentYear = (int) substr($today, 0, 4);
         $year = self::number($query['year'] ?? null, StatisticsService::FIRST_YEAR, $currentYear);
 
+        if ($args['view'] === 'records') {
+            $raw = $query['month'] ?? null;
+            $month = self::number($raw, 1, 12);
+            // Ohne Monat gelten alle Monate; ein ungültiger Monat ist ein Fehler, kein „alle“.
+            return $raw !== null && $month === null
+                ? $this->responder->respond($response, ['code' => 'invalid_period'], 422)
+                : $this->responder->respond($response, $this->statistics->records($month));
+        }
+        if ($args['view'] === 'frost') {
+            return $this->responder->respond($response, $this->statistics->frostAndHeat());
+        }
         if ($args['view'] === 'year') {
             return $year === null
                 ? $this->responder->respond($response, ['code' => 'invalid_period'], 422)

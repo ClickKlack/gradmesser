@@ -27,6 +27,12 @@ final readonly class ReadingSeries
         return $this->filter(static fn (SlotReading $r): bool => $r->year === $year && $r->month === $month);
     }
 
+    /** Derselbe Monat in allen Jahren, etwa alle Julis. */
+    public function forCalendarMonth(int $month): self
+    {
+        return $this->filter(static fn (SlotReading $r): bool => $r->month === $month);
+    }
+
     public function forYear(int $year): self
     {
         return $this->filter(static fn (SlotReading $r): bool => $r->year === $year);
