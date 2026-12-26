@@ -1,0 +1,83 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+// Startet Schnittstelle und Oberfläche für die lokale Entwicklung.
+// Endet einer der beiden Server oder kommt Strg+C, werden beide gestoppt.
+
+use Gradmesser\Tooling\DevServerPlan;
+
+$projectRoot = dirname(__DIR__);
+require $projectRoot . '/vendor/autoload.php';
+
+try {
+    $configPath = getenv('GRADMESSER_CONFIG');
+    $plan = DevServerPlan::create(
+        $projectRoot,
+        array_slice($argv, 1),
+        $configPath === false ? null : $configPath,
+        PHP_BINARY,
+        static fn (string $path): bool => is_file($path),
+    );
+} catch (InvalidArgumentException $exception) {
+    fwrite(STDERR, $exception->getMessage() . "\n");
+    exit(2);
+}
+
+passthru(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg($projectRoot . '/bin/build-info'), $exitCode);
+if ($exitCode !== 0) {
+    exit($exitCode);
+}
+
+$environment = array_merge(getenv(), $plan->environment);
+$descriptors = [0 => ['file', '/dev/null', 'r'], 1 => STDOUT, 2 => STDERR];
+$processes = [];
+foreach (['Schnittstelle' => $plan->apiCommand, 'Oberfläche' => $plan->webCommand] as $label => $command) {
+    $pipes = [];
+    $process = proc_open($command, $descriptors, $pipes, $projectRoot, $environment);
+    if ($process === false) {
+        fwrite(STDERR, $label . " ließ sich nicht starten.\n");
+        array_walk($processes, static fn ($running) => proc_terminate($running));
+        exit(1);
+    }
+    $processes[$label] = $process;
+}
+
+$stopAll = static function () use (&$processes): void {
+    foreach ($processes as $process) {
+        if (proc_get_status($process)['running']) {
+            proc_terminate($process);
+        }
+    }
+};
+if (function_exists('pcntl_async_signals')) {
+    pcntl_async_signals(true);
+    foreach ([SIGINT, SIGTERM] as $signal) {
+        pcntl_signal($signal, static function () use ($stopAll): never {
+            $stopAll();
+            exit(0);
+        });
+    }
+}
+
+echo sprintf(
+    "\nGradmesser läuft: http://localhost:%d (Schnittstelle auf Port %d). Beenden mit Strg+C.\n",
+    $plan->webPort,
+    $plan->apiPort,
+);
+echo $plan->lan
+    ? "Im WLAN erreichbar: Adresse steht bei Vite in der Zeile „Network“.\n\n"
+    : "Nur auf diesem Rechner erreichbar. Für das Handy im WLAN: bin/dev-server --lan\n\n";
+
+while (true) {
+    foreach ($processes as $label => $process) {
+        $status = proc_get_status($process);
+        if (!$status['running']) {
+            fwrite(STDERR, "\n" . $label . ' wurde beendet (Code ' . $status['exitcode'] . "). Stoppe alles.\n");
+            $stopAll();
+            exit($status['exitcode'] === 0 ? 0 : 1);
+        }
+    }
+    usleep(300_000);
+}

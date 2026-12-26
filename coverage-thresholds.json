@@ -1,0 +1,11 @@
+{
+  "backend": {
+    "overall": 90,
+    "strict": [
+      "backend/src/Statistics",
+      "backend/src/Calendar",
+      "backend/src/Import",
+      "backend/src/Plausibility"
+    ]
+  }
+}

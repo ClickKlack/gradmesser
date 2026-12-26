@@ -1,0 +1,36 @@
+:root {
+  /* Nur helles Design, kein automatisches Umfärben (SPEC 6.2). */
+  color-scheme: only light;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--color-background);
+  color: var(--color-text);
+  font-family: var(--font-family);
+  /* Fließtext mindestens 20 px, in rem, damit die Systemschriftgröße wirkt. */
+  font-size: 1.25rem;
+  line-height: 1.35;
+}
+
+p {
+  margin: 0;
+}
+
+:focus-visible {
+  outline: 4px solid var(--color-text);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

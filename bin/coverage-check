@@ -1,0 +1,29 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+// Prüft den Clover-Bericht von PHPUnit gegen coverage-thresholds.json.
+
+use Gradmesser\Tooling\CoverageCheck;
+
+$projectRoot = dirname(__DIR__);
+require $projectRoot . '/vendor/autoload.php';
+
+$report = $argv[1] ?? $projectRoot . '/build/coverage/clover.xml';
+if (!is_file($report)) {
+    fwrite(STDERR, "Abdeckungsbericht fehlt. Bitte zuerst die Tests mit Abdeckung ausführen.\n");
+    exit(1);
+}
+
+$thresholds = json_decode((string) file_get_contents($projectRoot . '/coverage-thresholds.json'), true, 512, JSON_THROW_ON_ERROR);
+$check = new CoverageCheck($projectRoot, (float) $thresholds['backend']['overall'], $thresholds['backend']['strict']);
+$violations = $check->check((string) file_get_contents($report));
+
+foreach ($violations as $violation) {
+    fwrite(STDERR, $violation . "\n");
+}
+if ($violations === []) {
+    echo "Abdeckung ausreichend.\n";
+}
+exit($violations === [] ? 0 : 1);

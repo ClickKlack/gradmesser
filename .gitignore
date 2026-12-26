@@ -1,0 +1,25 @@
+# Lokale, private Dateien (Zielumgebung, Referenzwerte, Zugangsdaten, Denylist)
+local/
+*.zip
+
+# Abhängigkeiten
+/vendor/
+/node_modules/
+
+# Erzeugt beim Bauen und Testen
+/build/
+/build-info.json
+/public/assets/
+/public/index.html
+/public/about.json
+
+# Laufzeitdaten
+*.sqlite
+*.sqlite3
+*.db
+*.log
+
+# System / Editor
+.DS_Store
+.vscode/
+.idea/

@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:noNamespaceSchemaLocation="vendor/phpunit/phpunit/phpunit.xsd"
+         bootstrap="vendor/autoload.php"
+         colors="true"
+         executionOrder="random"
+         failOnWarning="true"
+         failOnRisky="true"
+         failOnDeprecation="true"
+         failOnNotice="true"
+         beStrictAboutOutputDuringTests="true"
+         cacheDirectory="build/phpunit-cache">
+    <testsuites>
+        <testsuite name="unit">
+            <directory>backend/tests</directory>
+        </testsuite>
+    </testsuites>
+    <source>
+        <include>
+            <directory>backend/src</directory>
+        </include>
+    </source>
+    <php>
+        <ini name="date.timezone" value="Europe/Berlin"/>
+        <ini name="error_reporting" value="-1"/>
+    </php>
+</phpunit>

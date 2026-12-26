@@ -1,0 +1,48 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+// Führt ausstehende Datenbankmigrationen aus. Mit --status nur anzeigen.
+
+use Gradmesser\Bootstrap;
+use Gradmesser\Clock\SystemClock;
+use Gradmesser\Database\Migrator;
+
+$projectRoot = dirname(__DIR__);
+require $projectRoot . '/vendor/autoload.php';
+
+$statusOnly = in_array('--status', array_slice($argv, 1), true);
+$unknown = array_diff(array_slice($argv, 1), ['--status']);
+if ($unknown !== []) {
+    fwrite(STDERR, "Aufruf: bin/migrate [--status]\n");
+    exit(2);
+}
+
+try {
+    $configPath = getenv('GRADMESSER_CONFIG');
+    $bootstrap = new Bootstrap($projectRoot, $configPath === false ? null : $configPath);
+    $migrator = new Migrator(
+        $bootstrap->openDatabase($bootstrap->loadConfig()),
+        $projectRoot . '/backend/migrations',
+        new SystemClock(),
+    );
+
+    if ($statusOnly) {
+        $pending = $migrator->pending();
+        echo $pending === [] ? "Datenbank ist aktuell.\n" : "Ausstehend:\n";
+        foreach ($pending as $migration) {
+            echo '  ' . $migration->label() . "\n";
+        }
+        exit(0);
+    }
+
+    $applied = $migrator->migrate();
+    foreach ($applied as $migration) {
+        echo 'Ausgeführt: ' . $migration->label() . "\n";
+    }
+    echo $applied === [] ? "Datenbank war bereits aktuell.\n" : "Datenbank ist aktuell.\n";
+} catch (Throwable $exception) {
+    fwrite(STDERR, $exception->getMessage() . "\n");
+    exit(1);
+}

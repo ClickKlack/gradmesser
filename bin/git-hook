@@ -1,0 +1,37 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+// Einstieg für die Skripte in .githooks. Die Logik steht in Gradmesser\Tooling\GitHooks.
+
+use Gradmesser\Tooling\Denylist;
+use Gradmesser\Tooling\GitHooks;
+use Gradmesser\Tooling\ProcessCommandRunner;
+
+$projectRoot = dirname(__DIR__);
+require $projectRoot . '/vendor/autoload.php';
+
+$hooks = new GitHooks(
+    new ProcessCommandRunner($projectRoot),
+    static fn (): Denylist => Denylist::fromFile($projectRoot . '/local/denylist.txt'),
+);
+
+$ok = match ($argv[1] ?? '') {
+    'pre-commit' => $hooks->preCommit(),
+    'commit-msg' => $hooks->commitMessage(
+        (string) file_get_contents($argv[2] ?? ''),
+        is_file($projectRoot . '/.git/MERGE_HEAD'),
+    ),
+    'post-commit' => $hooks->postCommit(),
+    default => null,
+};
+
+if ($ok === null) {
+    fwrite(STDERR, "Aufruf: bin/git-hook pre-commit|commit-msg <datei>|post-commit\n");
+    exit(2);
+}
+foreach ($hooks->messages() as $message) {
+    fwrite(STDERR, $message . "\n");
+}
+exit($ok ? 0 : 1);
