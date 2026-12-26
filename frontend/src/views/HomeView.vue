@@ -9,6 +9,7 @@ import { formatDayMonth, formatLongDate, formatTenths, formatWeekdayDayMonth } f
 import { t } from '../i18n';
 import { offlineStore, syncer } from '../offline';
 import { cacheDue, cacheRanges, readCachedDue } from '../offline/due-cache';
+import { refreshRecentReadings } from '../offline/recent-readings';
 import type { QueuedReading } from '../offline/store';
 import { berlinClock, formatTargetTime, targetDistance, type LocalClock } from '../target-time';
 
@@ -94,6 +95,15 @@ async function refreshRanges(): Promise<void> {
   }
 }
 
+/** Die letzten 24 Monate für „Frühere Werte“ ohne Netz (SPEC 5.6). */
+async function refreshRecent(): Promise<void> {
+  try {
+    await refreshRecentReadings(api, offlineStore, berlinClock(new Date()).date);
+  } catch {
+    // Ohne Netz bleibt der zuletzt gespeicherte Stand.
+  }
+}
+
 async function loadStatus(): Promise<void> {
   try {
     status.value = await fetchStatus();
@@ -128,9 +138,11 @@ onMounted(() => {
   timer = setInterval(tick, 1000);
   document.addEventListener('visibilitychange', onVisible);
   window.addEventListener('online', refresh);
+  window.addEventListener('online', refreshRecent);
   // Nach jeder Übertragung neu laden: Der Server kennt dann den neuen Stand.
   unsubscribe = syncer.subscribe(() => void loadDue());
   void refreshRanges();
+  void refreshRecent();
   refresh();
 });
 
@@ -139,6 +151,7 @@ onUnmounted(() => {
   unsubscribe?.();
   document.removeEventListener('visibilitychange', onVisible);
   window.removeEventListener('online', refresh);
+  window.removeEventListener('online', refreshRecent);
 });
 </script>
 

@@ -201,6 +201,10 @@ export const de = {
   unitNote: 'Alle Werte in °C',
   historyMonthLabel: 'Monat',
   historyDateColumn: 'Stichtag',
+  historyOfflineCopy: 'Kein Internet. Angezeigt wird der zuletzt gespeicherte Stand.',
+  historyOfflineOutside: 'Kein Internet. Ohne Internet sind nur die letzten 24 Monate zu sehen.',
+  dayOffline:
+    'Kein Internet. Zu sehen sind nur die Werte; den Vergleich mit anderen Jahren gibt es mit Internet.',
   historyEmpty: 'In diesem Monat ist nichts eingetragen.',
   columnCurrent: 'Abgelesen',
   columnMin: 'NT',

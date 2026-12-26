@@ -9,10 +9,12 @@ import {
   type StoredReading,
 } from '../src/api/history';
 import { loadDraft } from '../src/capture-draft';
+import { offlineStore } from '../src/offline';
 import { resetSession, setSession } from '../src/session';
 import DayView from '../src/views/DayView.vue';
 import { buttonWithText } from './support/buttons';
 import { createMemoryHistory, createRouter, createWebHistory } from 'vue-router';
+import { settle } from './support/settle';
 import { routes } from '../src/router';
 
 vi.mock('../src/api/history', async (original) => ({
@@ -383,8 +385,78 @@ describe('DayView', () => {
 
     vi.mocked(fetchReadingDetail).mockRejectedValue(new Error('offline'));
     await wrapper.setProps({ date: '2025-12-15' });
-    await flushPromises();
+    // Erst nach dem Blick in den Speicher des Geräts steht fest, dass nichts da ist.
+    await settle();
     expect(wrapper.find('[data-test="reading"]').exists()).toBe(false);
     expect(wrapper.find('[role="alert"]').exists()).toBe(true);
+  });
+
+  describe('ohne Netz', () => {
+    beforeEach(async () => {
+      vi.mocked(fetchReadingDetail).mockRejectedValue(new Error('offline'));
+      await offlineStore.writeCache('recent-readings', {
+        from: '2025-01-01',
+        to: '2026-12-26',
+        readings: [
+          {
+            reading_date: '2025-12-20',
+            read_on: '2025-12-21',
+            reading_time: '08:10',
+            current_tenths: 59,
+            min_tenths: -40,
+            max_tenths: null,
+            version: 1,
+            note: 'Nachgetragen',
+          },
+        ],
+      });
+    });
+
+    it('zeigt die Werte vom Gerät ohne Vergleich', async () => {
+      const { wrapper } = await render();
+      await settle();
+      const offline = wrapper.get('[data-test="offline"]');
+
+      expect(offline.text()).toContain('Kein Internet. Zu sehen sind nur die Werte');
+      expect(offline.findAll('dd').map((value) => value.text())).toEqual([
+        '5,9 °C',
+        '\u22124,0 °C',
+        '–',
+      ]);
+      expect(offline.text()).toContain('Abgelesen am 21. Dezember um 08:10 Uhr');
+      expect(offline.text()).toContain('Nachgetragen');
+      expect(wrapper.find('[data-test="figures"]').exists()).toBe(false);
+      expect(wrapper.find('[role="alert"]').exists()).toBe(false);
+    });
+
+    it('sagt, wenn an dem Stichtag nichts eingetragen ist', async () => {
+      const { wrapper } = await render('2025-12-15');
+      await settle();
+
+      expect(wrapper.get('[data-test="offline"]').text()).toContain('nichts eingetragen');
+    });
+
+    it('meldet einen Fehler für Stichtage vor den letzten 24 Monaten', async () => {
+      const { wrapper } = await render('2024-12-20');
+      await settle();
+
+      expect(wrapper.find('[data-test="offline"]').exists()).toBe(false);
+      expect(wrapper.find('[role="alert"]').exists()).toBe(true);
+    });
+
+    it('verwirft eine verspätete Antwort nach dem Blättern', async () => {
+      let finish: (value: typeof detail) => void = () => undefined;
+      vi.mocked(fetchReadingDetail)
+        .mockReturnValueOnce(new Promise((resolve) => (finish = resolve)))
+        .mockResolvedValue({ ...detail, reading_date: '2025-12-15', reading: null });
+      const { wrapper } = await render();
+
+      await wrapper.setProps({ date: '2025-12-15' });
+      await settle();
+      finish(detail);
+      await settle();
+
+      expect(wrapper.find('[data-test="empty"]').exists()).toBe(true);
+    });
   });
 });

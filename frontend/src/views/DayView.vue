@@ -9,6 +9,7 @@ import {
   type Figure,
   type ReadingDetail,
   type ReadingField,
+  type StoredReading,
   type YearRecord,
 } from '../api/history';
 import { nextReadingDate, previousReadingDate } from '../calendar';
@@ -26,6 +27,8 @@ import {
   formatTenths,
 } from '../format';
 import { t } from '../i18n';
+import { offlineStore } from '../offline';
+import { readRecentReadings } from '../offline/recent-readings';
 import { currentSession } from '../session';
 import { berlinClock } from '../target-time';
 import { createUuid } from '../uuid';
@@ -41,6 +44,8 @@ type Notice = 'dayDeleted' | 'dayDeleteConflict' | null;
 
 const detail = ref<ReadingDetail | null>(null);
 const failed = ref(false);
+/** Ohne Netz: nur die Werte vom Gerät, null = kein Wert gespeichert (SPEC 5.6). */
+const offlineReading = ref<{ reading: StoredReading | null } | null>(null);
 const notice = ref<Notice>(null);
 const asking = ref(false);
 const deleting = ref(false);
@@ -153,13 +158,33 @@ const compareRows = computed(() => {
   ];
 });
 
-async function load(): Promise<void> {
-  failed.value = false;
-  try {
-    detail.value = await fetchReadingDetail(api, props.date);
-  } catch {
-    detail.value = null;
+/** Die letzten 24 Monate liegen auf dem Gerät; Vergleiche rechnet nur der Server. */
+async function loadOffline(): Promise<void> {
+  const cached = await readRecentReadings(offlineStore, props.date, props.date).catch(() => null);
+  if (cached === null) {
     failed.value = true;
+    return;
+  }
+  offlineReading.value = { reading: cached[0] ?? null };
+}
+
+let latest = 0;
+
+async function load(): Promise<void> {
+  latest += 1;
+  const mine = latest;
+  failed.value = false;
+  offlineReading.value = null;
+  try {
+    const loaded = await fetchReadingDetail(api, props.date);
+    if (mine === latest) {
+      detail.value = loaded;
+    }
+  } catch {
+    if (mine === latest) {
+      detail.value = null;
+      await loadOffline();
+    }
   }
 }
 
@@ -257,6 +282,32 @@ watch(
 
     <p v-if="notice" class="notice" role="status" data-test="notice">{{ t(notice) }}</p>
     <p v-if="failed" class="notice" role="alert">{{ t('connectionFailed') }}</p>
+
+    <section v-if="offlineReading" class="card stack" data-test="offline">
+      <p class="notice" role="status">{{ t('dayOffline') }}</p>
+      <template v-if="offlineReading.reading">
+        <dl class="values">
+          <div v-for="name in READING_FIELDS" :key="name">
+            <dt>{{ t(COLUMN_KEYS[name]) }}</dt>
+            <dd :class="`value value--${name}`">
+              {{ formatTenths(offlineReading.reading[`${name}_tenths`]) }}
+            </dd>
+          </div>
+        </dl>
+        <p v-if="offlineReading.reading.read_on && offlineReading.reading.reading_time">
+          {{
+            t('dayReadAt', {
+              date: formatDayMonth(offlineReading.reading.read_on),
+              time: offlineReading.reading.reading_time,
+            })
+          }}
+        </p>
+        <p v-if="offlineReading.reading.note">
+          {{ t('dayNote', { note: offlineReading.reading.note }) }}
+        </p>
+      </template>
+      <p v-else>{{ t('dayEmpty') }}</p>
+    </section>
 
     <div v-if="detail" class="day-grid">
       <div class="stack day-main">

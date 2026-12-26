@@ -1,10 +1,12 @@
 import { enableAutoUnmount, flushPromises } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fetchReadings, type StoredReading } from '../src/api/history';
+import { offlineStore } from '../src/offline';
 import DayView from '../src/views/DayView.vue';
 import HistoryView from '../src/views/HistoryView.vue';
 import { buttonWithText } from './support/buttons';
 import { mountWithRouter } from './support/mountWithRouter';
+import { settle } from './support/settle';
 
 vi.mock('../src/api/history', async (original) => ({
   ...(await original<typeof import('../src/api/history')>()),
@@ -190,8 +192,70 @@ describe('HistoryView', () => {
   it('meldet, wenn der Server nicht antwortet', async () => {
     vi.mocked(fetchReadings).mockRejectedValue(new Error('offline'));
     const { wrapper } = await render();
+    await settle();
 
     expect(wrapper.find('[role="alert"]').exists()).toBe(true);
     expect(wrapper.find('table').exists()).toBe(false);
+  });
+
+  describe('ohne Netz', () => {
+    beforeEach(async () => {
+      vi.mocked(fetchReadings).mockRejectedValue(new Error('offline'));
+      await offlineStore.writeCache('recent-readings', {
+        from: '2025-01-01',
+        to: '2026-12-26',
+        readings: [reading, { ...reading, reading_date: '2025-01-05', current_tenths: 15 }],
+      });
+    });
+
+    it('zeigt einen der letzten 24 Monate vom Gerät', async () => {
+      const { wrapper } = await render();
+      await settle();
+
+      expect(wrapper.get('[data-test="offline"]').text()).toBe(
+        'Kein Internet. Angezeigt wird der zuletzt gespeicherte Stand.',
+      );
+      expect(wrapper.find('[role="alert"]').exists()).toBe(false);
+      expect(wrapper.findAll('[data-test="history-row"]').length).toBeGreaterThan(0);
+      expect(wrapper.text()).toContain('\u22123,7');
+    });
+
+    it('erklärt, warum ältere Monate fehlen', async () => {
+      const { wrapper } = await render('/history?month=2024-12');
+      await settle();
+
+      expect(wrapper.get('[data-test="offline"]').text()).toBe(
+        'Kein Internet. Ohne Internet sind nur die letzten 24 Monate zu sehen.',
+      );
+      expect(wrapper.find('table').exists()).toBe(false);
+      expect(wrapper.find('[role="alert"]').exists()).toBe(false);
+    });
+
+    it('meldet einen Fehler, wenn der Speicher des Geräts nicht lesbar ist', async () => {
+      const spy = vi.spyOn(offlineStore, 'readCache').mockRejectedValue(new Error('kaputt'));
+      const { wrapper } = await render();
+      await settle();
+
+      expect(wrapper.find('[role="alert"]').exists()).toBe(true);
+      spy.mockRestore();
+    });
+
+    it('zeigt nach schnellem Blättern nur den zuletzt gewählten Monat', async () => {
+      let finish: (value: StoredReading[]) => void = () => undefined;
+      vi.mocked(fetchReadings)
+        .mockReturnValueOnce(new Promise((resolve) => (finish = resolve)))
+        .mockResolvedValue([
+          { ...reading, reading_date: '2026-11-10', current_tenths: 99, min_tenths: -11 },
+        ]);
+      const { wrapper } = await render();
+
+      await buttonWithText(wrapper, '‹ Früher').trigger('click');
+      await settle();
+      finish([reading]);
+      await settle();
+
+      expect(wrapper.text()).toContain('9,9');
+      expect(wrapper.text()).not.toContain('\u22123,7');
+    });
   });
 });

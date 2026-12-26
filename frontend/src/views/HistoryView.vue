@@ -7,6 +7,8 @@ import { readingDatesOfMonth, shiftMonth } from '../calendar';
 import PageHeader from '../components/PageHeader.vue';
 import { formatDayMonth, formatDegrees } from '../format';
 import { t } from '../i18n';
+import { offlineStore } from '../offline';
+import { hasRecentReadings, readRecentReadings } from '../offline/recent-readings';
 import { berlinClock } from '../target-time';
 import { useWideScreen } from '../wide-screen';
 import DayView from './DayView.vue';
@@ -51,6 +53,8 @@ const year = computed(() => Number(month.value.slice(0, 4)));
 const monthNumber = computed(() => Number(month.value.slice(5, 7)));
 const readings = ref<StoredReading[] | null>(null);
 const failed = ref(false);
+/** Ohne Netz: gezeigt wird der Stand auf dem Gerät, oder er reicht nicht so weit zurück. */
+const offlineState = ref<'copy' | 'outside' | null>(null);
 
 const monthTitle = computed(() => `${monthNames[monthNumber.value - 1]} ${year.value}`);
 
@@ -82,14 +86,42 @@ function dayTarget(date: string): RouteLocationRaw {
     : `/day/${date}`;
 }
 
+/** Ohne Netz die letzten 24 Monate vom Gerät (SPEC 5.6). */
+async function loadOffline(from: string, to: string): Promise<void> {
+  try {
+    const cached = await readRecentReadings(offlineStore, from, to);
+    if (cached !== null) {
+      readings.value = cached;
+      offlineState.value = 'copy';
+      return;
+    }
+    offlineState.value = (await hasRecentReadings(offlineStore)) ? 'outside' : null;
+  } catch {
+    offlineState.value = null;
+  }
+  failed.value = offlineState.value === null;
+}
+
+let latest = 0;
+
 async function load(): Promise<void> {
+  latest += 1;
+  const mine = latest;
   const dates = readingDatesOfMonth(year.value, monthNumber.value);
+  const from = dates[0] ?? '';
+  const to = dates[dates.length - 1] ?? '';
   readings.value = null;
   failed.value = false;
+  offlineState.value = null;
   try {
-    readings.value = await fetchReadings(api, dates[0] ?? '', dates[dates.length - 1] ?? '');
+    const loaded = await fetchReadings(api, from, to);
+    if (mine === latest) {
+      readings.value = loaded;
+    }
   } catch {
-    failed.value = true;
+    if (mine === latest) {
+      await loadOffline(from, to);
+    }
   }
 }
 
@@ -162,7 +194,13 @@ watch(month, () => void load(), { immediate: true });
         </nav>
 
         <p v-if="failed" class="notice" role="alert">{{ t('connectionFailed') }}</p>
-        <div v-else-if="readings" class="card">
+        <p v-else-if="offlineState === 'outside'" class="notice" role="status" data-test="offline">
+          {{ t('historyOfflineOutside') }}
+        </p>
+        <p v-if="offlineState === 'copy'" class="notice" role="status" data-test="offline">
+          {{ t('historyOfflineCopy') }}
+        </p>
+        <div v-if="!failed && readings" class="card">
           <table class="data-table">
             <thead>
               <tr>

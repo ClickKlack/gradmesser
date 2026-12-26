@@ -2,6 +2,7 @@ import { ApiError, type ApiClient } from '../api/client';
 import { saveReading, type Comparison, type Reading, type ReadingRequest } from '../api/readings';
 import type { Warning } from '../plausibility';
 import { recordSaved } from './due-cache';
+import { recordRecentReading } from './recent-readings';
 import type { OfflineStore, QueuedReading } from './store';
 
 /**
@@ -55,6 +56,7 @@ export async function deliver(
     if (delivery.kind === 'saved') {
       await store.remove(readingDate, uuid);
       await recordSaved(store, delivery.reading);
+      await recordRecentReading(store, delivery.reading);
     } else {
       await store.setState(readingDate, uuid, delivery);
     }

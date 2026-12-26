@@ -2,6 +2,7 @@ import { enableAutoUnmount } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../src/api/client';
 import { fetchDueStatus, type DueStatus, type LastReading } from '../src/api/due';
+import { fetchReadings } from '../src/api/history';
 import { fetchRanges } from '../src/api/ranges';
 import { fetchStatus } from '../src/api/status';
 import { offlineStore, syncer } from '../src/offline';
@@ -14,6 +15,10 @@ vi.mock('../src/api/status', () => ({ fetchStatus: vi.fn() }));
 vi.mock('../src/api/due', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../src/api/due')>()),
   fetchDueStatus: vi.fn(),
+}));
+vi.mock('../src/api/history', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../src/api/history')>()),
+  fetchReadings: vi.fn(),
 }));
 vi.mock('../src/api/ranges', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../src/api/ranges')>()),
@@ -72,6 +77,7 @@ describe('HomeView', () => {
     vi.setSystemTime(new Date('2026-12-20T14:55:00Z'));
     vi.mocked(fetchDueStatus).mockReset();
     vi.mocked(fetchRanges).mockReset().mockResolvedValue([]);
+    vi.mocked(fetchReadings).mockReset().mockResolvedValue([]);
     vi.mocked(fetchStatus).mockReset().mockResolvedValue({
       version: '0.1.0',
       build_date: '2026-12-26',
@@ -81,6 +87,41 @@ describe('HomeView', () => {
   });
 
   afterEach(() => vi.useRealTimers());
+
+  it('legt die letzten 24 Monate für unterwegs ab', async () => {
+    vi.mocked(fetchReadings).mockResolvedValue([
+      {
+        reading_date: '2026-12-15',
+        read_on: null,
+        reading_time: null,
+        current_tenths: 12,
+        min_tenths: null,
+        max_tenths: null,
+        version: 1,
+        note: null,
+      },
+    ]);
+    await render();
+    await settle();
+
+    expect(fetchReadings).toHaveBeenCalledWith(expect.anything(), '2025-01-01', '2026-12-20');
+    expect(await offlineStore.readCache('recent-readings')).toMatchObject({
+      from: '2025-01-01',
+      readings: [{ reading_date: '2026-12-15' }],
+    });
+  });
+
+  it('lädt die letzten 24 Monate neu, sobald das Netz zurück ist', async () => {
+    vi.mocked(fetchReadings).mockRejectedValueOnce(new Error('offline'));
+    await render();
+    await settle();
+    expect(await offlineStore.readCache('recent-readings')).toBeUndefined();
+
+    window.dispatchEvent(new Event('online'));
+    await settle();
+
+    expect(await offlineStore.readCache('recent-readings')).toMatchObject({ readings: [] });
+  });
 
   // Name und „Einstellungen“ stehen im App-Kopf, siehe AppShell.test.ts.
   it('zeigt Datum und Version', async () => {

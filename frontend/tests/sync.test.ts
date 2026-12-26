@@ -2,10 +2,14 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError, type ApiClient } from '../src/api/client';
 import type { DueStatus } from '../src/api/due';
 import { saveReading, type Comparison, type Reading, type SaveOutcome } from '../src/api/readings';
+import { readRecentReadings } from '../src/offline/recent-readings';
 import { createOfflineStore, type OfflineStore, type QueuedReading } from '../src/offline/store';
 import { createSyncer, deliver } from '../src/offline/sync';
 
-vi.mock('../src/api/readings', () => ({ saveReading: vi.fn() }));
+vi.mock('../src/api/readings', async (original) => ({
+  ...(await original<typeof import('../src/api/readings')>()),
+  saveReading: vi.fn(),
+}));
 
 const client: ApiClient = { request: vi.fn() };
 const comparison: Comparison = {
@@ -79,6 +83,25 @@ describe('deliver', () => {
     const cached = (await store.readCache('due')) as DueStatus;
     expect(cached.recorded).toEqual(['2026-12-15', '2026-12-20']);
     expect(cached.last_reading?.reading_date).toBe('2026-12-20');
+  });
+
+  it('trägt einen übertragenen Eintrag in die letzten 24 Monate ein', async () => {
+    vi.mocked(saveReading).mockResolvedValue({
+      kind: 'saved',
+      reading: reading('2026-12-20'),
+      comparison,
+    });
+    await store.writeCache('recent-readings', {
+      from: '2025-01-01',
+      to: '2026-12-15',
+      readings: [],
+    });
+
+    await deliver(client, store, entry('2026-12-20'));
+
+    expect(await readRecentReadings(store, '2026-12-20', '2026-12-20')).toEqual([
+      { ...reading('2026-12-20'), note: null },
+    ]);
   });
 
   it.each<[SaveOutcome]>([
