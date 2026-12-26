@@ -21,6 +21,7 @@ use Gradmesser\Http\Action\LogoutAction;
 use Gradmesser\Http\Action\OwnPairingCodeAction;
 use Gradmesser\Http\Action\RedeemPairingCodeAction;
 use Gradmesser\Http\Action\DueStatusAction;
+use Gradmesser\Http\Action\PushSubscriptionAction;
 use Gradmesser\Http\Action\PutReadingAction;
 use Gradmesser\Http\Action\ReadingRangesAction;
 use Gradmesser\Http\Action\ReadingsAction;
@@ -104,6 +105,9 @@ final class AppFactory
                     ->add(AdminMiddleware::class);
                 $signedIn->get('/settings', SettingsAction::class . ':show');
                 $signedIn->put('/settings/target-time', SettingsAction::class . ':updateTargetTime');
+                $signedIn->put('/settings/reminders', SettingsAction::class . ':updateReminders');
+                $signedIn->post('/push/subscription', PushSubscriptionAction::class . ':subscribe');
+                $signedIn->delete('/push/subscription', PushSubscriptionAction::class . ':unsubscribe');
                 $signedIn->delete('/session', LogoutAction::class);
                 $signedIn->post('/pairing/code', OwnPairingCodeAction::class . ':create');
                 $signedIn->get('/pairing/code', OwnPairingCodeAction::class . ':status');

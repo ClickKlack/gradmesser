@@ -4,10 +4,14 @@ import { resetSession, setSession } from '../src/session';
 import SettingsView from '../src/views/SettingsView.vue';
 import { mountWithRouter } from './support/mountWithRouter';
 
-vi.mock('../src/api/settings', () => ({
-  fetchSettings: vi.fn().mockResolvedValue({ target_time: '17:00' }),
-  saveTargetTime: vi.fn(),
-}));
+vi.mock('../src/api/settings', async () => {
+  const { settingsData } = await import('./support/settings-data');
+  return {
+    fetchSettings: vi.fn().mockResolvedValue(settingsData()),
+    saveTargetTime: vi.fn(),
+    saveReminderPreferences: vi.fn(),
+  };
+});
 
 describe('SettingsView', () => {
   afterEach(() => resetSession());

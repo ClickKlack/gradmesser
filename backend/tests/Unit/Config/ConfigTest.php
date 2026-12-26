@@ -7,6 +7,7 @@ namespace Gradmesser\Tests\Unit\Config;
 use Gradmesser\Config\Config;
 use Gradmesser\Config\ConfigException;
 use Gradmesser\Tests\Support\MailConfig;
+use Gradmesser\Tests\Support\PushKeys;
 use Gradmesser\Tests\Support\TemporaryDirectory;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -286,6 +287,59 @@ final class ConfigTest extends TestCase
             );
             self::assertStringNotContainsString('geheim', $exception->getMessage());
             self::assertStringNotContainsString('example.org', $exception->getMessage());
+        }
+    }
+
+    public function testPushIsOffWithoutPublicKey(): void
+    {
+        self::assertNull(Config::fromArray(self::VALID)->pushSettings());
+        self::assertNull(Config::fromArray(self::VALID + ['vapid_public_key' => ' '])->pushSettings());
+    }
+
+    public function testCompletePushSettings(): void
+    {
+        $keys = PushKeys::config();
+
+        $settings = Config::fromArray(self::VALID + $keys)->pushSettings();
+
+        self::assertNotNull($settings);
+        self::assertSame($keys['vapid_public_key'], $settings->publicKey);
+        self::assertSame($keys['vapid_private_key'], $settings->privateKey);
+        self::assertSame('mailto:admin@example.org', $settings->subject);
+    }
+
+    public function testHttpsSubjectIsAllowed(): void
+    {
+        $settings = Config::fromArray(self::VALID + ['vapid_subject' => 'https://example.org'] + PushKeys::config())
+            ->pushSettings();
+
+        self::assertSame('https://example.org', $settings?->subject);
+    }
+
+    /**
+     * @return iterable<string, array{string, mixed}>
+     */
+    public static function invalidPushValues(): iterable
+    {
+        yield 'öffentlicher Schlüssel zu kurz' => ['vapid_public_key', 'abc'];
+        yield 'privater Schlüssel fehlt' => ['vapid_private_key', ''];
+        yield 'privater Schlüssel kein Base64url' => ['vapid_private_key', 'ä+/'];
+        yield 'Kontakt ohne mailto' => ['vapid_subject', 'admin@example.org'];
+        yield 'Kontakt über http' => ['vapid_subject', 'http://example.org'];
+        yield 'Kontakt fehlt' => ['vapid_subject', null];
+    }
+
+    #[DataProvider('invalidPushValues')]
+    public function testIncompletePushSettingsStopStartupNamingTheKey(string $key, mixed $value): void
+    {
+        $values = PushKeys::config();
+        $values[$key] = $value;
+
+        try {
+            Config::fromArray(self::VALID + $values);
+            self::fail('Fehler erwartet');
+        } catch (ConfigException $exception) {
+            self::assertSame('Push ist unvollständig oder ungültig eingerichtet: ' . $key, $exception->getMessage());
         }
     }
 

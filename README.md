@@ -109,6 +109,10 @@ Vorher wird die Sicherung geprüft und der aktuelle Stand als `before-restore-�
 
 Der Versand läuft per SMTP mit PHPMailer, immer verschlüsselt. Die Zugangsdaten stehen in `local/config.php` (Schlüssel `mail_*` und `admin_email`, siehe `config.example.php`). Ohne `mail_host` ist der Mailversand aus. Zum Entwickeln einen lokalen Mailfänger wie Mailpit nutzen, nie einen echten Zugang: `'mail_host' => '127.0.0.1'`, `'mail_port' => 1025`, `'mail_encryption' => 'none'`, Benutzer und Passwort leer. Unverschlüsselt und ohne Anmeldung geht es nur auf dem eigenen Rechner. Ist er halb eingerichtet, startet die App nicht und nennt die fehlenden Schlüssel. Unter Einstellungen, Verwaltung verschickt „Testmail senden“ eine Mail an `admin_email` und zeigt bei einem Fehler den Grund. Bei jeder neuen Kopplung bekommt der Admin eine kurze Mail; schlägt sie fehl, ist das Gerät trotzdem gekoppelt und der Fehler steht im Log.
 
+## Erinnerungen
+
+Push mit VAPID über `minishlink/web-push`. Einmal je Installation `bin/generate-vapid-keys` ausführen und die ausgegebenen Zeilen in `local/config.php` eintragen. Ohne `vapid_public_key` ist Push aus. Eingeschaltet wird je Gerät unter Einstellungen, Erinnerung; danach kommt sofort eine Testnachricht. Nach der Kopplung bietet die Startseite das Einschalten einmal an. Erinnerungen gehen nur an Geräte des Ablesers. Dort lassen sich auch beide Erinnerungen einzeln abschalten, der Vorlauf (5 bis 60 Minuten) und die Uhrzeit der zweiten (12:00 bis 20:45 Uhr) einstellen. Push braucht den Service Worker, lokal also `bin/dev-server --preview`. Die Nachrichten laufen immer über den Push-Dienst des Browsers.
+
 ## Versionen
 
 Einzige Quelle ist die Datei `VERSION`. Eine neue Nummer gibt es je Auslieferung: Der letzte Commit eines Bündels erhöht sie genau einmal, bekommt einen Eintrag in `CHANGELOG.md` und automatisch den Tag `v<Version>`. Zwischencommits lassen `VERSION` unverändert und beginnen ohne Nummer. Einzelheiten in [CLAUDE.md](CLAUDE.md), Kapitel 6.

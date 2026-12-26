@@ -11,6 +11,7 @@ import { createApiClient } from '../api/client';
 import { createOfflineStore } from '../offline/store';
 import { createSyncer } from '../offline/sync';
 import { deliverAll, handleMessage, handleSync, type SyncEventLike } from './handlers';
+import { openNoticeTarget, pushNotice, readPushData } from './push';
 
 /**
  * Service Worker (SPEC 3.2): liefert die gebaute App aus dem Speicher des Geräts.
@@ -42,3 +43,36 @@ self.addEventListener('sync' as keyof ServiceWorkerGlobalScopeEventMap, (event) 
     () => self.clients.matchAll({ type: 'window' }),
   ),
 );
+
+self.addEventListener('push', (event) => {
+  event.waitUntil(
+    (async () => {
+      const notice = await pushNotice(
+        readPushData(() => event.data?.json()),
+        store,
+      );
+      if (notice !== null) {
+        await self.registration.showNotification(notice.title, {
+          body: notice.body,
+          tag: notice.tag,
+          icon: '/icons/icon-192.png',
+          badge: '/icons/icon-192.png',
+          data: { url: notice.url },
+        });
+      }
+    })(),
+  );
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const url = (event.notification.data as { url?: unknown } | null)?.url;
+  event.waitUntil(
+    (async () => {
+      const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+      await openNoticeTarget(typeof url === 'string' ? url : '/', windows, (target) =>
+        self.clients.openWindow(target),
+      );
+    })(),
+  );
+});

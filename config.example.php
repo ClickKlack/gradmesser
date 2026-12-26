@@ -50,6 +50,14 @@ return [
     // Empfänger von Testmail und Hinweisen an den Admin.
     'admin_email' => 'admin@example.org',
 
+    // Optional. Schlüssel für die Push-Erinnerungen, erzeugt mit bin/generate-vapid-keys.
+    // Leerer vapid_public_key schaltet Push ab. Der private Schlüssel ist geheim;
+    // wird er ersetzt, müssen alle Geräte die Erinnerung neu einschalten.
+    'vapid_public_key' => '',
+    'vapid_private_key' => '',
+    // Kontakt für die Push-Dienste der Browser: mailto:… oder https://…
+    'vapid_subject' => 'mailto:admin@example.org',
+
     // Optional. Untertitel unter „Gradmesser“ im App-Kopf, nur für Angemeldete
     // sichtbar. Leer lassen für den Standard „Temperaturen seit 1979“.
     'subtitle' => 'Ein Temperaturarchiv',

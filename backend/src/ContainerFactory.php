@@ -14,7 +14,14 @@ use Gradmesser\Http\Csrf\SessionCsrfStorage;
 use Gradmesser\Mail\Mailer;
 use Gradmesser\Mail\SmtpMailer;
 use Gradmesser\Mail\UnconfiguredMailer;
+use Gradmesser\Push\PushSender;
+use Gradmesser\Push\UnconfiguredPushSender;
+use Gradmesser\Push\WebPushSender;
 use PHPMailer\PHPMailer\PHPMailer;
+use Slim\Psr7\Factory\RequestFactory;
+use Slim\Psr7\Factory\StreamFactory;
+use Symfony\Component\HttpClient\HttpClient;
+use Symfony\Component\HttpClient\Psr18Client;
 use Gradmesser\Repository\RateLimitRepository;
 use Gradmesser\Repository\ScheduledTaskRepository;
 use Gradmesser\Scheduling\BackupTask;
@@ -57,6 +64,21 @@ final class ContainerFactory
             CsrfStorage::class => static fn (): CsrfStorage => new SessionCsrfStorage($config->secureCookies()),
             StorageInterface::class => get(RateLimitRepository::class),
             ResponseFactoryInterface::class => autowire(ResponseFactory::class),
+            PushSender::class => static function () use ($config): PushSender {
+                $settings = $config->pushSettings();
+                if ($settings === null) {
+                    return new UnconfiguredPushSender();
+                }
+                $streams = new StreamFactory();
+                // Kurze Fristen: Ein hängender Push-Dienst darf den Cron nicht aufhalten.
+                $client = new Psr18Client(
+                    HttpClient::create(['timeout' => 10, 'max_duration' => 15]),
+                    new ResponseFactory(),
+                    $streams,
+                );
+
+                return new WebPushSender($settings, $client, new RequestFactory(), $streams);
+            },
             Translator::class => static fn (): Translator => Translator::fromFile(
                 dirname(__DIR__) . '/resources/lang/de.php'
             ),

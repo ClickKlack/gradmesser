@@ -13,7 +13,11 @@ use Gradmesser\Mail\Mailer;
 use Gradmesser\Mail\SmtpMailer;
 use Gradmesser\Mail\UnconfiguredMailer;
 use Gradmesser\Scheduling\Scheduler;
+use Gradmesser\Push\PushSender;
+use Gradmesser\Push\UnconfiguredPushSender;
+use Gradmesser\Push\WebPushSender;
 use Gradmesser\Tests\Support\MailConfig;
+use Gradmesser\Tests\Support\PushKeys;
 use Gradmesser\Tests\Support\TestDatabase;
 use Gradmesser\Translator;
 use Psr\Log\NullLogger;
@@ -85,6 +89,19 @@ final class BootstrapTest extends TestCase
         );
 
         self::assertInstanceOf(SmtpMailer::class, $container->get(Mailer::class));
+        self::assertInstanceOf(UnconfiguredPushSender::class, $container->get(PushSender::class));
+    }
+
+    public function testContainerUsesWebPushWhenKeysAreConfigured(): void
+    {
+        $container = ContainerFactory::create(
+            Config::fromArray(['log_path' => '/l', 'database_path' => '/d.sqlite'] + PushKeys::config()),
+            BuildInfo::fromArray(['version' => '1.9.0', 'build_date' => '2027-03-14', 'commit' => 'abc1234']),
+            new NullLogger(),
+            TestDatabase::create(),
+        );
+
+        self::assertInstanceOf(WebPushSender::class, $container->get(PushSender::class));
     }
 
     public function testMissingConfigStopsStartup(): void

@@ -55,6 +55,9 @@ Ist doch etwas Vertrauliches ins Git geraten: sofort stoppen und melden. Das Sec
 | Richtwert (Uhrzeit) | `targetTime` |
 | Kopplung, Kopplungscode | `pairing`, `pairingCode` |
 | Erinnerung | `reminder` |
+| Push-Anmeldung eines Geräts | `pushSubscription` |
+| Vorlauf der Erinnerung vor dem Richtwert | `leadMinutes` |
+| Lebensdauer einer Push-Nachricht | `ttl` |
 | Monatsversand | `reportDelivery` |
 | Wetterstation | `station` |
 | Rekord | `record` |

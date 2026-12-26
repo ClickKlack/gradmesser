@@ -15,6 +15,7 @@ use Gradmesser\Http\AppFactory;
 use Gradmesser\Http\Csrf\ArrayCsrfStorage;
 use Gradmesser\Http\Csrf\CsrfStorage;
 use Gradmesser\Mail\Mailer;
+use Gradmesser\Push\PushSender;
 use Gradmesser\Repository\UserRepository;
 use Gradmesser\Security\PasswordHasher;
 use Gradmesser\Security\RandomSource;
@@ -38,6 +39,7 @@ final class AppHarness
     public readonly FixedClock $clock;
     public readonly SequenceRandomSource $random;
     public readonly FakeMailer $mailer;
+    public readonly FakePushSender $push;
     /** @var list<array{level: string, message: string, context: array<mixed>}> */
     public array $logged = [];
 
@@ -57,6 +59,7 @@ final class AppHarness
         $this->clock = FixedClock::at($now);
         $this->random = new SequenceRandomSource();
         $this->mailer = new FakeMailer();
+        $this->push = new FakePushSender();
         $logged = &$this->logged;
         $logger = new class ($logged) extends AbstractLogger {
             /** @param list<array{level: string, message: string, context: array<mixed>}> $logged */
@@ -85,6 +88,7 @@ final class AppHarness
                 CsrfStorage::class => new ArrayCsrfStorage(),
                 PasswordHasher::class => self::fastHasher(),
                 Mailer::class => $this->mailer,
+                PushSender::class => $this->push,
             ],
         );
     }

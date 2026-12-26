@@ -4,6 +4,7 @@ import { ApiError, api } from '../api/client';
 import { fetchDueStatus, type DueStatus } from '../api/due';
 import { fetchRanges } from '../api/ranges';
 import { fetchStatus, type ServerStatus } from '../api/status';
+import ReminderOffer from '../components/ReminderOffer.vue';
 import { deriveDue, type HomeStatus } from '../due-local';
 import { formatDayMonth, formatLongDate, formatTenths, formatWeekdayDayMonth } from '../format';
 import { t } from '../i18n';
@@ -289,6 +290,7 @@ onUnmounted(() => {
       <RouterLink to="/analysis" class="button button--secondary" data-test="analysis">
         {{ t('homeAnalysis') }}
       </RouterLink>
+      <ReminderOffer />
     </main>
     <p v-else-if="dueFailed" class="notice" role="alert">{{ t('connectionFailed') }}</p>
 

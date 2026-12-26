@@ -324,3 +324,20 @@
     display: table-cell;
   }
 }
+
+/* Ankreuzfeld mit großer Trefferfläche (SPEC 6.1). */
+.check-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  min-height: 3.5rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.check-row input {
+  width: 1.75rem;
+  height: 1.75rem;
+  flex: none;
+  accent-color: var(--color-primary);
+}

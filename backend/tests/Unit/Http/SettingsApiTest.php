@@ -27,7 +27,7 @@ final class SettingsApiTest extends TestCase
 
     public function testDefaultIsFivePm(): void
     {
-        self::assertSame(['target_time' => '17:00'], AppHarness::json($this->app->request('GET', '/api/v1/settings')));
+        self::assertSame('17:00', AppHarness::json($this->app->request('GET', '/api/v1/settings'))['target_time']);
     }
 
     public function testRecorderChangesTargetTimeAndStartScreenUsesIt(): void

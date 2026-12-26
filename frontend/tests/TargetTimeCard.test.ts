@@ -2,6 +2,7 @@ import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError, type ApiClient } from '../src/api/client';
 import { fetchSettings, saveTargetTime } from '../src/api/settings';
+import { settingsData } from './support/settings-data';
 import TargetTimeCard from '../src/components/TargetTimeCard.vue';
 import { buttonWithText } from './support/buttons';
 
@@ -17,7 +18,7 @@ describe('TargetTimeCard', () => {
   enableAutoUnmount(afterEach);
 
   beforeEach(() => {
-    vi.mocked(fetchSettings).mockReset().mockResolvedValue({ target_time: '17:00' });
+    vi.mocked(fetchSettings).mockReset().mockResolvedValue(settingsData());
     vi.mocked(saveTargetTime).mockReset().mockResolvedValue({ target_time: '16:30' });
   });
 
@@ -95,19 +96,43 @@ describe('Einstellungs-Schnittstelle', () => {
   it('liest und speichert den Richtwert', async () => {
     const actual =
       await vi.importActual<typeof import('../src/api/settings')>('../src/api/settings');
-    const request = vi.fn().mockResolvedValue({ target_time: '16:30' });
+    const full = settingsData({ target_time: '16:30' });
+    const request = vi.fn().mockResolvedValue(full);
     const client: ApiClient = { request };
 
-    await expect(actual.fetchSettings(client)).resolves.toEqual({ target_time: '16:30' });
+    await expect(actual.fetchSettings(client)).resolves.toEqual(full);
+    request.mockResolvedValue({ target_time: '16:30' });
     await expect(actual.saveTargetTime(client, '16:30')).resolves.toEqual({ target_time: '16:30' });
+    request.mockResolvedValue(full);
+    await expect(actual.saveReminderPreferences(client, full.reminders)).resolves.toEqual(full);
     expect(request.mock.calls).toEqual([
       ['GET', '/settings'],
       ['PUT', '/settings/target-time', { target_time: '16:30' }],
+      ['PUT', '/settings/reminders', full.reminders],
     ]);
 
-    for (const body of [null, {}, { target_time: '16 Uhr' }, { target_time: 1630 }]) {
+    const broken = [
+      null,
+      {},
+      { ...full, target_time: '16 Uhr' },
+      { ...full, target_time: 1630 },
+      { ...full, reminders: null },
+      { ...full, reminders: { ...full.reminders, lead_minutes: '15' } },
+      { ...full, reminders: { ...full.reminders, after_time: '7 Uhr' } },
+      { ...full, reminders: { ...full.reminders, before_enabled: 1 } },
+      { ...full, push: null },
+      { ...full, push: { public_key: 5, subscribed: false } },
+      { ...full, push: { public_key: null, subscribed: 'nein' } },
+    ];
+    for (const body of broken) {
       request.mockResolvedValue(body);
       await expect(actual.fetchSettings(client)).rejects.toMatchObject({
+        code: 'unexpected_response',
+      });
+    }
+    for (const body of [null, { target_time: '7' }]) {
+      request.mockResolvedValue(body);
+      await expect(actual.saveTargetTime(client, '16:30')).rejects.toMatchObject({
         code: 'unexpected_response',
       });
     }

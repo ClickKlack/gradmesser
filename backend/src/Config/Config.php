@@ -6,6 +6,7 @@ namespace Gradmesser\Config;
 
 use Gradmesser\Database\ConnectionFactory;
 use Gradmesser\Mail\MailSettings;
+use Gradmesser\Push\PushSettings;
 
 /**
  * Lesezugriff auf die Konfiguration außerhalb des Webroots.
@@ -23,7 +24,11 @@ final class Config
         'mail_host', 'mail_port', 'mail_encryption', 'mail_username', 'mail_password', 'mail_from', 'admin_email',
     ];
 
+    /** Ist vapid_public_key gesetzt, sind alle diese Schlüssel Pflicht. */
+    public const PUSH_KEYS = ['vapid_public_key', 'vapid_private_key', 'vapid_subject'];
+
     private ?MailSettings $mailSettings = null;
+    private ?PushSettings $pushSettings = null;
 
     /**
      * @param array<string, mixed> $values
@@ -68,8 +73,47 @@ final class Config
         /** @var array<string, mixed> $values */
         $config = new self($values);
         $config->mailSettings = self::parseMailSettings($values);
+        $config->pushSettings = self::parsePushSettings($values);
 
         return $config;
+    }
+
+    /**
+     * VAPID-Schlüssel oder null, wenn Push nicht eingerichtet ist.
+     */
+    public function pushSettings(): ?PushSettings
+    {
+        return $this->pushSettings;
+    }
+
+    /**
+     * @param array<string, mixed> $values
+     */
+    private static function parsePushSettings(array $values): ?PushSettings
+    {
+        $text = static fn (string $key): string => isset($values[$key]) && is_string($values[$key])
+            ? trim($values[$key]) : '';
+        if ($text('vapid_public_key') === '') {
+            return null;
+        }
+        // Öffentlicher Schlüssel: P-256-Punkt mit 65 Byte, privater: 32 Byte, beides Base64url.
+        $length = static fn (string $key): int => preg_match('/^[A-Za-z0-9_-]+$/', $text($key)) === 1
+            ? strlen((string) base64_decode(strtr($text($key), '-_', '+/'), true)) : 0;
+        $invalid = [];
+        if ($length('vapid_public_key') !== 65) {
+            $invalid[] = 'vapid_public_key';
+        }
+        if ($length('vapid_private_key') !== 32) {
+            $invalid[] = 'vapid_private_key';
+        }
+        if (preg_match('#^(mailto:[^@\s]+@[^@\s]+|https://\S+)$#', $text('vapid_subject')) !== 1) {
+            $invalid[] = 'vapid_subject';
+        }
+        if ($invalid !== []) {
+            throw new ConfigException('Push ist unvollständig oder ungültig eingerichtet: ' . implode(', ', $invalid));
+        }
+
+        return new PushSettings($text('vapid_public_key'), $text('vapid_private_key'), $text('vapid_subject'));
     }
 
     /**

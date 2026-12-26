@@ -2,6 +2,7 @@ import { enableAutoUnmount, flushPromises } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../src/api/client';
 import { redeemPairingCode } from '../src/api/session';
+import { reminderOffered } from '../src/reminder-offer';
 import { currentSession, resetSession } from '../src/session';
 import PairView from '../src/views/PairView.vue';
 import { mountWithRouter } from './support/mountWithRouter';
@@ -168,6 +169,7 @@ describe('PairView', () => {
   });
 
   it('meldet das Gerät an und bestätigt es', async () => {
+    localStorage.clear();
     const { wrapper, router } = await render();
     await wrapper.get('input').setValue('48271536');
 
@@ -177,6 +179,7 @@ describe('PairView', () => {
     expect(redeemPairingCode).toHaveBeenCalledWith(expect.anything(), '48271536', 'Computer');
     expect(wrapper.get('[role="status"]').text()).toBe('Fertig. Dieses Gerät ist angemeldet.');
     expect(currentSession.value).toEqual(session);
+    expect(reminderOffered()).toBe(true);
 
     await wrapper.get('button').trigger('click');
     await flushPromises();
