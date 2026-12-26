@@ -52,6 +52,39 @@ final class DeviceRepository
         return is_array($row) ? self::toDevice($row) : null;
     }
 
+    public function find(int $id): ?Device
+    {
+        $statement = $this->pdo->prepare('SELECT ' . self::COLUMNS . ' FROM devices WHERE id = ?');
+        $statement->execute([$id]);
+        $row = $statement->fetch();
+
+        return is_array($row) ? self::toDevice($row) : null;
+    }
+
+    /**
+     * Aktive Geräte, die zuletzt genutzten zuerst. Ohne $userId die aller Benutzer.
+     *
+     * @return list<Device>
+     */
+    public function findActive(?int $userId, DateTimeImmutable $now): array
+    {
+        $sql = 'SELECT ' . self::COLUMNS . ' FROM devices WHERE revoked_at IS NULL AND expires_at > ?';
+        $parameters = [Timestamp::format($now)];
+        if ($userId !== null) {
+            $sql .= ' AND user_id = ?';
+            $parameters[] = $userId;
+        }
+        $statement = $this->pdo->prepare($sql . ' ORDER BY last_used_at DESC, id DESC');
+        $statement->execute($parameters);
+
+        return array_values(array_map(self::toDevice(...), $statement->fetchAll()));
+    }
+
+    public function rename(int $id, string $label): void
+    {
+        $this->pdo->prepare('UPDATE devices SET label = ? WHERE id = ?')->execute([$label, $id]);
+    }
+
     public function countActive(int $userId, DateTimeImmutable $now): int
     {
         $statement = $this->pdo->prepare(

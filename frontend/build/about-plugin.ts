@@ -5,6 +5,7 @@ import type { AboutData, LibraryLicense } from '../src/about-data.ts';
 import { parseChangelog } from './changelog.ts';
 import {
   composerLicenses,
+  licenseFromSourceHeader,
   npmLicenses,
   packageNameFromModuleId,
   productionDependencies,
@@ -77,11 +78,39 @@ function aboutData(projectRoot: string, frontend: LibraryLicense[]): AboutData {
 function npmPackages(projectRoot: string, names: string[]): LibraryLicense[] {
   return npmLicenses(names, (name): PackageInfo => {
     const directory = join(projectRoot, 'node_modules', name);
-    const manifest = readJson<{ version?: string; license?: string }>(
-      join(directory, 'package.json'),
-    );
-    return { version: manifest.version, license: manifest.license, text: licenseText(directory) };
+    const manifest = readJson<PackageManifest>(join(directory, 'package.json'));
+    return {
+      version: manifest.version,
+      license: manifest.license,
+      text: licenseText(directory) ?? headerLicenseText(projectRoot, directory, manifest),
+    };
   });
+}
+
+interface PackageManifest {
+  version?: string;
+  license?: string;
+  module?: string;
+  main?: string;
+}
+
+/** Für Pakete ohne Lizenzdatei, siehe licenseFromSourceHeader. */
+function headerLicenseText(
+  projectRoot: string,
+  directory: string,
+  manifest: PackageManifest,
+): string | undefined {
+  const entry = join(directory, manifest.module ?? manifest.main ?? 'index.js');
+  if (!existsSync(entry)) {
+    return undefined;
+  }
+  const textsDirectory = join(projectRoot, 'frontend', 'build', 'license-texts');
+  const standardTexts = Object.fromEntries(
+    readdirSync(textsDirectory)
+      .filter((name) => name.endsWith('.txt'))
+      .map((name) => [name.slice(0, -4), readFileSync(join(textsDirectory, name), 'utf8')]),
+  );
+  return licenseFromSourceHeader(readFileSync(entry, 'utf8'), manifest.license, standardTexts);
 }
 
 function directDependencies(projectRoot: string): string[] {

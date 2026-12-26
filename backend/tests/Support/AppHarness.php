@@ -133,6 +133,24 @@ final class AppHarness
         $this->cookies[$name] = $value;
     }
 
+    /**
+     * Cookies eines Geräts merken, um später als dieses Gerät weiterzumachen.
+     *
+     * @return array<string, string>
+     */
+    public function saveCookies(): array
+    {
+        return $this->cookies;
+    }
+
+    /**
+     * @param array<string, string> $cookies
+     */
+    public function restoreCookies(array $cookies): void
+    {
+        $this->cookies = $cookies;
+    }
+
     public function forgetCookies(): void
     {
         $this->cookies = [];

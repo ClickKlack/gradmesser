@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace Gradmesser\Auth;
 
 use DateInterval;
+use DateTimeImmutable;
 use Gradmesser\Clock\Clock;
+use Gradmesser\Database\Timestamp;
 use Gradmesser\Repository\DeviceRepository;
 use Gradmesser\Repository\PairingCodeRepository;
 use Gradmesser\Repository\TransactionRunner;
@@ -40,18 +42,43 @@ final class PairingService
 
     /**
      * Erzeugt einen Code für den Benutzer. Ein älterer aktiver Code wird dabei ungültig.
+     * Sind schon fünf Geräte gekoppelt, gibt es keinen Code, der dann doch nicht ginge.
      */
     public function createCode(User $user, ?Device $createdBy): IssuedPairingCode
     {
         $now = $this->clock->now();
+        if ($this->limitReached($user, $now)) {
+            throw new AuthException(AuthException::DEVICE_LIMIT_REACHED);
+        }
         $code = $this->generateCode();
         $expiresAt = $now->add(new DateInterval(self::CODE_LIFETIME));
-        $this->transactions->run(function () use ($user, $createdBy, $code, $now, $expiresAt): void {
+        $id = $this->transactions->run(function () use ($user, $createdBy, $code, $now, $expiresAt): int {
             $this->codes->invalidateActive($user->id, $now);
-            $this->codes->insert($user->id, $this->hasher->hash($code), $createdBy?->id, $now, $expiresAt);
+
+            return $this->codes->insert($user->id, $this->hasher->hash($code), $createdBy?->id, $now, $expiresAt);
         });
 
-        return new IssuedPairingCode($code, $now, $expiresAt);
+        return new IssuedPairingCode($id, $code, $now, $expiresAt);
+    }
+
+    public function status(User $user): PairingCodeStatus
+    {
+        $latest = $this->codes->findLatest($user->id);
+        if ($latest === null) {
+            return new PairingCodeStatus(PairingCodeStatus::NONE);
+        }
+        $state = match (true) {
+            $latest['used_at'] !== null => PairingCodeStatus::USED,
+            $latest['invalidated_at'] !== null => PairingCodeStatus::CANCELLED,
+            $latest['expires_at'] <= Timestamp::format($this->clock->now()) => PairingCodeStatus::EXPIRED,
+            default => PairingCodeStatus::PENDING,
+        };
+
+        return new PairingCodeStatus(
+            $state,
+            $latest['id'],
+            $state === PairingCodeStatus::USED ? $latest['device_label'] : null,
+        );
     }
 
     public function cancelCode(User $user): void
@@ -78,20 +105,28 @@ final class PairingService
                     continue;
                 }
                 $user = $this->users->find($row['user_id']);
-                if ($user === null || !$this->codes->markUsed($row['id'], $now)) {
+                if ($user === null) {
                     break;
                 }
-                if (
-                    $user->role === Role::Recorder
-                    && $this->devices->countActive($user->id, $now) >= self::MAX_RECORDER_DEVICES
-                ) {
+                if ($this->limitReached($user, $now)) {
                     throw new AuthException(AuthException::DEVICE_LIMIT_REACHED);
                 }
+                $issued = $this->issuer->issue($user, $label, $now);
+                // Hat eine parallele Anfrage den Code schon benutzt, rollt die Transaktion das Gerät zurück.
+                if (!$this->codes->markUsed($row['id'], $now, $issued->identity->device->id)) {
+                    break;
+                }
 
-                return $this->issuer->issue($user, $label, $now);
+                return $issued;
             }
             throw new AuthException(AuthException::PAIRING_CODE_INVALID);
         });
+    }
+
+    private function limitReached(User $user, DateTimeImmutable $now): bool
+    {
+        return $user->role === Role::Recorder
+            && $this->devices->countActive($user->id, $now) >= self::MAX_RECORDER_DEVICES;
     }
 
     private function generateCode(): string

@@ -1,17 +1,46 @@
-import { flushPromises } from '@vue/test-utils';
+import { enableAutoUnmount, flushPromises } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cancelPairingCode, createPairingCode, fetchRecorders } from '../src/api/admin';
+import {
+  cancelPairingCode,
+  createPairingCode,
+  fetchPairingStatus,
+  fetchRecorders,
+} from '../src/api/admin';
+import { fetchAllDevices, revokeDevice, type AdminDeviceInfo } from '../src/api/devices';
 import { logout } from '../src/api/session';
+import { PAIRING_POLL_MS } from '../src/pairing-watch';
 import { currentSession, resetSession, setSession } from '../src/session';
 import AdminView from '../src/views/AdminView.vue';
+import { buttonWithText } from './support/buttons';
 import { mountWithRouter } from './support/mountWithRouter';
 
 vi.mock('../src/api/admin', () => ({
   fetchRecorders: vi.fn(),
   createPairingCode: vi.fn(),
+  fetchPairingStatus: vi.fn(),
   cancelPairingCode: vi.fn(),
 }));
+vi.mock('../src/api/devices', () => ({ fetchAllDevices: vi.fn(), revokeDevice: vi.fn() }));
 vi.mock('../src/api/session', () => ({ logout: vi.fn() }));
+
+const devices: AdminDeviceInfo[] = [
+  {
+    id: 1,
+    label: 'PC',
+    created_at: '2027-03-14T15:00:00Z',
+    last_used_at: '2027-03-14T15:00:00Z',
+    current: true,
+    user: { display_name: 'Sohn', role: 'admin' },
+  },
+  {
+    id: 2,
+    label: 'Handy',
+    created_at: '2027-03-10T15:00:00Z',
+    last_used_at: null,
+    current: false,
+    user: { display_name: 'Vater', role: 'recorder' },
+  },
+];
 
 async function render() {
   const result = await mountWithRouter(AdminView, '/admin');
@@ -19,15 +48,16 @@ async function render() {
   return result;
 }
 
-function buttonWithText(wrapper: Awaited<ReturnType<typeof render>>['wrapper'], text: string) {
-  const button = wrapper.findAll('button').find((candidate) => candidate.text() === text);
-  if (button === undefined) {
-    throw new Error(`Kein Knopf „${text}“`);
-  }
-  return button;
+async function renderWithCode() {
+  const result = await render();
+  await buttonWithText(result.wrapper, 'Code erzeugen').trigger('click');
+  await flushPromises();
+  return result;
 }
 
 describe('AdminView', () => {
+  enableAutoUnmount(afterEach);
+
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'Date'] });
     vi.setSystemTime(new Date('2027-03-14T15:00:00Z'));
@@ -36,8 +66,13 @@ describe('AdminView', () => {
       .mockResolvedValue([{ id: 4, display_name: 'Vater' }]);
     vi.mocked(createPairingCode)
       .mockReset()
-      .mockResolvedValue({ code: '48271536', expires_in_seconds: 900 });
+      .mockResolvedValue({ id: 9, code: '48271536', expires_in_seconds: 900 });
+    vi.mocked(fetchPairingStatus)
+      .mockReset()
+      .mockResolvedValue({ state: 'pending', id: 9, device_label: null });
     vi.mocked(cancelPairingCode).mockReset().mockResolvedValue();
+    vi.mocked(fetchAllDevices).mockReset().mockResolvedValue(devices);
+    vi.mocked(revokeDevice).mockReset().mockResolvedValue();
     vi.mocked(logout).mockReset().mockResolvedValue();
   });
 
@@ -47,10 +82,7 @@ describe('AdminView', () => {
   });
 
   it('zeigt den Code groß mit Restzeit', async () => {
-    const { wrapper } = await render();
-
-    await buttonWithText(wrapper, 'Code erzeugen').trigger('click');
-    await flushPromises();
+    const { wrapper } = await renderWithCode();
 
     expect(createPairingCode).toHaveBeenCalledWith(expect.anything(), 4);
     expect(wrapper.get('[data-test="code"]').text()).toBe('4827-1536');
@@ -61,31 +93,76 @@ describe('AdminView', () => {
     expect(wrapper.text()).toContain('Noch 13:59 Min. gültig');
   });
 
-  it('kopiert den Code mit Bindestrich und bestätigt es', async () => {
-    const writeText = vi.fn().mockResolvedValue(undefined);
-    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
-    const { wrapper } = await render();
+  it('meldet das neue Gerät, sobald der Code eingelöst ist', async () => {
+    const { wrapper } = await renderWithCode();
+    vi.mocked(fetchPairingStatus).mockResolvedValue({
+      state: 'used',
+      id: 9,
+      device_label: 'Handy',
+    });
+
+    await vi.advanceTimersByTimeAsync(PAIRING_POLL_MS);
+    await flushPromises();
+
+    expect(fetchPairingStatus).toHaveBeenCalledWith(expect.anything(), 4);
+    expect(wrapper.get('[role="status"]').text()).toBe('Neues Gerät hinzugefügt: Handy');
+    expect(fetchAllDevices).toHaveBeenCalledTimes(2);
+
+    await buttonWithText(wrapper, 'Fertig').trigger('click');
+    expect(wrapper.text()).toContain('Code erzeugen');
+  });
+
+  it('meldet den Ablauf und bietet einen neuen Code an', async () => {
+    const { wrapper } = await renderWithCode();
+
+    await vi.advanceTimersByTimeAsync(900_000);
+
+    expect(wrapper.find('[data-test="code"]').exists()).toBe(false);
+    expect(wrapper.get('[role="alert"]').text()).toBe('Der Code gilt nicht mehr.');
+    await buttonWithText(wrapper, 'Neuen Code erzeugen').trigger('click');
+    await flushPromises();
+    expect(createPairingCode).toHaveBeenCalledTimes(2);
+    expect(wrapper.text()).toContain('Noch 15:00 Min. gültig');
+  });
+
+  it('verwirft den Code mit Abbrechen', async () => {
+    const { wrapper } = await renderWithCode();
+
+    await buttonWithText(wrapper, 'Abbrechen').trigger('click');
+    await flushPromises();
+
+    expect(cancelPairingCode).toHaveBeenCalledWith(expect.anything(), 4);
+    expect(wrapper.find('[data-test="code"]').exists()).toBe(false);
+  });
+
+  it('meldet Fehler beim Abbrechen und Erzeugen', async () => {
+    vi.mocked(cancelPairingCode).mockRejectedValue(new Error('offline'));
+    const { wrapper } = await renderWithCode();
+    await buttonWithText(wrapper, 'Abbrechen').trigger('click');
+    await flushPromises();
+    expect(wrapper.get('[role="alert"]').text()).toContain('Keine Verbindung');
+
+    vi.mocked(createPairingCode).mockRejectedValue(new Error('offline'));
     await buttonWithText(wrapper, 'Code erzeugen').trigger('click');
     await flushPromises();
+    expect(wrapper.get('[role="alert"]').text()).toContain('Keine Verbindung');
+  });
+
+  it('kopiert den Code mit Bindestrich', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    const { wrapper } = await renderWithCode();
 
     await buttonWithText(wrapper, 'Kopieren').trigger('click');
     await flushPromises();
 
     expect(writeText).toHaveBeenCalledWith('4827-1536');
     expect(wrapper.get('[role="status"]').text()).toBe('Code kopiert.');
-
-    await buttonWithText(wrapper, 'Abbrechen').trigger('click');
-    await buttonWithText(wrapper, 'Code erzeugen').trigger('click');
-    await flushPromises();
-    expect(wrapper.find('[role="status"]').exists()).toBe(false);
   });
 
   it('bittet ums Abschreiben, wenn Kopieren nicht geht', async () => {
-    const writeText = vi.fn().mockRejectedValue(new Error('nicht erlaubt'));
-    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
-    const { wrapper } = await render();
-    await buttonWithText(wrapper, 'Code erzeugen').trigger('click');
-    await flushPromises();
+    Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true });
+    const { wrapper } = await renderWithCode();
 
     await buttonWithText(wrapper, 'Kopieren').trigger('click');
     await flushPromises();
@@ -95,51 +172,34 @@ describe('AdminView', () => {
     );
   });
 
-  it('meldet den Ablauf und bietet einen neuen Code an', async () => {
+  it('listet alle Geräte und sperrt erst nach Rückfrage', async () => {
     const { wrapper } = await render();
-    await buttonWithText(wrapper, 'Code erzeugen').trigger('click');
-    await flushPromises();
+    const rows = wrapper.findAll('[data-test="admin-device"]');
 
-    await vi.advanceTimersByTimeAsync(900_000);
+    expect(rows).toHaveLength(2);
+    expect(rows[0]?.text()).toContain('Sohn: PC (Dieses Gerät)');
+    expect(rows[0]?.find('button').exists()).toBe(false);
+    expect(rows[1]?.text()).toContain('Noch nicht genutzt');
 
-    expect(wrapper.find('[data-test="code"]').exists()).toBe(false);
-    expect(wrapper.get('[role="alert"]').text()).toBe('Der Code ist abgelaufen.');
-    await buttonWithText(wrapper, 'Neuen Code erzeugen').trigger('click');
-    await flushPromises();
-    expect(createPairingCode).toHaveBeenCalledTimes(2);
-    expect(wrapper.text()).toContain('Noch 15:00 Min. gültig');
-  });
-
-  it('verwirft den Code mit Abbrechen', async () => {
-    const { wrapper } = await render();
-    await buttonWithText(wrapper, 'Code erzeugen').trigger('click');
-    await flushPromises();
-
+    await buttonWithText(wrapper, 'Sperren').trigger('click');
+    expect(wrapper.text()).toContain('„Handy“ von Vater wirklich sperren?');
     await buttonWithText(wrapper, 'Abbrechen').trigger('click');
+    expect(revokeDevice).not.toHaveBeenCalled();
+
+    await buttonWithText(wrapper, 'Sperren').trigger('click');
+    await buttonWithText(wrapper, 'Ja, sperren').trigger('click');
     await flushPromises();
 
-    expect(cancelPairingCode).toHaveBeenCalledWith(expect.anything(), 4);
-    expect(wrapper.find('[data-test="code"]').exists()).toBe(false);
-    expect(wrapper.text()).toContain('Code erzeugen');
+    expect(revokeDevice).toHaveBeenCalledWith(expect.anything(), 2);
+    expect(wrapper.findAll('[data-test="admin-device"]')).toHaveLength(1);
   });
 
-  it('meldet Fehler beim Abbrechen', async () => {
-    vi.mocked(cancelPairingCode).mockRejectedValue(new Error('offline'));
-    const { wrapper } = await render();
-    await buttonWithText(wrapper, 'Code erzeugen').trigger('click');
-    await flushPromises();
-
-    await buttonWithText(wrapper, 'Abbrechen').trigger('click');
-    await flushPromises();
-
-    expect(wrapper.get('[role="alert"]').text()).toContain('Keine Verbindung');
-  });
-
-  it('meldet Fehler beim Erzeugen', async () => {
-    vi.mocked(createPairingCode).mockRejectedValue(new Error('offline'));
+  it('meldet Fehler beim Sperren', async () => {
+    vi.mocked(revokeDevice).mockRejectedValue(new Error('offline'));
     const { wrapper } = await render();
 
-    await buttonWithText(wrapper, 'Code erzeugen').trigger('click');
+    await buttonWithText(wrapper, 'Sperren').trigger('click');
+    await buttonWithText(wrapper, 'Ja, sperren').trigger('click');
     await flushPromises();
 
     expect(wrapper.get('[role="alert"]').text()).toContain('Keine Verbindung');
@@ -173,10 +233,8 @@ describe('AdminView', () => {
     expect(router.currentRoute.value.name).toBe('pair');
   });
 
-  it('räumt den Zähler beim Verlassen auf', async () => {
-    const { wrapper } = await render();
-    await buttonWithText(wrapper, 'Code erzeugen').trigger('click');
-    await flushPromises();
+  it('räumt die Zähler beim Verlassen auf', async () => {
+    const { wrapper } = await renderWithCode();
 
     wrapper.unmount();
 

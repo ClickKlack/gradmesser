@@ -4,18 +4,20 @@ declare(strict_types=1);
 
 namespace Gradmesser\Http\Action\Admin;
 
+use Gradmesser\Auth\AuthException;
 use Gradmesser\Auth\PairingService;
 use Gradmesser\Auth\Role;
 use Gradmesser\Auth\User;
-use Gradmesser\Database\Timestamp;
 use Gradmesser\Http\JsonResponder;
+use Gradmesser\Http\Payload;
+use Gradmesser\Http\RequestData;
 use Gradmesser\Repository\UserRepository;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 
 /**
- * POST und DELETE /admin/users/{id}/pairing-code: Code für das erste Gerät des
- * Vaters erzeugen oder verwerfen (SPEC 11).
+ * POST, GET und DELETE /admin/users/{id}/pairing-code: Code für das erste Gerät
+ * des Vaters erzeugen, seinen Stand abfragen oder ihn verwerfen (SPEC 11).
  */
 final class PairingCodeAction
 {
@@ -38,14 +40,33 @@ final class PairingCodeAction
         if ($user === null) {
             return $this->responder->respond($response, ['code' => 'not_found'], 404);
         }
-        $issued = $this->pairing->createCode($user, null);
+        try {
+            $issued = $this->pairing->createCode($user, null);
+        } catch (AuthException $exception) {
+            return $this->responder->respond(
+                $response,
+                ['code' => $exception->errorCode],
+                Payload::errorStatus($exception),
+            );
+        }
 
-        return $this->responder->respond($response, [
-            'code' => $issued->code,
-            'expires_at' => Timestamp::format($issued->expiresAt),
-            // Die Restzeit zählt die Oberfläche ab hier, unabhängig von einer falsch gehenden Geräteuhr.
-            'expires_in_seconds' => $issued->expiresAt->getTimestamp() - $issued->issuedAt->getTimestamp(),
-        ], 201);
+        return $this->responder->respond($response, Payload::issuedCode($issued), 201);
+    }
+
+    /**
+     * @param array{id: string} $arguments
+     */
+    public function status(
+        ServerRequestInterface $request,
+        ResponseInterface $response,
+        array $arguments,
+    ): ResponseInterface {
+        $user = $this->recorder($arguments['id']);
+        if ($user === null) {
+            return $this->responder->respond($response, ['code' => 'not_found'], 404);
+        }
+
+        return $this->responder->respond($response, $this->pairing->status($user)->toArray());
     }
 
     /**
@@ -70,10 +91,8 @@ final class PairingCodeAction
      */
     private function recorder(string $id): ?User
     {
-        if (preg_match('/^[1-9]\d{0,9}$/', $id) !== 1) {
-            return null;
-        }
-        $user = $this->users->find((int) $id);
+        $userId = RequestData::id($id);
+        $user = $userId === null ? null : $this->users->find($userId);
 
         return $user !== null && $user->role === Role::Recorder ? $user : null;
     }

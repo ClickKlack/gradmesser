@@ -23,4 +23,18 @@ describe('SettingsView', () => {
 
     expect(admin.wrapper.get('a[href="/admin"]').text()).toBe('Verwaltung');
   });
+
+  it('bietet dem Vater ein weiteres Gerät an, dem Admin nicht', async () => {
+    setSession({
+      user: { display_name: 'Vater', role: 'recorder' },
+      device: { id: 2, label: 'Handy' },
+    });
+    const recorder = await mountWithRouter(SettingsView, '/settings');
+    expect(recorder.wrapper.get('a[href="/devices/add"]').text()).toBe('Weiteres Gerät hinzufügen');
+    expect(recorder.wrapper.get('a[href="/devices"]').text()).toBe('Meine Geräte');
+
+    setSession({ user: { display_name: 'Sohn', role: 'admin' }, device: { id: 1, label: 'PC' } });
+    const admin = await mountWithRouter(SettingsView, '/settings');
+    expect(admin.wrapper.find('a[href="/devices/add"]').exists()).toBe(false);
+  });
 });

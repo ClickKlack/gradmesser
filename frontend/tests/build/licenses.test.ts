@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   composerLicenses,
+  licenseFromSourceHeader,
   npmLicenses,
   packageNameFromModuleId,
   productionDependencies,
@@ -109,5 +110,44 @@ describe('productionDependencies', () => {
 
   it('nimmt unbekannte Pakete ohne Abhängigkeiten auf', () => {
     expect(productionDependencies({ packages: {} }, ['lonely'])).toEqual(['lonely']);
+  });
+});
+
+describe('licenseFromSourceHeader', () => {
+  const texts = { MIT: 'Permission is hereby granted ...\n' };
+  const source = [
+    '//-----------',
+    '//',
+    '// Beispielbibliothek',
+    '//',
+    '// Copyright (c) 2001 Example Author',
+    '//',
+    '// Licensed under the MIT license',
+    '//-----------',
+    '',
+    'export default 1;',
+    '// Copyright (c) später, gehört nicht mehr zum Kopf',
+  ].join('\n');
+
+  it('nimmt den Kopfkommentar und hängt den Standardtext an', () => {
+    expect(licenseFromSourceHeader(source, 'MIT', texts)).toBe(
+      'Beispielbibliothek\n\nCopyright (c) 2001 Example Author\n\nLicensed under the MIT license\n\n' +
+        'Permission is hereby granted ...',
+    );
+  });
+
+  it('versteht Windows-Zeilenenden', () => {
+    expect(licenseFromSourceHeader(source.replace(/\n/g, '\r\n'), 'MIT', texts)).toContain(
+      'Copyright (c) 2001 Example Author',
+    );
+  });
+
+  it.each([
+    ['ohne Copyright im Kopf', '// Nur ein Kommentar\nexport default 1;', 'MIT'],
+    ['ohne Kopfkommentar', 'export default 1;', 'MIT'],
+    ['unbekannte Lizenz', source, 'GPL-3.0'],
+    ['keine Lizenz', source, undefined],
+  ])('liefert nichts %s', (_label, text, license) => {
+    expect(licenseFromSourceHeader(text, license, texts)).toBeUndefined();
   });
 });

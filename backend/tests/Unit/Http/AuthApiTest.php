@@ -130,13 +130,17 @@ final class AuthApiTest extends TestCase
     {
         $recorder = $this->app->createUser('Vater', Role::Recorder);
         $this->app->createUser('Sohn', Role::Admin, self::PASSWORD);
-        for ($i = 0; $i < 6; $i++) {
+        for ($i = 0; $i < 5; $i++) {
             $this->app->forgetCookies();
             $this->app->request('POST', '/api/v1/session', ['password' => self::PASSWORD, 'label' => 'Computer']);
             $this->app->request('POST', '/api/v1/admin/users/' . $recorder->id . '/pairing-code');
             $this->app->forgetCookies();
-            $response = $this->app->request('POST', '/api/v1/pairing', ['code' => '12345678', 'label' => 'Handy']);
+            $this->app->request('POST', '/api/v1/pairing', ['code' => '12345678', 'label' => 'Handy']);
         }
+        $this->app->forgetCookies();
+        $this->app->request('POST', '/api/v1/session', ['password' => self::PASSWORD, 'label' => 'Computer']);
+
+        $response = $this->app->request('POST', '/api/v1/admin/users/' . $recorder->id . '/pairing-code');
 
         self::assertSame(409, $response->getStatusCode());
         self::assertSame(['code' => 'device_limit_reached'], AppHarness::json($response));

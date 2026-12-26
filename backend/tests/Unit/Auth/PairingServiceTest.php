@@ -144,14 +144,26 @@ final class PairingServiceTest extends AuthTestCase
         $this->pairing()->redeem($code, 'Handy');
     }
 
-    public function testRecorderHasAtMostFiveDevices(): void
+    public function testNoCodeWhenFiveDevicesArePaired(): void
     {
         $recorder = $this->createUser('Vater', Role::Recorder);
-        for ($i = 0; $i < 5; $i++) {
+        $this->pairFiveDevices($recorder);
+
+        $this->expectException(AuthException::class);
+        $this->expectExceptionMessage(AuthException::DEVICE_LIMIT_REACHED);
+        $this->pairing()->createCode($recorder, null);
+    }
+
+    public function testLimitIsCheckedAgainWhenRedeeming(): void
+    {
+        $recorder = $this->createUser('Vater', Role::Recorder);
+        for ($i = 0; $i < 4; $i++) {
             $this->pairing()->createCode($recorder, null);
             $this->pairing()->redeem('12345678', 'Handy');
         }
         $this->pairing()->createCode($recorder, null);
+        // Zwischen Erzeugen und Einlösen kommt auf anderem Weg ein fünftes Gerät dazu.
+        $this->issuer()->issue($recorder, 'Computer', $this->clock->now());
 
         try {
             $this->pairing()->redeem('12345678', 'Handy');
@@ -164,13 +176,20 @@ final class PairingServiceTest extends AuthTestCase
         self::assertSame('Handy', $this->pairing()->redeem('12345678', 'Handy')->identity->device->label);
     }
 
+    public function testAdminHasNoDeviceLimit(): void
+    {
+        $admin = $this->createUser('Sohn', Role::Admin, self::PASSWORD);
+        for ($i = 0; $i < 6; $i++) {
+            $this->issuer()->issue($admin, 'Computer', $this->clock->now());
+        }
+
+        self::assertSame(8, strlen($this->pairing()->createCode($admin, null)->code));
+    }
+
     public function testExpiredDevicesDoNotCountTowardsLimit(): void
     {
         $recorder = $this->createUser('Vater', Role::Recorder);
-        for ($i = 0; $i < 5; $i++) {
-            $this->pairing()->createCode($recorder, null);
-            $this->pairing()->redeem('12345678', 'Handy');
-        }
+        $this->pairFiveDevices($recorder);
         $this->clock->advance('+401 days');
         $this->pairing()->createCode($recorder, null);
 
@@ -199,6 +218,56 @@ final class PairingServiceTest extends AuthTestCase
 
         $this->expectInvalidCode();
         $this->pairing()->redeem('12345678', 'Handy');
+    }
+
+    public function testStatusFollowsTheLatestCode(): void
+    {
+        $recorder = $this->createUser('Vater', Role::Recorder);
+        self::assertSame(
+            ['state' => 'none', 'id' => null, 'device_label' => null],
+            $this->pairing()->status($recorder)->toArray(),
+        );
+
+        $issued = $this->pairing()->createCode($recorder, null);
+        self::assertSame(
+            ['state' => 'pending', 'id' => $issued->id, 'device_label' => null],
+            $this->pairing()->status($recorder)->toArray(),
+        );
+
+        $this->pairing()->redeem('12345678', 'Computer');
+        self::assertSame(
+            ['state' => 'used', 'id' => $issued->id, 'device_label' => 'Computer'],
+            $this->pairing()->status($recorder)->toArray(),
+        );
+    }
+
+    public function testStatusOfCancelledAndExpiredCodes(): void
+    {
+        $recorder = $this->createUser('Vater', Role::Recorder);
+        $this->pairing()->createCode($recorder, null);
+        $this->pairing()->cancelCode($recorder);
+        self::assertSame('cancelled', $this->pairing()->status($recorder)->state);
+
+        $this->pairing()->createCode($recorder, null);
+        $this->clock->advance('+15 minutes');
+        self::assertSame('expired', $this->pairing()->status($recorder)->state);
+    }
+
+    public function testStatusOfOtherUserIsSeparate(): void
+    {
+        $first = $this->createUser('Vater', Role::Recorder);
+        $second = $this->createUser('Mutter', Role::Recorder);
+        $this->pairing()->createCode($first, null);
+
+        self::assertSame('none', $this->pairing()->status($second)->state);
+    }
+
+    private function pairFiveDevices(\Gradmesser\Auth\User $recorder): void
+    {
+        for ($i = 0; $i < 5; $i++) {
+            $this->pairing()->createCode($recorder, null);
+            $this->pairing()->redeem('12345678', 'Handy');
+        }
     }
 
     private function expectInvalidCode(): void

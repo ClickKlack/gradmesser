@@ -1,13 +1,14 @@
 import { ApiError, type ApiClient } from './client';
+import {
+  parsePairingCode,
+  parsePairingStatus,
+  type PairingCode,
+  type PairingStatus,
+} from './devices';
 
 export interface Recorder {
   id: number;
   display_name: string;
-}
-
-export interface PairingCode {
-  code: string;
-  expires_in_seconds: number;
 }
 
 function isRecorder(value: unknown): value is Recorder {
@@ -28,18 +29,14 @@ export async function fetchRecorders(client: ApiClient): Promise<Recorder[]> {
 }
 
 export async function createPairingCode(client: ApiClient, userId: number): Promise<PairingCode> {
-  const data = (await client.request('POST', `/admin/users/${userId}/pairing-code`)) as Record<
-    string,
-    unknown
-  > | null;
-  if (
-    typeof data?.code !== 'string' ||
-    typeof data.expires_in_seconds !== 'number' ||
-    !/^\d{8}$/.test(data.code)
-  ) {
-    throw new ApiError(500, 'unexpected_response');
-  }
-  return { code: data.code, expires_in_seconds: data.expires_in_seconds };
+  return parsePairingCode(await client.request('POST', `/admin/users/${userId}/pairing-code`));
+}
+
+export async function fetchPairingStatus(
+  client: ApiClient,
+  userId: number,
+): Promise<PairingStatus> {
+  return parsePairingStatus(await client.request('GET', `/admin/users/${userId}/pairing-code`));
 }
 
 export async function cancelPairingCode(client: ApiClient, userId: number): Promise<void> {

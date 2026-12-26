@@ -5,6 +5,9 @@ import './styles/tokens.css';
 import './styles/base.css';
 import './styles/components.css';
 import App from './App.vue';
+import { setUnauthenticatedHandler } from './api/client';
 import { router } from './router';
+import { handleSignedOut } from './signed-out';
 
+setUnauthenticatedHandler(() => handleSignedOut(router));
 createApp(App).use(router).mount('#app');

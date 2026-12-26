@@ -79,6 +79,37 @@ export function productionDependencies(lock: PackageLock, direct: string[]): str
 }
 
 /**
+ * Lizenztext für Pakete ohne Lizenzdatei: Copyright aus dem Kopfkommentar des
+ * Quelltexts, dazu der Standardtext der genannten Lizenz. So steht der Name des
+ * Rechteinhabers nur im installierten Paket, nicht im Repository.
+ *
+ * Liefert undefined, wenn kein Copyright im Kopf steht oder der Standardtext
+ * fehlt; dann bricht der Build wie bei jeder fehlenden Angabe ab.
+ */
+export function licenseFromSourceHeader(
+  source: string,
+  license: string | undefined,
+  standardTexts: Record<string, string>,
+): string | undefined {
+  const standard = license === undefined ? undefined : standardTexts[license];
+  if (standard === undefined) {
+    return undefined;
+  }
+  const header: string[] = [];
+  for (const line of source.split(/\r?\n/)) {
+    if (!line.startsWith('//')) {
+      break;
+    }
+    const text = line.replace(/^\/\/\s?/, '');
+    if (!/^-+$/.test(text.trim())) {
+      header.push(text.trimEnd());
+    }
+  }
+  const notice = header.join('\n').trim();
+  return /copyright/i.test(notice) ? `${notice}\n\n${standard.trim()}` : undefined;
+}
+
+/**
  * Bricht ab, wenn eine Angabe fehlt (SPEC 6.5): Eine Bibliothek ohne Lizenz darf
  * nicht unbemerkt ausgeliefert werden.
  */

@@ -9,6 +9,15 @@ import { currentSession } from '../session';
     <PageHeader :title="t('settingsTitle')" back-to="/" />
     <nav class="stack">
       <RouterLink
+        v-if="currentSession?.user.role === 'recorder'"
+        to="/devices/add"
+        class="button button--secondary"
+        >{{ t('addDeviceTitle') }}</RouterLink
+      >
+      <RouterLink to="/devices" class="button button--secondary">{{
+        t('devicesTitle')
+      }}</RouterLink>
+      <RouterLink
         v-if="currentSession?.user.role === 'admin'"
         to="/admin"
         class="button button--secondary"

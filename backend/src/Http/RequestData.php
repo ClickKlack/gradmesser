@@ -20,6 +20,14 @@ final class RequestData
         return is_array($body) ? ($body[$name] ?? null) : null;
     }
 
+    /**
+     * Nummer aus einem Pfad wie /devices/{id}; alles andere als eine positive Zahl gilt als unbekannt.
+     */
+    public static function id(string $value): ?int
+    {
+        return preg_match('/^[1-9]\d{0,9}$/', $value) === 1 ? (int) $value : null;
+    }
+
     public static function clientIp(ServerRequestInterface $request): string
     {
         $ip = $request->getServerParams()['REMOTE_ADDR'] ?? null;

@@ -64,7 +64,7 @@ Erzeugt `build-info.json` (Version, Datum, Commit-Kürzel) und die Oberfläche i
 
 ## Anmeldung
 
-Alle Seiten und Schnittstellen außer `/api/v1/status` verlangen ein angemeldetes Gerät. Der Admin meldet sich unter „Als Admin anmelden“ mit Passwort an und erzeugt unter Einstellungen, Verwaltung einen Code mit acht Ziffern. Auf dem Gerät des Vaters wird dieser Code eingegeben; das Gerät bleibt dann 400 Tage angemeldet, verlängert bei jeder Nutzung. Codes sind 15 Minuten gültig und einmalig, Fehlversuche sind auf 5 je 15 Minuten und IP begrenzt. Schreibende Anfragen tragen ein CSRF-Token aus `GET /api/v1/csrf` im JSON-Rumpf.
+Alle Seiten und Schnittstellen außer `/api/v1/status` verlangen ein angemeldetes Gerät. Der Admin meldet sich unter „Als Admin anmelden“ mit Passwort an und erzeugt unter Einstellungen, Verwaltung einen Code mit acht Ziffern. Auf dem Gerät des Vaters wird dieser Code eingegeben; das Gerät bleibt dann 400 Tage angemeldet, verlängert bei jeder Nutzung. Weitere Geräte fügt der Vater selbst hinzu: Einstellungen, Weiteres Gerät hinzufügen zeigt Adresse, Code und einen QR-Code mit dem Code im URL-Fragment. Unter „Meine Geräte“ lassen sich Geräte umbenennen und andere Geräte entfernen, höchstens fünf sind gekoppelt. Der Admin sieht in der Verwaltung alle Geräte und kann sie sperren. Codes sind 15 Minuten gültig und einmalig, Fehlversuche sind auf 5 je 15 Minuten und IP begrenzt. Schreibende Anfragen tragen ein CSRF-Token aus `GET /api/v1/csrf` im JSON-Rumpf.
 
 ## Datenbank
 

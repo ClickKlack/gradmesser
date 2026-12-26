@@ -9,7 +9,9 @@ import {
 import type { Session } from './api/session';
 import { ensureSessionLoaded } from './session';
 import AboutView from './views/AboutView.vue';
+import AddDeviceView from './views/AddDeviceView.vue';
 import AdminView from './views/AdminView.vue';
+import DevicesView from './views/DevicesView.vue';
 import HomeView from './views/HomeView.vue';
 import LoginView from './views/LoginView.vue';
 import PairView from './views/PairView.vue';
@@ -28,6 +30,8 @@ export const routes: RouteRecordRaw[] = [
   { path: '/', name: 'home', component: HomeView },
   { path: '/settings', name: 'settings', component: SettingsView },
   { path: '/about', name: 'about', component: AboutView },
+  { path: '/devices', name: 'devices', component: DevicesView },
+  { path: '/devices/add', name: 'add-device', component: AddDeviceView },
   { path: '/pair', name: 'pair', component: PairView, meta: { public: true } },
   { path: '/login', name: 'login', component: LoginView, meta: { public: true } },
   { path: '/admin', name: 'admin', component: AdminView, meta: { admin: true } },

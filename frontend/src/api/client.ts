@@ -4,6 +4,9 @@
  * Schreibende Anfragen tragen das CSRF-Token im JSON-Rumpf (SPEC 11). Läuft die
  * Session auf dem Server ab, ist das Token ungültig; dann wird einmal ein neues
  * geholt und die Anfrage wiederholt.
+ *
+ * Kennt der Server das Gerät nicht mehr (gesperrt, entfernt oder abgelaufen),
+ * erfährt die App das über onUnauthenticated und nicht erst beim nächsten Neuladen.
  */
 
 export class ApiError extends Error {
@@ -47,7 +50,10 @@ function errorCode(data: unknown): string | null {
   return null;
 }
 
-export function createApiClient(fetchFn: typeof fetch = (...args) => fetch(...args)): ApiClient {
+export function createApiClient(
+  fetchFn: typeof fetch = (...args) => fetch(...args),
+  onUnauthenticated: () => void = () => undefined,
+): ApiClient {
   let token: CsrfToken | null = null;
 
   async function csrfToken(): Promise<CsrfToken> {
@@ -74,7 +80,11 @@ export function createApiClient(fetchFn: typeof fetch = (...args) => fetch(...ar
     });
     const data = await readJson(response);
     if (!response.ok) {
-      throw new ApiError(response.status, errorCode(data));
+      const code = errorCode(data);
+      if (response.status === 401 && code === 'unauthenticated') {
+        onUnauthenticated();
+      }
+      throw new ApiError(response.status, code);
     }
     return data;
   }
@@ -101,4 +111,11 @@ export function createApiClient(fetchFn: typeof fetch = (...args) => fetch(...ar
   };
 }
 
-export const api = createApiClient();
+let unauthenticatedHandler: () => void = () => undefined;
+
+/** Legt fest, was die App tut, wenn der Server das Gerät nicht mehr kennt. */
+export function setUnauthenticatedHandler(handler: () => void): void {
+  unauthenticatedHandler = handler;
+}
+
+export const api = createApiClient(undefined, () => unauthenticatedHandler());

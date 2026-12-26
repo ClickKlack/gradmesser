@@ -18,7 +18,7 @@ async function navigate(path: string, session: Session | null | Error) {
 }
 
 describe('Anmeldeschutz', () => {
-  it.each(['/', '/settings', '/about', '/admin'])(
+  it.each(['/', '/settings', '/about', '/admin', '/devices', '/devices/add'])(
     'führt ohne Anmeldung von %s zur Kopplung',
     async (path) => {
       expect((await navigate(path, null)).name).toBe('pair');

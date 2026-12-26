@@ -89,9 +89,10 @@ describe('Verwaltung', () => {
   );
 
   it('erzeugt und verwirft einen Code', async () => {
-    const api = client({ code: '12345678', expires_in_seconds: 900, expires_at: 'x' });
+    const api = client({ id: 7, code: '12345678', expires_in_seconds: 900, expires_at: 'x' });
 
     await expect(createPairingCode(api, 4)).resolves.toEqual({
+      id: 7,
       code: '12345678',
       expires_in_seconds: 900,
     });
@@ -101,12 +102,14 @@ describe('Verwaltung', () => {
     expect(api.request).toHaveBeenNthCalledWith(2, 'DELETE', '/admin/users/4/pairing-code');
   });
 
-  it.each([null, { code: '1234', expires_in_seconds: 900 }, { code: '12345678' }])(
-    'lehnt unerwarteten Code ab: %j',
-    async (body) => {
-      await expect(createPairingCode(client(body), 1)).rejects.toMatchObject({
-        code: 'unexpected_response',
-      });
-    },
-  );
+  it.each([
+    null,
+    { id: 1, code: '1234', expires_in_seconds: 900 },
+    { id: 1, code: '12345678' },
+    { code: '12345678', expires_in_seconds: 900 },
+  ])('lehnt unerwarteten Code ab: %j', async (body) => {
+    await expect(createPairingCode(client(body), 1)).rejects.toMatchObject({
+      code: 'unexpected_response',
+    });
+  });
 });

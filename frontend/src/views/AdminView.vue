@@ -1,86 +1,93 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { cancelPairingCode, createPairingCode, fetchRecorders, type Recorder } from '../api/admin';
+import {
+  cancelPairingCode,
+  createPairingCode,
+  fetchPairingStatus,
+  fetchRecorders,
+  type Recorder,
+} from '../api/admin';
 import { api } from '../api/client';
+import {
+  fetchAllDevices,
+  revokeDevice,
+  type AdminDeviceInfo,
+  type PairingCode,
+} from '../api/devices';
 import { logout } from '../api/session';
 import PageHeader from '../components/PageHeader.vue';
+import PairingCodePanel from '../components/PairingCodePanel.vue';
+import { formatTimestampDate } from '../format';
 import { t } from '../i18n';
-import { formatPairingCode } from '../pairing-code';
+import { watchPairing } from '../pairing-watch';
 import { setSession } from '../session';
 
-interface ActiveCode {
-  recorder: Recorder;
-  code: string;
-  expiresAt: number;
-}
+type CodeState =
+  | { kind: 'active'; recorder: Recorder; code: PairingCode }
+  | { kind: 'gone'; recorder: Recorder }
+  | { kind: 'done'; recorder: Recorder; label: string };
 
 const router = useRouter();
 const recorders = ref<Recorder[] | null>(null);
-const active = ref<ActiveCode | null>(null);
-const remainingSeconds = ref(0);
+const devices = ref<AdminDeviceInfo[]>([]);
+const codeState = ref<CodeState | null>(null);
+const confirmRevoke = ref<number | null>(null);
 const failed = ref(false);
-const copyResult = ref<'copied' | 'failed' | null>(null);
-let timer: ReturnType<typeof setInterval> | null = null;
+let stopWatching: (() => void) | null = null;
 
-function updateRemaining(): void {
-  if (active.value === null) {
-    return;
-  }
-  remainingSeconds.value = Math.max(0, Math.ceil((active.value.expiresAt - Date.now()) / 1000));
-  if (remainingSeconds.value === 0 && timer !== null) {
-    clearInterval(timer);
-    timer = null;
-  }
-}
-
-function remainingText(): string {
-  const minutes = Math.floor(remainingSeconds.value / 60);
-  const seconds = String(remainingSeconds.value % 60).padStart(2, '0');
-  return t('adminCodeRemaining', { minutes: String(minutes), seconds });
-}
-
-async function copyCode(): Promise<void> {
-  if (active.value === null) {
-    return;
-  }
-  // Die Zwischenablage gibt es nur über HTTPS oder auf localhost.
-  try {
-    await navigator.clipboard.writeText(formatPairingCode(active.value.code));
-    copyResult.value = 'copied';
-  } catch {
-    copyResult.value = 'failed';
-  }
+async function loadDevices(): Promise<void> {
+  devices.value = await fetchAllDevices(api);
 }
 
 async function create(recorder: Recorder): Promise<void> {
   failed.value = false;
-  copyResult.value = null;
   try {
-    const issued = await createPairingCode(api, recorder.id);
-    // Restzeit vom Server, damit eine falsch gehende Geräteuhr nicht stört.
-    active.value = {
-      recorder,
-      code: issued.code,
-      expiresAt: Date.now() + issued.expires_in_seconds * 1000,
-    };
-    updateRemaining();
-    if (timer === null) {
-      timer = setInterval(updateRemaining, 1000);
-    }
+    const code = await createPairingCode(api, recorder.id);
+    codeState.value = { kind: 'active', recorder, code };
+    stopWatching?.();
+    stopWatching = watchPairing(
+      () => fetchPairingStatus(api, recorder.id),
+      code.id,
+      (outcome) => {
+        codeState.value =
+          outcome.kind === 'used'
+            ? { kind: 'done', recorder, label: outcome.label }
+            : { kind: 'gone', recorder };
+        void loadDevices().catch(() => undefined);
+      },
+    );
   } catch {
     failed.value = true;
   }
 }
 
+function expire(): void {
+  stopWatching?.();
+  if (codeState.value !== null) {
+    codeState.value = { kind: 'gone', recorder: codeState.value.recorder };
+  }
+}
+
 async function cancel(): Promise<void> {
-  if (active.value === null) {
+  if (codeState.value === null) {
     return;
   }
-  const { recorder } = active.value;
-  active.value = null;
+  const { recorder } = codeState.value;
+  stopWatching?.();
+  codeState.value = null;
   try {
     await cancelPairingCode(api, recorder.id);
+  } catch {
+    failed.value = true;
+  }
+}
+
+async function revoke(id: number): Promise<void> {
+  try {
+    await revokeDevice(api, id);
+    devices.value = devices.value.filter((device) => device.id !== id);
+    confirmRevoke.value = null;
   } catch {
     failed.value = true;
   }
@@ -95,19 +102,22 @@ async function signOut(): Promise<void> {
   }
 }
 
+function lastUsed(device: AdminDeviceInfo): string {
+  return device.last_used_at === null
+    ? t('devicesNeverUsed')
+    : t('devicesLastUsed', { date: formatTimestampDate(device.last_used_at) });
+}
+
 onMounted(async () => {
   try {
     recorders.value = await fetchRecorders(api);
+    await loadDevices();
   } catch {
     failed.value = true;
   }
 });
 
-onUnmounted(() => {
-  if (timer !== null) {
-    clearInterval(timer);
-  }
-});
+onUnmounted(() => stopWatching?.());
 </script>
 
 <template>
@@ -116,29 +126,31 @@ onUnmounted(() => {
 
     <p v-if="failed" class="notice" role="alert">{{ t('connectionFailed') }}</p>
 
-    <section v-if="active" class="card code-card">
-      <h2 class="section-title">{{ t('adminCodeFor', { name: active.recorder.display_name }) }}</h2>
-      <template v-if="remainingSeconds > 0">
-        <div class="code-row">
-          <p class="code" data-test="code">{{ formatPairingCode(active.code) }}</p>
-          <button type="button" class="button button--small" @click="copyCode">
-            {{ t('adminCopyCode') }}
-          </button>
-        </div>
-        <p v-if="copyResult === 'copied'" role="status">{{ t('adminCodeCopied') }}</p>
-        <p v-else-if="copyResult === 'failed'" class="notice" role="alert">
-          {{ t('adminCopyFailed') }}
-        </p>
-        <p>{{ remainingText() }}</p>
+    <section v-if="codeState" class="card stack">
+      <h2 class="section-title">
+        {{ t('adminCodeFor', { name: codeState.recorder.display_name }) }}
+      </h2>
+      <template v-if="codeState.kind === 'active'">
+        <PairingCodePanel
+          :code="codeState.code.code"
+          :expires-in-seconds="codeState.code.expires_in_seconds"
+          @expired="expire"
+        />
         <p>{{ t('adminCodeHint') }}</p>
         <button type="button" class="button button--secondary" @click="cancel">
           {{ t('adminCancelCode') }}
         </button>
       </template>
-      <template v-else>
-        <p class="notice" role="alert">{{ t('adminCodeExpired') }}</p>
-        <button type="button" class="button button--secondary" @click="create(active.recorder)">
+      <template v-else-if="codeState.kind === 'gone'">
+        <p class="notice" role="alert">{{ t('codeGone') }}</p>
+        <button type="button" class="button button--secondary" @click="create(codeState.recorder)">
           {{ t('adminNewCode') }}
+        </button>
+      </template>
+      <template v-else>
+        <p role="status">{{ t('deviceAdded', { label: codeState.label }) }}</p>
+        <button type="button" class="button button--secondary" @click="codeState = null">
+          {{ t('addDeviceDone') }}
         </button>
       </template>
     </section>
@@ -153,6 +165,36 @@ onUnmounted(() => {
       </section>
     </template>
 
+    <section v-if="devices.length > 0" class="card stack">
+      <h2 class="section-title">{{ t('adminDevicesTitle') }}</h2>
+      <div v-for="device in devices" :key="device.id" class="device" data-test="admin-device">
+        <p>
+          <strong>{{ device.user.display_name }}: {{ device.label }}</strong>
+          <span v-if="device.current"> ({{ t('devicesCurrent') }})</span>
+        </p>
+        <p>{{ lastUsed(device) }}</p>
+        <div v-if="confirmRevoke === device.id" class="stack">
+          <p class="notice" role="alert">
+            {{ t('adminRevokeQuestion', { label: device.label, name: device.user.display_name }) }}
+          </p>
+          <button type="button" class="button button--secondary" @click="revoke(device.id)">
+            {{ t('adminRevokeConfirm') }}
+          </button>
+          <button type="button" class="button button--small" @click="confirmRevoke = null">
+            {{ t('devicesCancel') }}
+          </button>
+        </div>
+        <button
+          v-else-if="!device.current"
+          type="button"
+          class="button button--small"
+          @click="confirmRevoke = device.id"
+        >
+          {{ t('adminRevoke') }}
+        </button>
+      </div>
+    </section>
+
     <button type="button" class="button button--small logout" @click="signOut">
       {{ t('adminLogout') }}
     </button>
@@ -160,25 +202,12 @@ onUnmounted(() => {
 </template>
 
 <style scoped>
-.code-card {
+.device {
   display: flex;
   flex-direction: column;
-  gap: var(--space-16);
-}
-
-.code-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-16);
-}
-
-.code {
-  font-size: 3rem;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  font-variant-numeric: tabular-nums;
-  color: var(--color-primary);
+  gap: var(--space-8);
+  padding-top: var(--space-12);
+  border-top: 1px solid var(--color-line);
 }
 
 .logout {

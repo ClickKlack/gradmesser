@@ -16,6 +16,9 @@ final class AuthException extends RuntimeException
     public const DEVICE_LIMIT_REACHED = 'device_limit_reached';
     public const PASSWORD_INVALID = 'password_invalid';
     public const LABEL_INVALID = 'label_invalid';
+    public const NOT_FOUND = 'not_found';
+    public const CURRENT_DEVICE = 'current_device';
+    public const FORBIDDEN = 'forbidden';
 
     public function __construct(public readonly string $errorCode)
     {

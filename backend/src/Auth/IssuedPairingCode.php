@@ -12,6 +12,7 @@ use DateTimeImmutable;
 final readonly class IssuedPairingCode
 {
     public function __construct(
+        public int $id,
         public string $code,
         public DateTimeImmutable $issuedAt,
         public DateTimeImmutable $expiresAt,

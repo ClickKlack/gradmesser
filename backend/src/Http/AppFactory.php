@@ -9,11 +9,14 @@ use Gradmesser\Build\BuildInfo;
 use Gradmesser\Clock\Clock;
 use Gradmesser\Clock\SystemClock;
 use Gradmesser\Config\Config;
+use Gradmesser\Http\Action\Admin\AdminDevicesAction;
 use Gradmesser\Http\Action\Admin\ListRecordersAction;
 use Gradmesser\Http\Action\Admin\PairingCodeAction;
 use Gradmesser\Http\Action\CsrfTokenAction;
+use Gradmesser\Http\Action\DevicesAction;
 use Gradmesser\Http\Action\LoginAction;
 use Gradmesser\Http\Action\LogoutAction;
+use Gradmesser\Http\Action\OwnPairingCodeAction;
 use Gradmesser\Http\Action\RedeemPairingCodeAction;
 use Gradmesser\Http\Action\ShowSessionAction;
 use Gradmesser\Http\Action\StatusAction;
@@ -102,11 +105,20 @@ final class AppFactory
             $api->group('', function (RouteCollectorProxy $signedIn): void {
                 $signedIn->get('/session', ShowSessionAction::class);
                 $signedIn->delete('/session', LogoutAction::class);
+                $signedIn->post('/pairing/code', OwnPairingCodeAction::class . ':create');
+                $signedIn->get('/pairing/code', OwnPairingCodeAction::class . ':status');
+                $signedIn->delete('/pairing/code', OwnPairingCodeAction::class . ':cancel');
+                $signedIn->get('/devices', DevicesAction::class . ':list');
+                $signedIn->patch('/devices/{id}', DevicesAction::class . ':rename');
+                $signedIn->delete('/devices/{id}', DevicesAction::class . ':remove');
 
                 $signedIn->group('/admin', function (RouteCollectorProxy $admin): void {
                     $admin->get('/users', ListRecordersAction::class);
                     $admin->post('/users/{id}/pairing-code', PairingCodeAction::class . ':create');
+                    $admin->get('/users/{id}/pairing-code', PairingCodeAction::class . ':status');
                     $admin->delete('/users/{id}/pairing-code', PairingCodeAction::class . ':cancel');
+                    $admin->get('/devices', AdminDevicesAction::class . ':list');
+                    $admin->delete('/devices/{id}', AdminDevicesAction::class . ':revoke');
                 })->add(AdminMiddleware::class);
             })->add(AuthenticationMiddleware::class);
         })->add(CsrfMiddleware::class);

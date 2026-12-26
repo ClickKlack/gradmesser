@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { ApiError, createApiClient } from '../src/api/client';
+import { api, ApiError, createApiClient, setUnauthenticatedHandler } from '../src/api/client';
 
 const TOKEN = { csrf_name: 'csrf1', csrf_value: 'wert' };
 
@@ -123,5 +123,40 @@ describe('createApiClient', () => {
 
     await expect(createApiClient().request('GET', '/session')).resolves.toEqual({ ok: true });
     spy.mockRestore();
+  });
+
+  it('meldet, wenn der Server das Gerät nicht mehr kennt', async () => {
+    const onUnauthenticated = vi.fn();
+    const fetchFn = fetchSequence(json({ code: 'unauthenticated' }, 401));
+
+    await expect(
+      createApiClient(fetchFn, onUnauthenticated).request('GET', '/devices'),
+    ).rejects.toMatchObject({ status: 401, code: 'unauthenticated' });
+    expect(onUnauthenticated).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    [json({ code: 'password_invalid' }, 401)],
+    [json({ code: 'forbidden' }, 403)],
+    [json(null, 500)],
+  ])('meldet andere Fehler nicht als Abmeldung', async (response) => {
+    const onUnauthenticated = vi.fn();
+
+    await expect(
+      createApiClient(fetchSequence(response), onUnauthenticated).request('GET', '/x'),
+    ).rejects.toBeInstanceOf(ApiError);
+    expect(onUnauthenticated).not.toHaveBeenCalled();
+  });
+
+  it('gibt die Abmeldung im gemeinsamen Client an die App weiter', async () => {
+    const handler = vi.fn();
+    vi.stubGlobal('fetch', fetchSequence(json({ code: 'unauthenticated' }, 401)));
+    setUnauthenticatedHandler(handler);
+
+    await expect(api.request('GET', '/devices')).rejects.toBeInstanceOf(ApiError);
+
+    expect(handler).toHaveBeenCalledOnce();
+    setUnauthenticatedHandler(() => undefined);
+    vi.unstubAllGlobals();
   });
 });
