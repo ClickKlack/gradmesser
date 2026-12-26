@@ -6,40 +6,76 @@ namespace Gradmesser\Http;
 
 use DI\Container;
 use Gradmesser\Build\BuildInfo;
+use Gradmesser\Clock\Clock;
+use Gradmesser\Clock\SystemClock;
 use Gradmesser\Config\Config;
+use Gradmesser\Http\Action\Admin\ListRecordersAction;
+use Gradmesser\Http\Action\Admin\PairingCodeAction;
+use Gradmesser\Http\Action\CsrfTokenAction;
+use Gradmesser\Http\Action\LoginAction;
+use Gradmesser\Http\Action\LogoutAction;
+use Gradmesser\Http\Action\RedeemPairingCodeAction;
+use Gradmesser\Http\Action\ShowSessionAction;
 use Gradmesser\Http\Action\StatusAction;
+use Gradmesser\Http\Csrf\CsrfStorage;
+use Gradmesser\Http\Csrf\SessionCsrfStorage;
+use Gradmesser\Http\Middleware\AdminMiddleware;
+use Gradmesser\Http\Middleware\AuthenticationMiddleware;
+use Gradmesser\Http\Middleware\CsrfMiddleware;
 use Gradmesser\Http\Middleware\SecurityHeadersMiddleware;
+use Gradmesser\Repository\RateLimitRepository;
+use Gradmesser\Security\NativeRandomSource;
+use Gradmesser\Security\RandomSource;
+use PDO;
+use Psr\Http\Message\ResponseFactoryInterface;
 use Psr\Log\LoggerInterface;
 use Slim\App;
 use Slim\Factory\AppFactory as SlimAppFactory;
+use Slim\Psr7\Factory\ResponseFactory;
 use Slim\Routing\RouteCollectorProxy;
+use Symfony\Component\RateLimiter\Storage\StorageInterface;
+
+use function DI\autowire;
+use function DI\get;
 
 /**
  * Baut die Slim-Anwendung mit allen Routen und Middleware zusammen.
  *
- * Konfiguration, Build-Info und Logger kommen von außen, damit Tests die
- * Anwendung ohne Dateisystem und ohne echte Umgebung starten können.
+ * Konfiguration, Datenbank und Logger kommen von außen. Uhr, Zufall und
+ * CSRF-Ablage lassen sich über $overrides ersetzen, damit Tests ohne echte
+ * Umgebung laufen.
  */
 final class AppFactory
 {
     /**
+     * @param array<string, mixed> $overrides
      * @return App<Container>
      */
-    public static function create(Config $config, BuildInfo $buildInfo, LoggerInterface $logger): App
-    {
+    public static function create(
+        Config $config,
+        BuildInfo $buildInfo,
+        LoggerInterface $logger,
+        PDO $pdo,
+        array $overrides = [],
+    ): App {
         $container = new Container([
             Config::class => $config,
             BuildInfo::class => $buildInfo,
             LoggerInterface::class => $logger,
+            PDO::class => $pdo,
+            Clock::class => autowire(SystemClock::class),
+            RandomSource::class => autowire(NativeRandomSource::class),
+            CsrfStorage::class => static fn (): CsrfStorage => new SessionCsrfStorage($config->secureCookies()),
+            StorageInterface::class => get(RateLimitRepository::class),
+            ResponseFactoryInterface::class => autowire(ResponseFactory::class),
+            ...$overrides,
         ]);
 
         /** @var App<Container> $app */
         $app = SlimAppFactory::createFromContainer($container);
+        self::addRoutes($app);
 
-        $app->group('/api/v1', function (RouteCollectorProxy $group): void {
-            $group->get('/status', StatusAction::class);
-        });
-
+        $app->addBodyParsingMiddleware();
         $app->addRoutingMiddleware();
         // Fehlerdetails nur ins Log, nie in die Ausgabe (SPEC 11).
         $app->addErrorMiddleware(false, true, false, $logger);
@@ -47,5 +83,32 @@ final class AppFactory
         $app->add(SecurityHeadersMiddleware::class);
 
         return $app;
+    }
+
+    /**
+     * @param App<Container> $app
+     */
+    private static function addRoutes(App $app): void
+    {
+        // Ohne Session und ohne Anmeldung: Deployskript und Über-Seite fragen hier die Version ab.
+        $app->get('/api/v1/status', StatusAction::class);
+
+        $app->group('/api/v1', function (RouteCollectorProxy $api): void {
+            // Ohne Anmeldung erreichbar: CSRF-Token und die beiden Wege zur Anmeldung.
+            $api->get('/csrf', CsrfTokenAction::class);
+            $api->post('/pairing', RedeemPairingCodeAction::class);
+            $api->post('/session', LoginAction::class);
+
+            $api->group('', function (RouteCollectorProxy $signedIn): void {
+                $signedIn->get('/session', ShowSessionAction::class);
+                $signedIn->delete('/session', LogoutAction::class);
+
+                $signedIn->group('/admin', function (RouteCollectorProxy $admin): void {
+                    $admin->get('/users', ListRecordersAction::class);
+                    $admin->post('/users/{id}/pairing-code', PairingCodeAction::class . ':create');
+                    $admin->delete('/users/{id}/pairing-code', PairingCodeAction::class . ':cancel');
+                })->add(AdminMiddleware::class);
+            })->add(AuthenticationMiddleware::class);
+        })->add(CsrfMiddleware::class);
     }
 }

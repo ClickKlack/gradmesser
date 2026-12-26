@@ -95,6 +95,15 @@ final class Config
         return $value;
     }
 
+    /**
+     * Cookies nur über HTTPS (SPEC 11). Abschalten nur zum Testen am Handy über
+     * HTTP im eigenen WLAN; ein anderer Wert als false gilt als true.
+     */
+    public function secureCookies(): bool
+    {
+        return ($this->values['secure_cookies'] ?? true) !== false;
+    }
+
     private function requiredString(string $key): string
     {
         $value = $this->values[$key];

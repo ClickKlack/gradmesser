@@ -34,8 +34,8 @@ final class SchemaTest extends TestCase
             ->fetchAll(PDO::FETCH_COLUMN);
 
         self::assertSame([
-            'devices', 'maintenance_plans', 'pairing_codes', 'push_subscriptions', 'reading_history',
-            'readings', 'reminders', 'report_deliveries', 'scheduled_tasks', 'schema_migrations',
+            'devices', 'maintenance_plans', 'pairing_codes', 'push_subscriptions', 'rate_limits',
+            'reading_history', 'readings', 'reminders', 'report_deliveries', 'scheduled_tasks', 'schema_migrations',
             'settings', 'station_daily_values', 'station_hourly_values', 'sync_operations', 'users',
         ], $tables);
     }

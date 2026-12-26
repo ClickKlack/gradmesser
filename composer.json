@@ -8,8 +8,10 @@
         "monolog/monolog": "^3.14",
         "php-di/php-di": "^7.1",
         "phpoffice/phpspreadsheet": "^5.13",
+        "slim/csrf": "^1.5",
         "slim/psr7": "^1.9",
-        "slim/slim": "^4"
+        "slim/slim": "^4",
+        "symfony/rate-limiter": "^7.4"
     },
     "autoload": {
         "psr-4": {

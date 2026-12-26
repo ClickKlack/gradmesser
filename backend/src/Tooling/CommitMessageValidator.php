@@ -9,8 +9,10 @@ use InvalidArgumentException;
 /**
  * Prüft den Commit-Text nach CLAUDE.md, Kapitel 6.
  *
- * Verlangt werden die erhöhte Version am Anfang, ein Eintrag im CHANGELOG und
- * die Zeilen zu Tests und Smoke-Test. So steht im Git, dass beides vorlag.
+ * Eine Versionsnummer gibt es nur je Auslieferung. Ändert ein Commit VERSION
+ * nicht, ist er ein Zwischencommit und beginnt ohne Nummer. Erhöht er VERSION,
+ * verlangt er die Nummer am Anfang und einen Eintrag im CHANGELOG. Die Zeilen
+ * zu Tests und Smoke-Test braucht jeder Commit, damit im Git steht, dass beides vorlag.
  */
 final class CommitMessageValidator
 {
@@ -63,6 +65,10 @@ final class CommitMessageValidator
             return [$exception->getMessage()];
         }
 
+        if ((string) $current === (string) $previous) {
+            return self::validateIntermediateSubject($subject);
+        }
+
         $errors = [];
         if (!$current->isIncrementOf($previous)) {
             $errors[] = sprintf('VERSION muss genau eine Erhöhung von %s sein, ist aber %s.', $previous, $current);
@@ -78,6 +84,24 @@ final class CommitMessageValidator
         }
 
         return $errors;
+    }
+
+    /**
+     * Eine Nummer im Betreff ohne erhöhte VERSION würde eine Auslieferung
+     * vortäuschen, die es nicht gibt.
+     *
+     * @return list<string>
+     */
+    private static function validateIntermediateSubject(string $subject): array
+    {
+        if (preg_match('/^\d+\.\d+\.\d+\s*:/u', $subject) === 1) {
+            return [
+                'VERSION ist unverändert, das ist ein Zwischencommit: '
+                . 'Die erste Zeile beginnt dann ohne Versionsnummer.',
+            ];
+        }
+
+        return [];
     }
 
     /**

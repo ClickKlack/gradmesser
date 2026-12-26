@@ -124,4 +124,28 @@ final class ConfigTest extends TestCase
 
         self::assertNull($config->repositoryUrl());
     }
+
+    public function testCookiesAreSecureByDefault(): void
+    {
+        self::assertTrue(Config::fromArray(['log_path' => '/l', 'database_path' => '/d.sqlite'])->secureCookies());
+    }
+
+    /**
+     * @return iterable<string, array{mixed, bool}>
+     */
+    public static function secureCookieValues(): iterable
+    {
+        yield 'false schaltet ab' => [false, false];
+        yield 'true' => [true, true];
+        yield 'Text bleibt sicher' => ['false', true];
+        yield '0 bleibt sicher' => [0, true];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('secureCookieValues')]
+    public function testOnlyFalseDisablesSecureCookies(mixed $value, bool $expected): void
+    {
+        $config = Config::fromArray(['log_path' => '/l', 'database_path' => '/d.sqlite', 'secure_cookies' => $value]);
+
+        self::assertSame($expected, $config->secureCookies());
+    }
 }

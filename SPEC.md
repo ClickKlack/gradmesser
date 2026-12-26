@@ -726,7 +726,7 @@ Für einige Stichtage sind die Ablesezeiten bekannt. Der Import ergänzt sie aus
 **Weitere Geräte fügt der Vater selbst hinzu**, ohne Admin:
 
 1. Auf einem angemeldeten Gerät: **Einstellungen**, dann **Weiteres Gerät hinzufügen**
-2. Die App zeigt groß die Adresse, den Code in zwei Vierergruppen (`4827 1536`), die Restzeit und einen QR-Code.
+2. Die App zeigt groß die Adresse, den Code in zwei Vierergruppen (`4827-1536`), die Restzeit und einen QR-Code.
 3. Auf dem neuen Gerät die Adresse öffnen und den Code eintippen oder mit dem neuen Handy den QR-Code scannen.
 4. Beide Geräte bestätigen: „Fertig. Dieses Gerät ist angemeldet“ und „Neues Gerät hinzugefügt: Computer“.
 
@@ -750,7 +750,7 @@ Für einige Stichtage sind die Ablesezeiten bekannt. Der Import ergänzt sie aus
 
 Läuft eine Kopplung ab, bleiben noch nicht übertragene Einträge auf dem Gerät erhalten.
 
-**Admin:** Passwort, mindestens 12 Zeichen, `password_hash()`.
+**Admin:** Passwort, mindestens 8 Zeichen, `password_hash()`.
 
 **Vorgaben**
 
@@ -934,7 +934,7 @@ Die Coding-KI kann Produktionsdaten lesen und nach ausdrücklicher Freigabe korr
 - Beide Mittelwertspalten der Excel-Liste umfassen alle Jahre.
 - Zahlentabellen mit Jahren als Spalten sind eine eigene Hauptansicht. Monatswert ist standardmäßig der Durchschnitt.
 - Code, Datenbank und Schnittstelle sind englisch, Kommentare und Oberfläche deutsch.
-- Entwickelt wird in gebündelten Branches. Jeder Commit braucht grüne Tests, einen Smoke-Test durch den Menschen und eine eigene Versionsnummer.
+- Entwickelt wird in gebündelten Branches. Jeder Commit braucht grüne Tests und einen Smoke-Test durch den Menschen. Eine eigene Versionsnummer gibt es je Auslieferung, nicht je Commit.
 - Framework ist Slim 4 mit Vue 3, nicht Laravel.
 - Die Coding-KI darf nach ausdrücklicher Freigabe deployen und Produktionsdaten korrigieren. Lesen darf sie ohne Freigabe.
 - Das Repository ist öffentlich. Messdaten und Referenzwerte liegen nur lokal.

@@ -52,7 +52,12 @@ final class Bootstrap
         $config = $this->loadConfig();
         $buildInfo = BuildInfo::fromFile($this->projectRoot . '/build-info.json');
 
-        return AppFactory::create($config, $buildInfo, self::createLogger($config, $buildInfo));
+        return AppFactory::create(
+            $config,
+            $buildInfo,
+            self::createLogger($config, $buildInfo),
+            $this->openDatabase($config),
+        );
     }
 
     /**

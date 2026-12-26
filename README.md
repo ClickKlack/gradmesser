@@ -26,6 +26,13 @@ bin/migrate              # führt ausstehende Migrationen aus
 bin/migrate --status     # zeigt nur, was aussteht
 ```
 
+Danach die Benutzer anlegen: den Admin mit Passwort (mindestens 8 Zeichen, wird verdeckt abgefragt) und den Vater als `recorder` ohne Passwort.
+
+```sh
+bin/create-user --role=admin --name=<Anzeigename>
+bin/create-user --role=recorder --name=<Anzeigename>
+```
+
 Ob die Umgebung passt, zeigt `bin/check-environment`: PHP-Version und Erweiterungen, beschreibbare Ordner für Log und Datenbank, ausstehende Migrationen und die Erreichbarkeit des Deutschen Wetterdienstes. HTTPS, Cron und Mailversand lassen sich erst auf dem Server prüfen und erscheinen als übersprungen. Der Befehl endet mit Status 1, wenn eine Prüfung fehlschlägt.
 
 In `local/denylist.txt` gehören, je Zeile ein Begriff, alle Namen, Domains und Adressen, die nie ins Repository dürfen. Ohne diese Datei bricht der Hook vor dem Commit ab.
@@ -36,7 +43,7 @@ In `local/denylist.txt` gehören, je Zeile ein Begriff, alle Namen, Domains und 
 bin/dev-server   # oder: composer dev
 ```
 
-Erzeugt `build-info.json` und startet die Schnittstelle (PHP-Server, Port 8080) und die Oberfläche (Vite, http://localhost:5173, leitet `/api` an die Schnittstelle weiter). Strg+C beendet beide. Andere Ports: `bin/dev-server --api-port=9000 --web-port=3000`. Für Tests am Handy im selben WLAN: `bin/dev-server --lan`, dann die Adresse aus der Vite-Zeile „Network“ auf dem Handy öffnen. Funktionen, die HTTPS verlangen (Service Worker, Push), gehen so noch nicht. Die Konfiguration kommt aus `GRADMESSER_CONFIG` oder `local/config.php`.
+Erzeugt `build-info.json` und startet die Schnittstelle (PHP-Server, Port 8080) und die Oberfläche (Vite, http://localhost:5173, leitet `/api` an die Schnittstelle weiter). Strg+C beendet beide. Andere Ports: `bin/dev-server --api-port=9000 --web-port=3000`. Für Tests am Handy im selben WLAN: `bin/dev-server --lan`, dann die Adresse aus der Vite-Zeile „Network“ auf dem Handy öffnen. Funktionen, die HTTPS verlangen (Service Worker, Push), gehen so noch nicht. Auch die Anmelde-Cookies verlangen HTTPS; zum Testen am Handy über HTTP deshalb in `local/config.php` vorübergehend `'secure_cookies' => false` setzen. Die Konfiguration kommt aus `GRADMESSER_CONFIG` oder `local/config.php`.
 
 ## Prüfen
 
@@ -54,6 +61,10 @@ npm run build
 ```
 
 Erzeugt `build-info.json` (Version, Datum, Commit-Kürzel) und die Oberfläche in `public/`, dazu `public/about.json` für die Über-Seite: die letzten fünf Einträge aus `CHANGELOG.md` und alle ausgelieferten Bibliotheken mit Version, Lizenz und Lizenztext. PHP-Pakete kommen aus `composer.lock` ohne Entwicklungspakete, npm-Pakete aus dem fertigen Bundle. Fehlt bei einer Bibliothek eine Angabe, bricht der Build ab. Der Webroot ist `public/`, die Konfiguration liegt außerhalb davon. Ihr Pfad kommt aus der Umgebungsvariablen `GRADMESSER_CONFIG`, sonst gilt `local/config.php` neben `public/`.
+
+## Anmeldung
+
+Alle Seiten und Schnittstellen außer `/api/v1/status` verlangen ein angemeldetes Gerät. Der Admin meldet sich unter „Als Admin anmelden“ mit Passwort an und erzeugt unter Einstellungen, Verwaltung einen Code mit acht Ziffern. Auf dem Gerät des Vaters wird dieser Code eingegeben; das Gerät bleibt dann 400 Tage angemeldet, verlängert bei jeder Nutzung. Codes sind 15 Minuten gültig und einmalig, Fehlversuche sind auf 5 je 15 Minuten und IP begrenzt. Schreibende Anfragen tragen ein CSRF-Token aus `GET /api/v1/csrf` im JSON-Rumpf.
 
 ## Datenbank
 
@@ -74,7 +85,7 @@ Der Referenztest (`backend/tests/Reference`) prüft den Import gegen `local/refe
 
 ## Versionen
 
-Einzige Quelle ist die Datei `VERSION`. Jeder Commit erhöht sie genau einmal, bekommt einen Eintrag in `CHANGELOG.md` und automatisch den Tag `v<Version>`. Einzelheiten in [CLAUDE.md](CLAUDE.md), Kapitel 6.
+Einzige Quelle ist die Datei `VERSION`. Eine neue Nummer gibt es je Auslieferung: Der letzte Commit eines Bündels erhöht sie genau einmal, bekommt einen Eintrag in `CHANGELOG.md` und automatisch den Tag `v<Version>`. Zwischencommits lassen `VERSION` unverändert und beginnen ohne Nummer. Einzelheiten in [CLAUDE.md](CLAUDE.md), Kapitel 6.
 
 Deployment, Cron-Eintrag und Rücksicherung folgen mit den jeweiligen Etappen.
 

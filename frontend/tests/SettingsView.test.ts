@@ -1,13 +1,26 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
+import { resetSession, setSession } from '../src/session';
 import SettingsView from '../src/views/SettingsView.vue';
 import { mountWithRouter } from './support/mountWithRouter';
 
 describe('SettingsView', () => {
+  afterEach(() => resetSession());
+
   it('zeigt Titel, Zurück und Über Gradmesser', async () => {
     const { wrapper } = await mountWithRouter(SettingsView, '/settings');
 
     expect(wrapper.get('h1').text()).toBe('Einstellungen');
     expect(wrapper.get('a[href="/"]').text()).toBe('Zurück');
     expect(wrapper.get('a[href="/about"]').text()).toBe('Über Gradmesser');
+  });
+
+  it('zeigt die Verwaltung nur dem Admin', async () => {
+    const recorder = await mountWithRouter(SettingsView, '/settings');
+    expect(recorder.wrapper.find('a[href="/admin"]').exists()).toBe(false);
+
+    setSession({ user: { display_name: 'Sohn', role: 'admin' }, device: { id: 1, label: 'PC' } });
+    const admin = await mountWithRouter(SettingsView, '/settings');
+
+    expect(admin.wrapper.get('a[href="/admin"]').text()).toBe('Verwaltung');
   });
 });

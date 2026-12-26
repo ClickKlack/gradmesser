@@ -8,6 +8,7 @@ use Gradmesser\Build\BuildInfo;
 use Gradmesser\Config\Config;
 use Gradmesser\Http\AppFactory;
 use Gradmesser\Http\Middleware\SecurityHeadersMiddleware;
+use Gradmesser\Tests\Support\TestDatabase;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Log\AbstractLogger;
@@ -88,6 +89,7 @@ final class AppTest extends TestCase
             ]),
             BuildInfo::fromArray(['version' => '1.9.0', 'build_date' => '2027-03-14', 'commit' => 'abc1234']),
             $logger,
+            TestDatabase::create(),
         );
         $request = (new ServerRequestFactory())->createServerRequest($method, $path)
             ->withHeader('Accept', 'application/json');

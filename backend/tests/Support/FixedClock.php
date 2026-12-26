@@ -21,6 +21,14 @@ final class FixedClock implements Clock
         return new self(new DateTimeImmutable($time));
     }
 
+    /**
+     * Stellt die Uhr vor, etwa „+16 minutes“.
+     */
+    public function advance(string $modifier): void
+    {
+        $this->now = $this->now->modify($modifier);
+    }
+
     public function now(): DateTimeImmutable
     {
         return $this->now;
