@@ -181,4 +181,72 @@ final class ReadingDateTest extends TestCase
 
         ReadingDate::onOrAfter($date);
     }
+
+    public function testPreviousCrossesMonthAndYear(): void
+    {
+        self::assertSame('2026-12-20', ReadingDate::fromDate('2026-12-25')->previous()->toDateString());
+        self::assertSame('2026-02-28', ReadingDate::fromDate('2026-03-05')->previous()->toDateString());
+        self::assertSame('2028-02-29', ReadingDate::fromDate('2028-03-05')->previous()->toDateString());
+        self::assertSame('2026-12-31', ReadingDate::fromDate('2027-01-05')->previous()->toDateString());
+    }
+
+    /**
+     * @return iterable<string, array{string, string, string}>
+     */
+    public static function windows(): iterable
+    {
+        yield 'fünf Tage Abstand' => ['2026-12-20', '2026-12-18', '2026-12-22'];
+        yield 'Mitte zum 31. zählt zum 25.' => ['2026-12-25', '2026-12-23', '2026-12-28'];
+        yield 'Monatsletzter mit 31 Tagen' => ['2026-12-31', '2026-12-29', '2027-01-02'];
+        yield 'Monatsletzter mit 30 Tagen' => ['2026-04-30', '2026-04-28', '2026-05-02'];
+        yield 'Februar ohne Schaltjahr, 25.' => ['2027-02-25', '2027-02-23', '2027-02-26'];
+        yield 'Februar ohne Schaltjahr, 28.' => ['2027-02-28', '2027-02-27', '2027-03-02'];
+        yield 'Schaltjahr: Mitte 27.02. zählt zum 25.' => ['2028-02-25', '2028-02-23', '2028-02-27'];
+        yield 'Schaltjahr, 29.' => ['2028-02-29', '2028-02-28', '2028-03-02'];
+        yield '5. Januar über den Jahreswechsel' => ['2027-01-05', '2027-01-03', '2027-01-07'];
+    }
+
+    #[DataProvider('windows')]
+    public function testWindowReachesHalfwayToTheNeighbours(string $date, string $start, string $end): void
+    {
+        $readingDate = ReadingDate::fromDate($date);
+
+        self::assertSame([$start, $end], [$readingDate->windowStart(), $readingDate->windowEnd()]);
+    }
+
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function readDays(): iterable
+    {
+        yield 'Stichtag selbst' => ['2026-12-25', '2026-12-25'];
+        yield 'zwei Tage zu spät' => ['2026-12-22', '2026-12-20'];
+        yield 'zwei Tage zu früh' => ['2026-12-23', '2026-12-25'];
+        yield 'Mitte zählt zum früheren' => ['2026-12-28', '2026-12-25'];
+        yield 'Tag nach der Mitte' => ['2026-12-29', '2026-12-31'];
+        yield 'Neujahr gehört zum 31.' => ['2027-01-02', '2026-12-31'];
+        yield 'dritter Januar gehört zum 5.' => ['2027-01-03', '2027-01-05'];
+        yield 'Schaltjahr 27.02.' => ['2028-02-27', '2028-02-25'];
+        yield 'Schaltjahr 28.02.' => ['2028-02-28', '2028-02-29'];
+    }
+
+    #[DataProvider('readDays')]
+    public function testForReadDayFindsTheOwningReadingDate(string $day, string $expected): void
+    {
+        self::assertSame($expected, ReadingDate::forReadDay($day)->toDateString());
+    }
+
+    public function testEveryDayOfAYearBelongsToExactlyOneWindow(): void
+    {
+        $day = new \DateTimeImmutable('2028-01-01');
+        while ($day->format('Y') === '2028') {
+            $date = $day->format('Y-m-d');
+            $owner = ReadingDate::forReadDay($date);
+            self::assertGreaterThanOrEqual($owner->windowStart(), $date);
+            self::assertLessThanOrEqual($owner->windowEnd(), $date);
+            self::assertSame($owner->next()->windowStart(), (new \DateTimeImmutable($owner->windowEnd()))
+                ->modify('+1 day')->format('Y-m-d'));
+            $day = $day->modify('+1 day');
+        }
+    }
 }

@@ -29,21 +29,29 @@ final class DueStatusService
     }
 
     /**
-     * @return array{today: string, target_time: string, due_today: ?string, overdue: list<string>,
-     *     next: string, last_reading: ?array<string, mixed>}
+     * @return array{today: string, target_time: string,
+     *     open: ?array{reading_date: string, state: string, window_end: string},
+     *     missed: list<string>, next: string, last_reading: ?array<string, mixed>}
      */
     public function status(): array
     {
         // Der Tag hängt an der deutschen Ortszeit, nicht an der Zeitzone des Servers.
         $today = $this->clock->now()->setTimezone(new DateTimeZone(Bootstrap::TIMEZONE))->format('Y-m-d');
-        $due = DueDates::compute($today, $this->readings->findDatesBetween(DueDates::windowStart($today), $today));
+        // Ab der Mitte vor dem Stichtag zählt schon der kommende Stichtag; er liegt dann nach heute.
+        $until = max($today, ReadingDate::forReadDay($today)->toDateString());
+        $due = DueDates::compute($today, $this->readings->findDatesBetween(DueDates::windowStart($today), $until));
+        $open = $due->currentOpen ? [
+            'reading_date' => $due->current->toDateString(),
+            'state' => $due->state(),
+            'window_end' => $due->current->windowEnd(),
+        ] : null;
 
         return [
             'today' => $today,
             'target_time' => $this->targetTime()->toString(),
-            'due_today' => $due->dueToday?->toDateString(),
-            'overdue' => array_map(static fn (ReadingDate $date): string => $date->toDateString(), $due->overdue),
-            'next' => $due->next->toDateString(),
+            'open' => $open,
+            'missed' => array_map(static fn (ReadingDate $date): string => $date->toDateString(), $due->missed),
+            'next' => $due->next()->toDateString(),
             'last_reading' => self::lastReading($this->readings->findLatest()),
         ];
     }
@@ -64,6 +72,7 @@ final class DueStatusService
 
         return [
             'reading_date' => $reading->readingDate,
+            'read_on' => $reading->readOn,
             'reading_time' => $reading->readingTime,
             'current_tenths' => $reading->currentTenths,
             'min_tenths' => $reading->minTenths,

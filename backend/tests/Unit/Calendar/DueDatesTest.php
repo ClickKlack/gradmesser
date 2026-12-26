@@ -21,35 +21,45 @@ final class DueDatesTest extends TestCase
         return array_map(static fn (ReadingDate $date): string => $date->toDateString(), $dates);
     }
 
-    public function testTodayOpenComesFirstAndOlderGapsFollowOldestFirst(): void
+    /**
+     * @return iterable<string, array{string, string, string}>
+     */
+    public static function states(): iterable
+    {
+        yield 'Stichtag' => ['2026-12-25', '2026-12-25', 'today'];
+        yield 'nach dem Stichtag im Fenster' => ['2026-12-27', '2026-12-25', 'late'];
+        yield 'Mitte zählt zum früheren' => ['2026-12-28', '2026-12-25', 'late'];
+        yield 'ab der Mitte vor dem Stichtag' => ['2026-12-29', '2026-12-31', 'early'];
+        yield 'Neujahr gehört zum 31.' => ['2027-01-01', '2026-12-31', 'late'];
+    }
+
+    #[DataProvider('states')]
+    public function testCurrentReadingDateFollowsTheWindow(string $today, string $current, string $state): void
+    {
+        $due = DueDates::compute($today, []);
+
+        self::assertSame($current, $due->current->toDateString());
+        self::assertSame($state, $due->state());
+        self::assertTrue($due->currentOpen);
+        self::assertSame($current, $due->next()->toDateString());
+    }
+
+    public function testRecordedCurrentPointsToTheFollowingReadingDate(): void
+    {
+        $due = DueDates::compute('2026-12-26', ['2026-12-25']);
+
+        self::assertFalse($due->currentOpen);
+        self::assertSame('2026-12-31', $due->next()->toDateString());
+    }
+
+    public function testOlderOpenReadingDatesAreMissedOldestFirst(): void
     {
         $due = DueDates::compute('2026-12-25', ['2026-11-25', '2026-11-30', '2026-12-05', '2026-12-15']);
 
-        self::assertSame('2026-12-25', $due->dueToday?->toDateString());
-        self::assertSame(['2026-12-10', '2026-12-20'], self::strings($due->overdue));
-        self::assertSame('2026-12-31', $due->next->toDateString());
+        self::assertSame(['2026-12-10', '2026-12-20'], self::strings($due->missed));
     }
 
-    public function testNothingDueBetweenReadingDays(): void
-    {
-        $due = DueDates::compute('2026-12-26', ['2026-11-30', '2026-12-05', '2026-12-10', '2026-12-15',
-            '2026-12-20', '2026-12-25']);
-
-        self::assertNull($due->dueToday);
-        self::assertSame([], $due->overdue);
-        self::assertSame('2026-12-31', $due->next->toDateString());
-    }
-
-    public function testRecordedTodayPointsToTheFollowingReadingDay(): void
-    {
-        $due = DueDates::compute('2026-12-31', ['2026-12-05', '2026-12-10', '2026-12-15', '2026-12-20',
-            '2026-12-25', '2026-12-31']);
-
-        self::assertNull($due->dueToday);
-        self::assertSame('2027-01-05', $due->next->toDateString());
-    }
-
-    public function testOverdueWindowIsThirtyDaysInclusive(): void
+    public function testMissedReachesBackThirtyDaysInclusive(): void
     {
         // 30 Tage vor dem 25.12. ist der 25.11.: noch drin. Der 20.11. nicht mehr.
         self::assertSame('2026-11-25', DueDates::windowStart('2026-12-25'));
@@ -58,44 +68,37 @@ final class DueDatesTest extends TestCase
 
         self::assertSame(
             ['2026-11-25', '2026-11-30', '2026-12-05', '2026-12-10', '2026-12-15', '2026-12-20'],
-            self::strings($due->overdue),
+            self::strings($due->missed),
         );
     }
 
-    public function testOverdueAcrossTheYearBoundary(): void
+    public function testEarlyWindowMakesThePreviousReadingDateMissed(): void
     {
-        $due = DueDates::compute('2027-01-03', ['2026-12-05', '2026-12-10', '2026-12-15', '2026-12-20']);
+        $due = DueDates::compute('2026-12-23', ['2026-11-25', '2026-11-30', '2026-12-05', '2026-12-10',
+            '2026-12-15']);
 
-        self::assertNull($due->dueToday);
-        self::assertSame(['2026-12-25', '2026-12-31'], self::strings($due->overdue));
-        self::assertSame('2027-01-05', $due->next->toDateString());
+        self::assertSame('early', $due->state());
+        self::assertSame('2026-12-25', $due->current->toDateString());
+        self::assertSame(['2026-12-20'], self::strings($due->missed));
     }
 
-    public function testLeapDayIsDue(): void
+    public function testLateCurrentIsNotMissed(): void
     {
-        $due = DueDates::compute('2028-02-29', ['2028-02-05', '2028-02-10', '2028-02-15', '2028-02-20',
-            '2028-02-25', '2028-01-31']);
+        $due = DueDates::compute('2027-01-02', ['2026-12-05', '2026-12-10', '2026-12-15', '2026-12-20',
+            '2026-12-25']);
 
-        self::assertSame(6, $due->dueToday?->slot);
-        self::assertSame([], $due->overdue);
-        self::assertSame('2028-03-05', $due->next->toDateString());
+        self::assertSame('late', $due->state());
+        self::assertSame('2026-12-31', $due->current->toDateString());
+        self::assertSame([], $due->missed);
     }
 
-    public function testFebruaryTwentyEighthIsNoReadingDayInALeapYear(): void
+    public function testLeapDayIsTheCurrentReadingDate(): void
     {
-        $due = DueDates::compute('2028-02-28', []);
+        $due = DueDates::compute('2028-02-29', ['2028-02-25']);
 
-        self::assertNull($due->dueToday);
-        self::assertSame('2028-02-29', $due->next->toDateString());
-    }
-
-    public function testRecordsOutsideTheWindowAreIgnored(): void
-    {
-        $due = DueDates::compute('2026-12-06', ['2026-01-05', '2026-11-10', '2026-11-15', '2026-11-20',
-            '2026-11-25', '2026-11-30', '2026-12-05']);
-
-        self::assertSame([], $due->overdue);
-        self::assertSame('2026-12-06', $due->today);
+        self::assertSame('today', $due->state());
+        self::assertSame(6, $due->current->slot);
+        self::assertSame('2028-03-05', DueDates::compute('2028-02-29', ['2028-02-29'])->next()->toDateString());
     }
 
     /**

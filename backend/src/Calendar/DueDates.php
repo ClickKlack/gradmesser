@@ -8,33 +8,36 @@ use DateTimeImmutable;
 use InvalidArgumentException;
 
 /**
- * Welche Stichtage sind offen (SPEC 5.1)?
+ * Was ist für den Startbildschirm offen (SPEC 5.1)?
  *
- * Überfällig sind offene Stichtage der letzten 30 Tage, der älteste zuerst.
- * Heute zählt nicht dazu, weil das Thermometer nur den aktuellen Stand zeigt
- * und der heutige Tag deshalb Vorrang hat.
+ * Eine Ablesung heute gehört zu dem Stichtag, in dessen Zeitfenster heute liegt.
+ * Ältere offene Stichtage der letzten 30 Tage sind verpasst: Sie lassen sich nur
+ * noch vom Zettel nachtragen, mit einem Zeitpunkt in ihrem eigenen Fenster.
  */
 final class DueDates
 {
-    public const OVERDUE_DAYS = 30;
+    public const MISSED_DAYS = 30;
+    public const TODAY = 'today';
+    public const LATE = 'late';
+    public const EARLY = 'early';
 
     /**
-     * @param list<ReadingDate> $overdue
+     * @param list<ReadingDate> $missed
      */
     private function __construct(
         public readonly string $today,
-        public readonly ?ReadingDate $dueToday,
-        public readonly array $overdue,
-        public readonly ReadingDate $next,
+        public readonly ReadingDate $current,
+        public readonly bool $currentOpen,
+        public readonly array $missed,
     ) {
     }
 
     /**
-     * Erster Tag, ab dem offene Stichtage als überfällig gelten.
+     * Erster Tag, ab dem offene Stichtage noch als verpasst genannt werden.
      */
     public static function windowStart(string $today): string
     {
-        return self::parse($today)->modify('-' . self::OVERDUE_DAYS . ' days')->format('Y-m-d');
+        return self::parse($today)->modify('-' . self::MISSED_DAYS . ' days')->format('Y-m-d');
     }
 
     /**
@@ -42,21 +45,40 @@ final class DueDates
      */
     public static function compute(string $today, array $recordedDates): self
     {
+        self::parse($today);
         $recorded = array_flip($recordedDates);
-        $overdue = [];
+        $current = ReadingDate::forReadDay($today);
+        $missed = [];
         $candidate = ReadingDate::onOrAfter(self::windowStart($today));
-        while ($candidate->toDateString() < $today) {
+        while ($candidate->compare($current) < 0) {
             if (!isset($recorded[$candidate->toDateString()])) {
-                $overdue[] = $candidate;
+                $missed[] = $candidate;
             }
             $candidate = $candidate->next();
         }
-        if ($candidate->toDateString() !== $today) {
-            return new self($today, null, $overdue, $candidate);
-        }
-        $dueToday = isset($recorded[$today]) ? null : $candidate;
 
-        return new self($today, $dueToday, $overdue, $candidate->next());
+        return new self($today, $current, !isset($recorded[$current->toDateString()]), $missed);
+    }
+
+    /**
+     * Lage des aktuellen Stichtags zu heute: Stichtag, danach oder davor.
+     */
+    public function state(): string
+    {
+        $date = $this->current->toDateString();
+        if ($date === $this->today) {
+            return self::TODAY;
+        }
+
+        return $date < $this->today ? self::LATE : self::EARLY;
+    }
+
+    /**
+     * Nächste Ablesung für „Alles eingetragen“.
+     */
+    public function next(): ReadingDate
+    {
+        return $this->currentOpen ? $this->current : $this->current->next();
     }
 
     private static function parse(string $date): DateTimeImmutable

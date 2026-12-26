@@ -40,12 +40,29 @@ final class ImportWriterTest extends TestCase
         self::assertSame(
             [[
                 'reading_date' => '2028-02-29', 'year' => 2028, 'month' => 2, 'slot' => 6,
-                'reading_time' => '17:00', 'current_tenths' => -37, 'min_tenths' => null, 'max_tenths' => 0,
+                'read_on' => '2028-02-29', 'reading_time' => '17:00',
+                'current_tenths' => -37, 'min_tenths' => null, 'max_tenths' => 0,
                 'source' => 'import', 'version' => 1,
                 'created_at' => '2026-12-26T11:00:00Z', 'updated_at' => '2026-12-26T11:00:00Z',
             ]],
-            Sql::query($this->pdo, 'SELECT reading_date, year, month, slot, reading_time, current_tenths,
-                min_tenths, max_tenths, source, version, created_at, updated_at FROM readings')->fetchAll()
+            Sql::query($this->pdo, 'SELECT reading_date, year, month, slot, read_on, reading_time,
+                current_tenths, min_tenths, max_tenths, source, version, created_at, updated_at FROM readings')
+                ->fetchAll()
+        );
+    }
+
+    public function testReadOnFollowsTheTimeFromPaper(): void
+    {
+        $this->import([self::reading('2001-01-05', 10, 5, 15), self::reading('2001-01-10', 11, 6, 16)], [
+            '2001-01-05' => '17:10',
+        ]);
+        $this->import([self::reading('2001-01-05', 10, 5, 15), self::reading('2001-01-10', 11, 6, 16)], [
+            '2001-01-10' => '16:55',
+        ]);
+
+        self::assertSame(
+            [['read_on' => null, 'reading_time' => null], ['read_on' => '2001-01-10', 'reading_time' => '16:55']],
+            Sql::query($this->pdo, 'SELECT read_on, reading_time FROM readings ORDER BY reading_date')->fetchAll()
         );
     }
 

@@ -377,4 +377,32 @@ final class SchemaTest extends TestCase
             . " VALUES ('2026-12-20', ?, ?, 'sent', ?, ?)"
         )->execute([$kind, $deviceId, self::NOW, self::NOW]);
     }
+
+    public function testReadOnMigrationUsesTheReadingDateWhenTheTimeIsKnown(): void
+    {
+        $directory = sys_get_temp_dir() . '/gradmesser-migrations-' . bin2hex(random_bytes(4));
+        mkdir($directory);
+        $source = dirname(__DIR__, 3) . '/migrations';
+        foreach (['0001_initial_schema.sql', '0002_rate_limits.sql', '0003_pairing_code_device.sql'] as $file) {
+            copy($source . '/' . $file, $directory . '/' . $file);
+        }
+        $pdo = ConnectionFactory::create(ConnectionFactory::IN_MEMORY);
+        $migrator = new Migrator($pdo, $directory, FixedClock::at(self::NOW));
+        $migrator->migrate();
+        $pdo->exec("INSERT INTO readings (reading_date, year, month, slot, reading_time, current_tenths, source,
+            created_at, updated_at) VALUES
+            ('2001-01-05', 2001, 1, 1, '17:10', 10, 'import', 'x', 'x'),
+            ('2001-01-10', 2001, 1, 2, NULL, 11, 'import', 'x', 'x')");
+
+        copy($source . '/0004_read_on.sql', $directory . '/0004_read_on.sql');
+        $migrator->migrate();
+
+        self::assertSame(
+            [['reading_date' => '2001-01-05', 'read_on' => '2001-01-05'],
+                ['reading_date' => '2001-01-10', 'read_on' => null]],
+            Sql::query($pdo, 'SELECT reading_date, read_on FROM readings ORDER BY reading_date')->fetchAll()
+        );
+        array_map('unlink', glob($directory . '/*') ?: []);
+        rmdir($directory);
+    }
 }

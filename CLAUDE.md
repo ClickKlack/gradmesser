@@ -41,6 +41,8 @@ Ist doch etwas Vertrauliches ins Git geraten: sofort stoppen und melden. Das Sec
 |---|---|
 | Ablesung | `reading` |
 | Stichtag, Ablesetag | `readingDate` |
+| Echter Tag der Ablesung vor Ort | `readOn`, in der Datenbank `read_on` |
+| Zeitfenster eines Stichtags | `window` |
 | Slot (1 bis 6 im Monat) | `slot` |
 | Zeitraum seit der letzten Ablesung | `period` |
 | Stichtagswert, „Abgelesen“ | `current` |

@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Gradmesser\Repository;
 
+use Gradmesser\Calendar\ReadingDate;
+use Gradmesser\Capture\ReadingValues;
+use Gradmesser\Capture\ReadMoment;
 use Gradmesser\Clock\Clock;
 use Gradmesser\Database\Timestamp;
 use Gradmesser\Import\ImportedReading;
@@ -27,7 +30,7 @@ final class ReadingRepository
     public function findAll(): array
     {
         $statement = $this->pdo->prepare(
-            'SELECT id, reading_date, source, version, current_tenths, min_tenths, max_tenths, reading_time
+            'SELECT id, reading_date, source, version, current_tenths, min_tenths, max_tenths, reading_time, read_on
              FROM readings ORDER BY reading_date'
         );
         $statement->execute();
@@ -62,7 +65,7 @@ final class ReadingRepository
     public function findLatest(): ?StoredReading
     {
         $statement = $this->pdo->prepare(
-            'SELECT id, reading_date, source, version, current_tenths, min_tenths, max_tenths, reading_time
+            'SELECT id, reading_date, source, version, current_tenths, min_tenths, max_tenths, reading_time, read_on
              FROM readings ORDER BY reading_date DESC LIMIT 1'
         );
         $statement->execute();
@@ -74,18 +77,103 @@ final class ReadingRepository
         return self::toStoredReading($row);
     }
 
+    public function findByDate(string $date): ?StoredReading
+    {
+        $statement = $this->pdo->prepare(
+            'SELECT id, reading_date, source, version, current_tenths, min_tenths, max_tenths, reading_time, read_on
+             FROM readings WHERE reading_date = ?'
+        );
+        $statement->execute([$date]);
+        $row = $statement->fetch();
+
+        return is_array($row) ? self::toStoredReading($row) : null;
+    }
+
+    /**
+     * Alle Jahre eines Stichtags. Verglichen wird über (month, slot), nie über das
+     * Datum, damit der 29. Februar zum 28. anderer Jahre passt (SPEC 4).
+     *
+     * @return array<int, ReadingValues> Jahr => Werte
+     */
+    public function findSlot(int $month, int $slot): array
+    {
+        $statement = $this->pdo->prepare(
+            'SELECT year, current_tenths, min_tenths, max_tenths FROM readings
+             WHERE month = ? AND slot = ? ORDER BY year'
+        );
+        $statement->execute([$month, $slot]);
+        $byYear = [];
+        foreach ($statement->fetchAll() as $row) {
+            /** @var array{year: int, current_tenths: ?int, min_tenths: ?int, max_tenths: ?int} $row */
+            $byYear[$row['year']] = new ReadingValues($row['current_tenths'], $row['min_tenths'], $row['max_tenths']);
+        }
+
+        return $byYear;
+    }
+
+    public function insertFromApp(ReadingDate $date, ReadMoment $readAt, ReadingValues $values): int
+    {
+        $now = Timestamp::format($this->clock->now());
+        $this->pdo->prepare(
+            "INSERT INTO readings (reading_date, year, month, slot, read_on, reading_time, current_tenths,
+                min_tenths, max_tenths, source, created_at, updated_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'app', ?, ?)"
+        )->execute([
+            $date->toDateString(),
+            $date->year,
+            $date->month,
+            $date->slot,
+            $readAt->date,
+            $readAt->time,
+            $values->currentTenths,
+            $values->minTenths,
+            $values->maxTenths,
+            $now,
+            $now,
+        ]);
+
+        return (int) $this->pdo->lastInsertId();
+    }
+
+    /**
+     * Ändert nur, wenn die Version noch stimmt. Sonst hat ein anderes Gerät
+     * inzwischen gespeichert, und es gibt false (SPEC 5.6: nie stillschweigend überschreiben).
+     */
+    public function updateFromApp(int $id, int $expectedVersion, ReadMoment $readAt, ReadingValues $values): bool
+    {
+        $statement = $this->pdo->prepare(
+            'UPDATE readings
+             SET read_on = ?, reading_time = ?, current_tenths = ?, min_tenths = ?, max_tenths = ?,
+                 version = version + 1, updated_at = ?
+             WHERE id = ? AND version = ?'
+        );
+        $statement->execute([
+            $readAt->date,
+            $readAt->time,
+            $values->currentTenths,
+            $values->minTenths,
+            $values->maxTenths,
+            Timestamp::format($this->clock->now()),
+            $id,
+            $expectedVersion,
+        ]);
+
+        return $statement->rowCount() === 1;
+    }
+
     public function insertImported(ImportedReading $reading): void
     {
         $now = Timestamp::format($this->clock->now());
         $this->pdo->prepare(
-            "INSERT INTO readings (reading_date, year, month, slot, reading_time, current_tenths, min_tenths,
-                max_tenths, source, created_at, updated_at)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'import', ?, ?)"
+            "INSERT INTO readings (reading_date, year, month, slot, read_on, reading_time, current_tenths,
+                min_tenths, max_tenths, source, created_at, updated_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'import', ?, ?)"
         )->execute([
             $reading->date(),
             $reading->readingDate->year,
             $reading->readingDate->month,
             $reading->readingDate->slot,
+            self::importedReadOn($reading),
             $reading->readingTime,
             $reading->currentTenths,
             $reading->minTenths,
@@ -103,10 +191,11 @@ final class ReadingRepository
     {
         $statement = $this->pdo->prepare(
             "UPDATE readings
-             SET reading_time = ?, current_tenths = ?, min_tenths = ?, max_tenths = ?, updated_at = ?
+             SET read_on = ?, reading_time = ?, current_tenths = ?, min_tenths = ?, max_tenths = ?, updated_at = ?
              WHERE reading_date = ? AND source = 'import' AND version = 1"
         );
         $statement->execute([
+            self::importedReadOn($reading),
             $reading->readingTime,
             $reading->currentTenths,
             $reading->minTenths,
@@ -120,12 +209,20 @@ final class ReadingRepository
     }
 
     /**
+     * Auf dem Zettel steht nur die Uhrzeit; gemeint war der Stichtag selbst (SPEC 10.4).
+     */
+    private static function importedReadOn(ImportedReading $reading): ?string
+    {
+        return $reading->readingTime === null ? null : $reading->date();
+    }
+
+    /**
      * @param array<mixed> $row
      */
     private static function toStoredReading(array $row): StoredReading
     {
         /** @var array{id: int, reading_date: string, source: string, version: int, current_tenths: ?int,
-         *     min_tenths: ?int, max_tenths: ?int, reading_time: ?string} $row */
+         *     min_tenths: ?int, max_tenths: ?int, reading_time: ?string, read_on: ?string} $row */
         return new StoredReading(
             $row['id'],
             $row['reading_date'],
@@ -135,6 +232,7 @@ final class ReadingRepository
             $row['min_tenths'],
             $row['max_tenths'],
             $row['reading_time'],
+            $row['read_on'],
         );
     }
 

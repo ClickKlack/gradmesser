@@ -5,11 +5,12 @@ import { fetchDueStatus, type DueStatus } from '../src/api/due';
 const valid: DueStatus = {
   today: '2026-12-20',
   target_time: '17:00',
-  due_today: '2026-12-20',
-  overdue: ['2026-12-15'],
-  next: '2026-12-25',
+  open: { reading_date: '2026-12-20', state: 'today', window_end: '2026-12-22' },
+  missed: ['2026-12-15'],
+  next: '2026-12-20',
   last_reading: {
     reading_date: '2026-12-15',
+    read_on: null,
     reading_time: null,
     current_tenths: -37,
     min_tenths: null,
@@ -30,7 +31,7 @@ describe('fetchDueStatus', () => {
   });
 
   it('akzeptiert eine leere Datenbank', async () => {
-    const empty = { ...valid, due_today: null, overdue: [], last_reading: null };
+    const empty = { ...valid, open: null, missed: [], last_reading: null };
 
     await expect(fetchDueStatus(client(empty))).resolves.toEqual(empty);
   });
@@ -41,9 +42,13 @@ describe('fetchDueStatus', () => {
     { ...valid, today: '20.12.2026' },
     { ...valid, target_time: '17 Uhr' },
     { ...valid, target_time: 17 },
-    { ...valid, due_today: 'heute' },
-    { ...valid, overdue: '2026-12-15' },
-    { ...valid, overdue: ['gestern'] },
+    { ...valid, open: 'heute' },
+    { ...valid, open: { ...valid.open, state: 'bald' } },
+    { ...valid, open: { ...valid.open, reading_date: 'heute' } },
+    { ...valid, open: { ...valid.open, window_end: null } },
+    { ...valid, missed: '2026-12-15' },
+    { ...valid, missed: ['gestern'] },
+    { ...valid, last_reading: { ...valid.last_reading, read_on: '15.12.2026' } },
     { ...valid, next: null },
     { ...valid, last_reading: 'x' },
     { ...valid, last_reading: { ...valid.last_reading, current_tenths: 3.7 } },

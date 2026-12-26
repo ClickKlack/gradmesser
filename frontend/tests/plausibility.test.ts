@@ -1,0 +1,77 @@
+import { describe, expect, it } from 'vitest';
+import { isWarning, localWarnings, warningText } from '../src/plausibility';
+
+const none = { field: null, limit_tenths: null };
+
+describe('localWarnings', () => {
+  it('erkennt das Beispiel aus SPEC 5.3', () => {
+    expect(localWarnings({ current: 96, min: 10, max: 49 })).toEqual([
+      { code: 'current_above_max', ...none },
+    ]);
+  });
+
+  it('erkennt Werte unter dem Tiefstwert und vertauschte Werte', () => {
+    expect(localWarnings({ current: 40, min: 80, max: 10 }).map((w) => w.code)).toEqual([
+      'current_above_max',
+      'current_below_min',
+      'min_above_max',
+    ]);
+  });
+
+  it('lässt gleiche Werte und Lücken durch', () => {
+    expect(localWarnings({ current: 30, min: 30, max: 30 })).toEqual([]);
+    expect(localWarnings({ current: 96, min: null, max: null })).toEqual([]);
+    expect(localWarnings({ current: null, min: 80, max: 10 })).toHaveLength(1);
+  });
+});
+
+describe('warningText', () => {
+  const values = { current: 96, min: -12, max: 49 };
+
+  it.each([
+    [
+      'current_above_max',
+      'Jetzt sind es 9,6 Grad, der höchste Wert ist aber nur 4,9 Grad. Stimmt das?',
+    ],
+    [
+      'current_below_min',
+      'Jetzt sind es 9,6 Grad, der tiefste Wert ist aber \u22121,2 Grad. Stimmt das?',
+    ],
+    ['min_above_max', 'Der tiefste Wert liegt über dem höchsten. Vielleicht vertauscht?'],
+    ['above_known_range', 'So warm war es an einem 20. Dezember noch nie. Stimmt das?'],
+    ['below_known_range', 'So kalt war es an einem 20. Dezember noch nie. Stimmt das?'],
+    ['neu', 'Ein Wert wirkt ungewöhnlich. Stimmt das?'],
+  ])('%s', (code, text) => {
+    expect(warningText({ code, ...none }, values, '2026-12-20')).toBe(text);
+  });
+
+  it('kommt auch mit fehlenden Werten aus', () => {
+    expect(
+      warningText(
+        { code: 'current_above_max', ...none },
+        { current: null, min: null, max: null },
+        '2026-12-20',
+      ),
+    ).toContain('0,0 Grad');
+    expect(
+      warningText(
+        { code: 'current_below_min', ...none },
+        { current: null, min: null, max: null },
+        '2026-12-20',
+      ),
+    ).toContain('0,0 Grad');
+  });
+});
+
+describe('isWarning', () => {
+  it.each([
+    [{ code: 'x', field: null, limit_tenths: null }, true],
+    [{ code: 'x', field: 'min', limit_tenths: -30 }, true],
+    [null, false],
+    [{ code: 1, field: null, limit_tenths: null }, false],
+    [{ code: 'x', field: 2, limit_tenths: null }, false],
+    [{ code: 'x', field: null, limit_tenths: 1.5 }, false],
+  ])('%j → %s', (value, expected) => {
+    expect(isWarning(value)).toBe(expected);
+  });
+});

@@ -114,6 +114,7 @@ CREATE TABLE readings (
   year            INTEGER NOT NULL,
   month           INTEGER NOT NULL CHECK (month BETWEEN 1 AND 12),
   slot            INTEGER NOT NULL CHECK (slot BETWEEN 1 AND 6),
+  read_on         TEXT,                        -- echter Tag der Ablesung, NULL = unbekannt
   reading_time    TEXT,                        -- HH:MM, NULL = unbekannt
   current_tenths  INTEGER CHECK (current_tenths BETWEEN -400 AND 600),  -- Stichtagswert
   min_tenths      INTEGER CHECK (min_tenths     BETWEEN -400 AND 600),  -- NT
@@ -132,6 +133,8 @@ CREATE TABLE readings (
 
 - Im Februar ist Slot 6 der 28. oder in Schaltjahren der 29. Vergleiche über Jahre laufen immer über `(month, slot)`, nie über das Datum.
 - **Zeitraum** eines Slots: Tag nach dem vorigen Stichtag bis zum Stichtag. Er wird berechnet und nicht gespeichert.
+- **Stichtag und Ablesung sind getrennt:** Der Stichtag sagt, für welchen Tag die Werte gelten. `read_on` und `reading_time` halten fest, wann vor Ort wirklich abgelesen wurde. Beide sind gesetzt oder beide `NULL`. Bei der Historie gilt der Stichtag als Ablesetag, wenn eine Uhrzeit vom Zettel bekannt ist.
+- **Zeitfenster:** Eine Ablesung gehört zu dem Stichtag, dem ihr Tag am nächsten liegt. Das Fenster reicht von der Mitte zum vorigen bis zur Mitte zum nächsten Stichtag. Der Tag genau in der Mitte zählt zum früheren Stichtag. Beispiel: Der 25. Dezember umfasst den 23. bis 28. Dezember. Wer zu spät abliest, liest schon für den nächsten Stichtag; der verpasste bleibt ohne Wert.
 - Fehlt die vorige Ablesung, können NT/HT einen längeren Zeitraum abdecken. Die Detailansicht weist darauf hin.
 
 **Weitere Tabellen**
@@ -164,12 +167,14 @@ Beim Öffnen erscheint sofort der Zustand, ohne Menü davor:
 
 | Zustand | Anzeige | Hauptknopf |
 |---|---|---|
-| Heute ist Stichtag, noch offen | „Heute ist Ablesetag“ und Datum | **Werte eintragen** |
-| Ablesung überfällig | „Die Werte vom 20. Dezember fehlen noch“ | **Jetzt nachtragen** |
+| Heute ist Stichtag, noch offen | „Heute ist Ablesetag“ | **Werte eintragen** |
+| Nach dem Stichtag, Fenster läuft noch | „Die Werte vom 20. Dezember fehlen noch. Möglich bis Dienstag, 22. Dezember.“ | **Jetzt nachtragen** |
+| Ab der Mitte vor dem Stichtag | „Bald ist Ablesetag. Nächste Ablesung: Freitag, 25. Dezember, gegen 17 Uhr“ | **Werte für den 25. Dezember eintragen** |
 | Nichts fällig | „Alles eingetragen. Nächste Ablesung: Freitag, 25. Dezember, gegen 17 Uhr“ | **Letzte Werte ansehen** |
 
-- Überfällig sind offene Stichtage der letzten 30 Tage. Sind mehrere offen, kommt der älteste zuerst.
-- Ist zugleich heute Stichtag, hat **heute** Vorrang, weil das Thermometer nur den aktuellen Stand zeigt. Der ältere Tag folgt als zweiter Knopf.
+- Maßgeblich ist der Stichtag, in dessen Zeitfenster heute liegt (Kapitel 4).
+- Offene Stichtage der letzten 30 Tage, deren Fenster vorbei ist, stehen klein unter „Ohne Wert“ mit dem Knopf **Vom Zettel nachtragen**. Der älteste kommt zuerst.
+- Über allem steht das heutige Datum, darunter die zuletzt eingetragene Ablesung.
 - **Abstand zum Richtwert:** An einem offenen Ablesetag zeigt die Startseite die aktuelle Uhrzeit und den Abstand zu 17:00 Uhr: „Noch 1 Std. 5 Min. bis 17 Uhr“, „Genau 17 Uhr“ oder „20 Min. nach 17 Uhr“. Die Anzeige läuft mit, ist neutral gestaltet und sperrt nichts: Eintragen geht jederzeit.
 - Der Richtwert ist in den Einstellungen änderbar, Standard 17:00.
 - Oben rechts steht der Knopf **Einstellungen** (Erinnerung, weiteres Gerät, meine Geräte, Über Gradmesser).
@@ -194,11 +199,11 @@ Ein Wert pro Bildschirm, immer in dieser Reihenfolge:
 - „Weiter“ ist erst aktiv, wenn ein gültiger Wert eingegeben ist.
 - Knopf **Wert fehlt** erlaubt eine Lücke. Mindestens ein Wert ist nötig.
 
-**Uhrzeit:** Gespeichert wird immer die **echte Ablesezeit**, minutengenau. 17:00 Uhr ist nur ein Richtwert und wird nie als Messzeit eingesetzt.
+**Zeitpunkt:** Gespeichert werden immer **echtes Datum und echte Uhrzeit** der Ablesung, minutengenau. 17:00 Uhr ist nur ein Richtwert und wird nie als Messzeit eingesetzt.
 
-- Es zählt der Moment, in dem „Werte eintragen“ angetippt wird, nicht der Zeitpunkt des Speicherns oder Übertragens.
-- Auf der Kontrollseite ist die Zeit in 5-Minuten-Schritten änderbar, falls er vorher abgelesen hat.
-- Beim Nachtragen fragt die App „Wann hast du abgelesen?“ ohne Vorbelegung. Der Knopf „Weiß ich nicht“ speichert `NULL`.
+- Datum und Uhrzeit sind mit dem Moment vorbelegt, in dem „Werte eintragen“ angetippt wird, nicht mit dem Zeitpunkt des Speicherns oder Übertragens.
+- Auf der Kontrollseite sind beide änderbar, die Uhrzeit auch in 5-Minuten-Schritten. Wählbar sind nur Tage im Zeitfenster des Stichtags und nicht in der Zukunft.
+- Beim Nachtragen vom Zettel, also außerhalb des Fensters, fragt die App „Wann hast du abgelesen?“ ohne Vorbelegung. Der Knopf „Weiß ich nicht“ speichert für Datum und Uhrzeit `NULL`.
 - Abweichungen vom Richtwert lösen keine Rückfrage aus.
 
 **Abbruch:** Ein angefangener Eintrag bleibt auf dem Gerät erhalten. Beim nächsten Öffnen geht es an derselben Stelle weiter.
@@ -221,9 +226,9 @@ Die Rückfrage soll nur Tippfehler abfangen. „Stimmt so“ speichert den Wert 
 
 Kurze Einordnung als Belohnung, höchstens drei Zeilen:
 
-- Wert vor einem Jahr am selben Stichtag
-- Langjähriges Mittel für diesen Stichtag
-- Rekordhinweis, falls zutreffend
+- Stichtagswert vor einem Jahr am selben Stichtag
+- Langjähriges Mittel des Stichtagswerts für diesen Stichtag im Referenzzeitraum (7.1)
+- Rekordhinweis, falls einer der drei Werte wärmer oder kälter ist als in jedem anderen Jahr an diesem Stichtag; Gleichstand zählt nicht
 
 ### 5.5 Ändern und Löschen
 
@@ -793,7 +798,7 @@ JSON unter `/api/v1`. Temperaturen als ganze Zehntel, Datumswerte im ISO-Format.
 
 - `200` oder `201`: gespeichert
 - `409`: Versionskonflikt, mit dem Serverstand im Rumpf
-- `422`: ungültig, etwa kein gültiger Stichtag oder Datum in der Zukunft
+- `422`: ungültig, etwa kein gültiger Stichtag, ein Stichtag, dessen Zeitfenster noch nicht begonnen hat, oder ein Ablesetag außerhalb des Fensters
 
 Plausibilitätswarnungen kommen als `200`/`201` mit Feld `warnings`, wenn `confirmed: true` gesetzt ist. Sonst kommt `422` mit `code: "confirmation_required"`. Die Schnittstelle liefert Codes, die deutschen Texte dazu stehen in der Oberfläche.
 
@@ -924,7 +929,7 @@ Die Coding-KI kann Produktionsdaten lesen und nach ausdrücklicher Freigabe korr
 - Die Monatsmail enthält nur die gewohnte Liste und geht nur an den Vater.
 - Der Vater nutzt ein Android-Handy.
 - Um 1996 wurde das Thermometer gewechselt.
-- Gespeichert wird die echte Ablesezeit. 17:00 Uhr ist Richtwert, die Startseite zeigt den Abstand dazu.
+- Gespeichert werden echtes Datum und echte Uhrzeit der Ablesung, getrennt vom Stichtag. Eine Ablesung gehört zum nächstgelegenen Stichtag; die Mitte zählt zum früheren. 17:00 Uhr ist Richtwert, die Startseite zeigt den Abstand dazu.
 - Die Werte des Vaters werden nicht hinterfragt.
 - Erinnerung per Push 15 Minuten vor dem Richtwert, zweite ab 19:00 Uhr, falls die Werte fehlen.
 - Alle geplanten Aufgaben laufen über einen einzigen Cron-Eintrag.

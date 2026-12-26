@@ -13,6 +13,8 @@ export class ApiError extends Error {
   constructor(
     readonly status: number,
     readonly code: string | null,
+    /** Ganzer Rumpf der Fehlerantwort, etwa mit Warnungen oder dem Stand des Servers. */
+    readonly data: unknown = null,
   ) {
     super(`Schnittstelle antwortet mit ${status}${code ? ` (${code})` : ''}`);
   }
@@ -84,7 +86,7 @@ export function createApiClient(
       if (response.status === 401 && code === 'unauthenticated') {
         onUnauthenticated();
       }
-      throw new ApiError(response.status, code);
+      throw new ApiError(response.status, code, data);
     }
     return data;
   }

@@ -123,6 +123,61 @@ final class ReadingDate
         return $dates;
     }
 
+    public function previous(): self
+    {
+        if ($this->slot > 1) {
+            return new self($this->year, $this->month, $this->slot - 1);
+        }
+
+        return $this->month > 1
+            ? new self($this->year, $this->month - 1, self::LAST_SLOT)
+            : new self($this->year - 1, 12, self::LAST_SLOT);
+    }
+
+    /**
+     * Erster Tag des Zeitfensters: der Tag nach der Mitte zum vorigen Stichtag.
+     *
+     * Eine Ablesung gehört zu dem Stichtag, dem ihr Tag am nächsten liegt. Der Tag
+     * genau in der Mitte zählt zum früheren Stichtag, weil spätes Ablesen
+     * wahrscheinlicher ist als frühes (SPEC 4).
+     */
+    public function windowStart(): string
+    {
+        $previous = self::dayNumber($this->previous()->toDateString());
+
+        return self::fromDayNumber(intdiv($previous + self::dayNumber($this->toDateString()), 2) + 1);
+    }
+
+    /**
+     * Letzter Tag des Zeitfensters: die Mitte zum nächsten Stichtag, einschließlich.
+     */
+    public function windowEnd(): string
+    {
+        $next = self::dayNumber($this->next()->toDateString());
+
+        return self::fromDayNumber(intdiv(self::dayNumber($this->toDateString()) + $next, 2));
+    }
+
+    /**
+     * Der Stichtag, zu dessen Zeitfenster ein Tag (YYYY-MM-DD) gehört.
+     */
+    public static function forReadDay(string $date): self
+    {
+        $candidate = self::onOrAfter($date);
+
+        return $date >= $candidate->windowStart() ? $candidate : $candidate->previous();
+    }
+
+    private static function dayNumber(string $date): int
+    {
+        return intdiv((new DateTimeImmutable($date . 'T00:00:00Z'))->getTimestamp(), 86400);
+    }
+
+    private static function fromDayNumber(int $day): string
+    {
+        return (new DateTimeImmutable('@' . ($day * 86400)))->format('Y-m-d');
+    }
+
     public function next(): self
     {
         if ($this->slot < self::LAST_SLOT) {

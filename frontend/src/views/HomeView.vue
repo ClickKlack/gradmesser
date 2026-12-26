@@ -15,8 +15,7 @@ const clock = ref<LocalClock>(berlinClock(new Date()));
 let timer: ReturnType<typeof setInterval> | undefined;
 let loading = false;
 
-const olderOpen = computed(() => due.value?.overdue[0] ?? null);
-const furtherOpen = computed(() => (due.value?.overdue ?? []).slice(1).map(formatDayMonth));
+const open = computed(() => due.value?.open ?? null);
 const distance = computed(() =>
   due.value === null ? null : targetDistance(clock.value.minutes, due.value.target_time),
 );
@@ -79,7 +78,7 @@ onUnmounted(() => {
 
     <main v-if="due" class="stack">
       <p class="today" data-test="today">{{ formatWeekdayDayMonth(due.today) }}</p>
-      <template v-if="due.due_today">
+      <template v-if="open?.state === 'today'">
         <section class="card stack" data-test="due-today">
           <h1 class="home-title">{{ t('homeDueToday') }}</h1>
           <p class="clock" aria-live="off">
@@ -87,23 +86,37 @@ onUnmounted(() => {
             <span v-if="distance">{{ t(distance.key, distance.values) }}</span>
           </p>
         </section>
-        <RouterLink :to="`/capture/${due.due_today}`" class="button button--primary">
+        <RouterLink :to="`/capture/${open.reading_date}`" class="button button--primary">
           {{ t('homeEnterValues') }}
-        </RouterLink>
-        <RouterLink v-if="olderOpen" :to="`/capture/${olderOpen}`" class="button button--secondary">
-          {{ t('homeCatchUpDate', { date: formatDayMonth(olderOpen) }) }}
         </RouterLink>
       </template>
 
-      <template v-else-if="olderOpen">
-        <section class="card stack" data-test="overdue">
-          <h1 class="home-title">{{ t('homeOverdue', { date: formatDayMonth(olderOpen) }) }}</h1>
-          <p v-if="furtherOpen.length > 0">
-            {{ t('homeAlsoOpen', { dates: furtherOpen.join(', ') }) }}
+      <template v-else-if="open?.state === 'late'">
+        <section class="card stack" data-test="late">
+          <h1 class="home-title">
+            {{ t('homeOverdue', { date: formatDayMonth(open.reading_date) }) }}
+          </h1>
+          <p>{{ t('homeLateUntil', { date: formatWeekdayDayMonth(open.window_end) }) }}</p>
+        </section>
+        <RouterLink :to="`/capture/${open.reading_date}`" class="button button--primary">
+          {{ t('homeCatchUp') }}
+        </RouterLink>
+      </template>
+
+      <template v-else-if="open?.state === 'early'">
+        <section class="card stack" data-test="early">
+          <h1 class="home-title">{{ t('homeEarlyTitle') }}</h1>
+          <p>
+            {{
+              t('homeNext', {
+                date: formatWeekdayDayMonth(open.reading_date),
+                target: formatTargetTime(due.target_time),
+              })
+            }}
           </p>
         </section>
-        <RouterLink :to="`/capture/${olderOpen}`" class="button button--primary">
-          {{ t('homeCatchUp') }}
+        <RouterLink :to="`/capture/${open.reading_date}`" class="button button--primary">
+          {{ t('homeEnterEarly', { date: formatDayMonth(open.reading_date) }) }}
         </RouterLink>
       </template>
 
@@ -121,12 +134,23 @@ onUnmounted(() => {
         </section>
       </template>
 
+      <section v-if="due.missed.length > 0" class="card stack" data-test="missed">
+        <h2 class="section-title">{{ t('homeMissedTitle') }}</h2>
+        <div v-for="date in due.missed" :key="date" class="missed-row">
+          <span>{{ formatDayMonth(date) }}</span>
+          <RouterLink :to="`/capture/${date}`" class="button button--small">
+            {{ t('homeFromPaper') }}
+          </RouterLink>
+        </div>
+      </section>
+
       <section v-if="due.last_reading" class="card stack" data-test="last-reading">
         <p>
           {{
-            due.last_reading.reading_time
+            due.last_reading.reading_time && due.last_reading.read_on
               ? t('homeLastReadingWithTime', {
                   date: formatDayMonth(due.last_reading.reading_date),
+                  readOn: formatDayMonth(due.last_reading.read_on),
                   time: due.last_reading.reading_time,
                 })
               : t('homeLastReading', { date: formatDayMonth(due.last_reading.reading_date) })
@@ -200,6 +224,13 @@ onUnmounted(() => {
 .today {
   font-size: 1.5rem;
   font-weight: 700;
+}
+
+.missed-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-12);
 }
 
 .values {
