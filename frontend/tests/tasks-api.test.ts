@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { fetchTasks } from '../src/api/admin';
-import type { ApiClient } from '../src/api/client';
+import { fetchTasks, sendTestMail } from '../src/api/admin';
+import { ApiError, type ApiClient } from '../src/api/client';
 
 const task = {
   name: 'backup',
@@ -42,5 +42,34 @@ describe('Aufgaben-Schnittstelle', () => {
     { cron: overview.cron, tasks: [{ ...task, last_success_at: false }] },
   ])('lehnt unerwartete Antwort ab: %j', async (body) => {
     await expect(fetchTasks(client(body))).rejects.toMatchObject({ code: 'unexpected_response' });
+  });
+});
+
+describe('Testmail', () => {
+  it('meldet den Versand', async () => {
+    const api = client({ sent: true });
+
+    await expect(sendTestMail(api)).resolves.toEqual({ kind: 'sent' });
+    expect(api.request).toHaveBeenCalledWith('POST', '/admin/mail/test');
+  });
+
+  it.each([
+    [new ApiError(409, 'mail_not_configured'), { kind: 'not_configured' }],
+    [
+      new ApiError(502, 'mail_failed', { code: 'mail_failed', detail: 'Abgelehnt.' }),
+      { kind: 'failed', detail: 'Abgelehnt.' },
+    ],
+    [new ApiError(502, 'mail_failed', null), { kind: 'failed', detail: '' }],
+    [new ApiError(502, 'mail_failed', { detail: 3 }), { kind: 'failed', detail: '' }],
+  ])('übersetzt %s', async (error, expected) => {
+    const api: ApiClient = { request: vi.fn().mockRejectedValue(error) };
+
+    await expect(sendTestMail(api)).resolves.toEqual(expected);
+  });
+
+  it('wirft andere Fehler weiter', async () => {
+    const api: ApiClient = { request: vi.fn().mockRejectedValue(new ApiError(500, null)) };
+
+    await expect(sendTestMail(api)).rejects.toMatchObject({ status: 500 });
   });
 });

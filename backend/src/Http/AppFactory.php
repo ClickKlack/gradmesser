@@ -12,6 +12,7 @@ use Gradmesser\Http\Action\Admin\AdminDevicesAction;
 use Gradmesser\Http\Action\Admin\ListRecordersAction;
 use Gradmesser\Http\Action\Admin\PairingCodeAction;
 use Gradmesser\Http\Action\Admin\TasksAction;
+use Gradmesser\Http\Action\Admin\TestMailAction;
 use Gradmesser\Http\Action\CronAction;
 use Gradmesser\Http\Action\CsrfTokenAction;
 use Gradmesser\Http\Action\DevicesAction;
@@ -118,6 +119,7 @@ final class AppFactory
                     $admin->delete('/users/{id}/pairing-code', PairingCodeAction::class . ':cancel');
                     $admin->get('/devices', AdminDevicesAction::class . ':list');
                     $admin->get('/tasks', TasksAction::class);
+                    $admin->post('/mail/test', TestMailAction::class);
                     $admin->delete('/devices/{id}', AdminDevicesAction::class . ':revoke');
                 })->add(AdminMiddleware::class);
             })->add(AuthenticationMiddleware::class);

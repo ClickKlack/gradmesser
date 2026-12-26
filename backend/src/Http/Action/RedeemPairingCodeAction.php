@@ -10,6 +10,7 @@ use Gradmesser\Http\DeviceCookie;
 use Gradmesser\Http\JsonResponder;
 use Gradmesser\Http\RequestData;
 use Gradmesser\Http\SessionPayload;
+use Gradmesser\Mail\AdminNotifier;
 use Gradmesser\Security\AttemptLimiter;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -27,6 +28,7 @@ final class RedeemPairingCodeAction
         private readonly JsonResponder $responder,
         private readonly SessionPayload $payload,
         private readonly LoggerInterface $logger,
+        private readonly AdminNotifier $notifier,
     ) {
     }
 
@@ -52,6 +54,8 @@ final class RedeemPairingCodeAction
             'device_id' => $issued->identity->device->id,
             'role' => $issued->identity->user->role->value,
         ]);
+        $device = $issued->identity->device;
+        $this->notifier->devicePaired($issued->identity->user, $device, $device->createdAt);
 
         return $this->cookie->set(
             $this->responder->respond($response, $this->payload->for($issued->identity), 201),

@@ -8,7 +8,15 @@ use Gradmesser\Bootstrap;
 use Gradmesser\Build\BuildInfo;
 use Gradmesser\Config\Config;
 use Gradmesser\Config\ConfigException;
+use Gradmesser\ContainerFactory;
+use Gradmesser\Mail\Mailer;
+use Gradmesser\Mail\SmtpMailer;
+use Gradmesser\Mail\UnconfiguredMailer;
 use Gradmesser\Scheduling\Scheduler;
+use Gradmesser\Tests\Support\MailConfig;
+use Gradmesser\Tests\Support\TestDatabase;
+use Gradmesser\Translator;
+use Psr\Log\NullLogger;
 use Gradmesser\Tests\Support\Sql;
 use Gradmesser\Tests\Support\TemporaryDirectory;
 use PHPUnit\Framework\TestCase;
@@ -63,6 +71,20 @@ final class BootstrapTest extends TestCase
 
         self::assertInstanceOf(Scheduler::class, $container->get(Scheduler::class));
         self::assertInstanceOf(Config::class, $container->get(Config::class));
+        self::assertInstanceOf(UnconfiguredMailer::class, $container->get(Mailer::class));
+        self::assertInstanceOf(Translator::class, $container->get(Translator::class));
+    }
+
+    public function testContainerUsesSmtpWhenMailIsConfigured(): void
+    {
+        $container = ContainerFactory::create(
+            Config::fromArray(['log_path' => '/l', 'database_path' => '/d.sqlite'] + MailConfig::VALUES),
+            BuildInfo::fromArray(['version' => '1.9.0', 'build_date' => '2027-03-14', 'commit' => 'abc1234']),
+            new NullLogger(),
+            TestDatabase::create(),
+        );
+
+        self::assertInstanceOf(SmtpMailer::class, $container->get(Mailer::class));
     }
 
     public function testMissingConfigStopsStartup(): void

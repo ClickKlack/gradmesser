@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Gradmesser\Config;
 
 use Gradmesser\Database\ConnectionFactory;
+use Gradmesser\Mail\MailSettings;
 
 /**
  * Lesezugriff auf die Konfiguration außerhalb des Webroots.
@@ -17,6 +18,12 @@ final class Config
 {
     /** Schlüssel, ohne die die Anwendung nicht starten darf. */
     public const REQUIRED_KEYS = ['log_path', 'database_path'];
+    /** Ist mail_host gesetzt, sind alle diese Schlüssel Pflicht. */
+    public const MAIL_KEYS = [
+        'mail_host', 'mail_port', 'mail_encryption', 'mail_username', 'mail_password', 'mail_from', 'admin_email',
+    ];
+
+    private ?MailSettings $mailSettings = null;
 
     /**
      * @param array<string, mixed> $values
@@ -59,7 +66,72 @@ final class Config
         }
 
         /** @var array<string, mixed> $values */
-        return new self($values);
+        $config = new self($values);
+        $config->mailSettings = self::parseMailSettings($values);
+
+        return $config;
+    }
+
+    /**
+     * SMTP-Zugang oder null, wenn der Mailversand nicht eingerichtet ist.
+     */
+    public function mailSettings(): ?MailSettings
+    {
+        return $this->mailSettings;
+    }
+
+    /**
+     * Ein halb eingerichteter Mailversand fällt beim Start auf, nicht erst beim
+     * ersten Versand Tage später.
+     *
+     * @param array<string, mixed> $values
+     */
+    private static function parseMailSettings(array $values): ?MailSettings
+    {
+        $text = static fn (string $key): ?string => isset($values[$key]) && is_string($values[$key])
+            && trim($values[$key]) !== '' ? trim($values[$key]) : null;
+        if ($text('mail_host') === null) {
+            return null;
+        }
+        $port = $values['mail_port'] ?? null;
+        $encryption = $text('mail_encryption');
+        $local = MailSettings::isLoopback((string) $text('mail_host'));
+        $encryptions = $local
+            ? [...MailSettings::ENCRYPTIONS, MailSettings::NO_ENCRYPTION]
+            : MailSettings::ENCRYPTIONS;
+        // Das Passwort wird nicht gekürzt: Leerzeichen am Rand können dazugehören.
+        $rawPassword = $values['mail_password'] ?? null;
+        $password = is_string($rawPassword) ? $rawPassword : null;
+        // Ein lokaler Mailfänger braucht keine Anmeldung, dann aber weder Benutzer noch Passwort.
+        $withoutLogin = $local && $text('mail_username') === null && ($password ?? '') === '';
+        $missing = [];
+        foreach (self::MAIL_KEYS as $key) {
+            $valid = match ($key) {
+                'mail_port' => is_int($port) && $port > 0 && $port <= 65535,
+                'mail_encryption' => in_array($encryption, $encryptions, true),
+                'mail_from', 'admin_email' => filter_var($text($key), FILTER_VALIDATE_EMAIL) !== false,
+                'mail_password' => $withoutLogin || ($password !== null && $password !== ''),
+                'mail_username' => $withoutLogin || $text($key) !== null,
+                default => $text($key) !== null,
+            };
+            if (!$valid) {
+                $missing[] = $key;
+            }
+        }
+        if ($missing !== [] || !is_int($port) || $encryption === null) {
+            throw new ConfigException(
+                'Der Mailversand ist unvollständig oder ungültig eingerichtet: ' . implode(', ', $missing)
+            );
+        }
+        return new MailSettings(
+            (string) $text('mail_host'),
+            $port,
+            $encryption,
+            (string) $text('mail_username'),
+            $password ?? '',
+            (string) $text('mail_from'),
+            (string) $text('admin_email'),
+        );
     }
 
     public function logPath(): string

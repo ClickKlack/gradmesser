@@ -98,3 +98,23 @@ export async function fetchTasks(client: ApiClient): Promise<TasksOverview> {
   }
   return data;
 }
+
+export type TestMailResult =
+  { kind: 'sent' } | { kind: 'not_configured' } | { kind: 'failed'; detail: string };
+
+/** Testmail an den Admin. Nur Verbindungsfehler werfen; Mailfehler kommen als Ergebnis. */
+export async function sendTestMail(client: ApiClient): Promise<TestMailResult> {
+  try {
+    await client.request('POST', '/admin/mail/test');
+    return { kind: 'sent' };
+  } catch (error) {
+    if (error instanceof ApiError && error.code === 'mail_not_configured') {
+      return { kind: 'not_configured' };
+    }
+    if (error instanceof ApiError && error.code === 'mail_failed') {
+      const detail = (error.data as { detail?: unknown } | null)?.detail;
+      return { kind: 'failed', detail: typeof detail === 'string' ? detail : '' };
+    }
+    throw error;
+  }
+}

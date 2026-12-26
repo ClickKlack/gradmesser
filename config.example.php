@@ -34,6 +34,22 @@ return [
     // kann: /api/v1/cron?token=… Leer lassen, wenn bin/cron.php per Kommandozeile läuft.
     'cron_token' => '',
 
+    // Optional. Mailversand per SMTP. Leerer mail_host schaltet ihn ab; dann gibt
+    // es keine Testmail, keine Mail bei neuer Kopplung und keinen Monatsversand.
+    // Ist mail_host gesetzt, sind alle folgenden Werte Pflicht.
+    'mail_host' => '',
+    // 587 mit 'starttls' oder 465 mit 'tls'. Nur für einen Mailfänger auf dem
+    // eigenen Rechner (mail_host 'localhost', '127.0.0.1' oder '::1') sind auch
+    // 'none' und leere Werte für mail_username und mail_password erlaubt.
+    'mail_port' => 587,
+    'mail_encryption' => 'starttls',
+    'mail_username' => 'gradmesser@example.org',
+    'mail_password' => 'ein-erfundenes-passwort',
+    // Absender aller Mails, meist dieselbe Adresse wie der Benutzername.
+    'mail_from' => 'gradmesser@example.org',
+    // Empfänger von Testmail und Hinweisen an den Admin.
+    'admin_email' => 'admin@example.org',
+
     // Optional. Untertitel unter „Gradmesser“ im App-Kopf, nur für Angemeldete
     // sichtbar. Leer lassen für den Standard „Temperaturen seit 1979“.
     'subtitle' => 'Ein Temperaturarchiv',

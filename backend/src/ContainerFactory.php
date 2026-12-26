@@ -11,6 +11,10 @@ use Gradmesser\Clock\SystemClock;
 use Gradmesser\Config\Config;
 use Gradmesser\Http\Csrf\CsrfStorage;
 use Gradmesser\Http\Csrf\SessionCsrfStorage;
+use Gradmesser\Mail\Mailer;
+use Gradmesser\Mail\SmtpMailer;
+use Gradmesser\Mail\UnconfiguredMailer;
+use PHPMailer\PHPMailer\PHPMailer;
 use Gradmesser\Repository\RateLimitRepository;
 use Gradmesser\Repository\ScheduledTaskRepository;
 use Gradmesser\Scheduling\BackupTask;
@@ -53,6 +57,17 @@ final class ContainerFactory
             CsrfStorage::class => static fn (): CsrfStorage => new SessionCsrfStorage($config->secureCookies()),
             StorageInterface::class => get(RateLimitRepository::class),
             ResponseFactoryInterface::class => autowire(ResponseFactory::class),
+            Translator::class => static fn (): Translator => Translator::fromFile(
+                dirname(__DIR__) . '/resources/lang/de.php'
+            ),
+            Mailer::class => static function () use ($config): Mailer {
+                $settings = $config->mailSettings();
+
+                return $settings === null
+                    ? new UnconfiguredMailer()
+                    // true: PHPMailer meldet Fehler als Ausnahme statt nur über ErrorInfo.
+                    : new SmtpMailer($settings, static fn (): PHPMailer => new PHPMailer(true));
+            },
             // Reihenfolge wie in SPEC 9a. Erinnerungen kommen später an den Anfang.
             Scheduler::class => static fn (Container $c): Scheduler => new Scheduler(
                 [$c->get(BackupTask::class), $c->get(CleanupTask::class)],

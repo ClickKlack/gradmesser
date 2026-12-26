@@ -21,6 +21,7 @@ vi.mock('../src/api/admin', () => ({
   fetchPairingStatus: vi.fn(),
   cancelPairingCode: vi.fn(),
   fetchTasks: vi.fn(),
+  sendTestMail: vi.fn(),
 }));
 vi.mock('../src/api/devices', () => ({ fetchAllDevices: vi.fn(), revokeDevice: vi.fn() }));
 vi.mock('../src/api/session', () => ({ logout: vi.fn() }));

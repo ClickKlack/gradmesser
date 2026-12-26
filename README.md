@@ -105,6 +105,10 @@ bin/restore <ordner>/gradmesser-2027-01-10.sqlite --yes   # spielt zurück
 
 Vorher wird die Sicherung geprüft und der aktuelle Stand als `before-restore-….sqlite` im selben Ordner abgelegt.
 
+## Mail
+
+Der Versand läuft per SMTP mit PHPMailer, immer verschlüsselt. Die Zugangsdaten stehen in `local/config.php` (Schlüssel `mail_*` und `admin_email`, siehe `config.example.php`). Ohne `mail_host` ist der Mailversand aus. Zum Entwickeln einen lokalen Mailfänger wie Mailpit nutzen, nie einen echten Zugang: `'mail_host' => '127.0.0.1'`, `'mail_port' => 1025`, `'mail_encryption' => 'none'`, Benutzer und Passwort leer. Unverschlüsselt und ohne Anmeldung geht es nur auf dem eigenen Rechner. Ist er halb eingerichtet, startet die App nicht und nennt die fehlenden Schlüssel. Unter Einstellungen, Verwaltung verschickt „Testmail senden“ eine Mail an `admin_email` und zeigt bei einem Fehler den Grund. Bei jeder neuen Kopplung bekommt der Admin eine kurze Mail; schlägt sie fehl, ist das Gerät trotzdem gekoppelt und der Fehler steht im Log.
+
 ## Versionen
 
 Einzige Quelle ist die Datei `VERSION`. Eine neue Nummer gibt es je Auslieferung: Der letzte Commit eines Bündels erhöht sie genau einmal, bekommt einen Eintrag in `CHANGELOG.md` und automatisch den Tag `v<Version>`. Zwischencommits lassen `VERSION` unverändert und beginnen ohne Nummer. Einzelheiten in [CLAUDE.md](CLAUDE.md), Kapitel 6.
