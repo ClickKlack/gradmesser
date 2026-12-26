@@ -445,6 +445,7 @@ Der Monitor des Vaters hat **2560 × 1080 px**. Die Oberfläche nutzt die **voll
 - Einzige Quelle ist die Datei `VERSION` im Format `Major.Minor.Patch`. Regeln zur Vergabe stehen in `CLAUDE.md`, Kapitel 6.
 - Beim Bauen entsteht daraus zusammen mit Datum und Commit-Kürzel eine Datei `build-info.json`. Oberfläche, Schnittstelle (`/status`), Excel-Mail (Fußzeile) und Logs zeigen dieselbe Version.
 - Läuft auf dem Gerät noch eine ältere Version als auf dem Server, lädt die App die neue beim nächsten Start. Eine angefangene Eingabe geht dabei nicht verloren.
+- Umsetzung: Die App fragt beim Start und bei jeder Rückkehr in den Vordergrund nach einem neuen Service Worker und übernimmt ihn sofort, außer während der Erfassung. Dann geschieht es beim Verlassen der Erfassung. Startseite, Service Worker und Manifest werden nie zwischengespeichert, gebaute Dateien tragen eine Prüfsumme im Namen. Die Schnittstelle speichert der Service Worker nie zwischen.
 
 ---
 

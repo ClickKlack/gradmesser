@@ -477,6 +477,25 @@ describe('CaptureView', () => {
     expect(wrapper.get('h1').text()).toBe('Temperatur jetzt');
   });
 
+  it('behält noch nicht bestätigte Ziffern, wenn die Erfassung verlassen wird', async () => {
+    const first = await render();
+    await enter(first.wrapper, ['8']);
+    await first.wrapper
+      .findAll('.key')
+      .find((button) => button.text() === '3')
+      ?.trigger('click');
+    await first.wrapper.get('.key[aria-label="Komma"]').trigger('click');
+    first.wrapper.unmount();
+
+    const { wrapper } = await render();
+    expect(wrapper.get('h1').text()).toBe('Tiefster Wert (NT)');
+    expect(wrapper.get('[data-test="value"]').text()).toBe('3,');
+
+    await enter(wrapper, ['5']);
+    expect(loadDraft('2026-12-20')?.min).toBe(35);
+    expect(loadDraft('2026-12-20')?.typing).toBeUndefined();
+  });
+
   it('macht nach einem Abbruch an derselben Stelle weiter', async () => {
     saveDraft({
       readingDate: '2026-12-20',

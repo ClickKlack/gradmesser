@@ -69,6 +69,8 @@ export interface Syncer {
   run(): Promise<void>;
   /** Meldet Änderungen an der Warteschlange, etwa für den Startbildschirm. */
   subscribe(listener: () => void): () => void;
+  /** Eine Übertragung anderswo, etwa im Service Worker, hat etwas geändert. */
+  notifyChanged(): void;
   /** Speichert zuerst auf dem Gerät und versucht dann sofort zu übertragen. */
   submit(
     readingDate: string,
@@ -77,7 +79,15 @@ export interface Syncer {
   ): Promise<Delivery | { kind: 'failed' }>;
 }
 
-export function createSyncer(client: ApiClient, store: OfflineStore): Syncer {
+/**
+ * @param onOffline wird gerufen, wenn etwas wegen fehlenden Netzes liegen bleibt,
+ *   etwa um Background Sync anzumelden
+ */
+export function createSyncer(
+  client: ApiClient,
+  store: OfflineStore,
+  onOffline: () => void = () => undefined,
+): Syncer {
   const listeners = new Set<() => void>();
   let running: Promise<void> | null = null;
 
@@ -91,6 +101,9 @@ export function createSyncer(client: ApiClient, store: OfflineStore): Syncer {
         continue;
       }
       const delivery = await deliver(client, store, entry);
+      if (delivery.kind === 'offline') {
+        onOffline();
+      }
       if (delivery.kind === 'offline' || delivery.kind === 'signedOut') {
         break;
       }
@@ -117,6 +130,7 @@ export function createSyncer(client: ApiClient, store: OfflineStore): Syncer {
       listeners.add(listener);
       return () => listeners.delete(listener);
     },
+    notifyChanged: notify,
     async submit(readingDate, request, now) {
       const entry: QueuedReading = {
         readingDate,
@@ -132,6 +146,9 @@ export function createSyncer(client: ApiClient, store: OfflineStore): Syncer {
         stored = false;
       }
       const delivery = await deliver(client, store, entry);
+      if (stored && delivery.kind === 'offline') {
+        onOffline();
+      }
       notify();
       if (!stored && (delivery.kind === 'offline' || delivery.kind === 'signedOut')) {
         return { kind: 'failed' };

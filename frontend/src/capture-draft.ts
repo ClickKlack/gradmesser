@@ -5,6 +5,12 @@
 
 export type CaptureStep = 'time' | 'current' | 'min' | 'max' | 'review';
 
+/** Getippte, noch nicht mit „Weiter“ bestätigte Ziffern eines Werts. */
+export interface TypingState {
+  field: 'current' | 'min' | 'max';
+  text: string;
+}
+
 export interface CaptureDraft {
   readingDate: string;
   step: CaptureStep;
@@ -18,10 +24,33 @@ export interface CaptureDraft {
   clientUuid: string;
   /** Version des Serverstands, wenn eine vorhandene Ablesung geändert wird. */
   version: number | null;
+  /**
+   * Auch halb getippte Werte überstehen Schließen und Update der App (SPEC 6.5).
+   */
+  typing?: TypingState | undefined;
 }
 
 const PREFIX = 'gradmesser.draft.';
 const STEPS: CaptureStep[] = ['time', 'current', 'min', 'max', 'review'];
+
+/** Zwischenstände, wie sie das Tastenfeld erzeugt, etwa „-“, „3,“ oder „-12,5“. */
+const TYPING_TEXT = /^-?\d{0,2}(,\d?)?$/;
+const TYPING_FIELDS = ['current', 'min', 'max'];
+
+function isTyping(value: unknown): boolean {
+  if (value === undefined) {
+    return true;
+  }
+  if (typeof value !== 'object' || value === null) {
+    return false;
+  }
+  const typing = value as Record<string, unknown>;
+  return (
+    TYPING_FIELDS.includes(typing.field as string) &&
+    typeof typing.text === 'string' &&
+    TYPING_TEXT.test(typing.text)
+  );
+}
 
 function isValue(value: unknown): boolean {
   return value === undefined || value === null || Number.isInteger(value);
@@ -45,7 +74,8 @@ function isDraft(value: unknown, readingDate: string): value is CaptureDraft {
     isValue(draft.min) &&
     isValue(draft.max) &&
     typeof draft.clientUuid === 'string' &&
-    (draft.version === null || Number.isInteger(draft.version))
+    (draft.version === null || Number.isInteger(draft.version)) &&
+    isTyping(draft.typing)
   );
 }
 

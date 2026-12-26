@@ -29,6 +29,13 @@ passthru(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg($projectRoot . '/bin/
 if ($exitCode !== 0) {
     exit($exitCode);
 }
+if ($plan->buildCommand !== null) {
+    $build = implode(' ', array_map('escapeshellarg', $plan->buildCommand));
+    passthru('cd ' . escapeshellarg($projectRoot) . ' && ' . $build, $exitCode);
+    if ($exitCode !== 0) {
+        exit($exitCode);
+    }
+}
 
 $environment = array_merge(getenv(), $plan->environment);
 $descriptors = [0 => ['file', '/dev/null', 'r'], 1 => STDOUT, 2 => STDERR];
@@ -62,13 +69,19 @@ if (function_exists('pcntl_async_signals')) {
 }
 
 echo sprintf(
-    "\nGradmesser läuft: http://localhost:%d (Schnittstelle auf Port %d). Beenden mit Strg+C.\n",
-    $plan->webPort,
+    "\nGradmesser läuft: %s (Schnittstelle auf Port %d). Beenden mit Strg+C.\n",
+    $plan->webUrl(),
     $plan->apiPort,
 );
 echo $plan->lan
-    ? "Im WLAN erreichbar: Adresse steht bei Vite in der Zeile „Network“.\n\n"
-    : "Nur auf diesem Rechner erreichbar. Für das Handy im WLAN: bin/dev-server --lan\n\n";
+    ? "Im WLAN erreichbar: Adresse steht bei Vite in der Zeile „Network“.\n"
+    : "Nur auf diesem Rechner erreichbar. Für das Handy im WLAN: bin/dev-server --lan\n";
+if ($plan->lan && !$plan->https) {
+    echo "Ohne HTTPS: Kein Service Worker und kein Kopieren auf dem Handy. Siehe docs/dev-https.md\n";
+}
+echo $plan->buildCommand !== null
+    ? "Gebauter Stand mit Service Worker. Nach Codeänderungen neu starten.\n\n"
+    : "\n";
 
 while (true) {
     foreach ($processes as $label => $process) {

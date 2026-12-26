@@ -12,6 +12,8 @@ node_modules/
 /public/assets/
 /public/index.html
 /public/about.json
+/public/sw.js
+/public/manifest.webmanifest
 
 # Laufzeitdaten
 *.sqlite

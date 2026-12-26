@@ -20,15 +20,20 @@ const props = defineProps<{
   hint?: string | undefined;
   field: 'current' | 'min' | 'max';
   initial: number | null | undefined;
+  /** Angefangene Eingabe, die Vorrang vor dem gespeicherten Wert hat. */
+  initialText?: string | undefined;
   allowMissing: boolean;
 }>();
-const emit = defineEmits<{ submit: [value: number | null] }>();
+const emit = defineEmits<{ submit: [value: number | null]; input: [text: string] }>();
 
-const text = ref(typeof props.initial === 'number' ? textFromTenths(props.initial) : '');
+const text = ref(
+  props.initialText ?? (typeof props.initial === 'number' ? textFromTenths(props.initial) : ''),
+);
 const tenths = computed(() => parseTenths(text.value));
 
 function press(key: KeypadKey): void {
   text.value = pressKey(text.value, key);
+  emit('input', text.value);
 }
 
 function submit(): void {

@@ -93,7 +93,7 @@ describe('HomeView', () => {
     expect(wrapper.text()).toContain('abc1234');
   });
 
-  it('meldet einen nicht erreichbaren Server', async () => {
+  it('meldet einen nicht erreichbaren Server nur einmal', async () => {
     vi.mocked(fetchStatus).mockRejectedValue(new Error('offline'));
     vi.mocked(fetchDueStatus).mockRejectedValue(new Error('offline'));
 
@@ -101,9 +101,21 @@ describe('HomeView', () => {
     await settle();
 
     const alerts = wrapper.findAll('[role="alert"]').map((alert) => alert.text());
-    expect(alerts).toHaveLength(2);
-    expect(alerts[1]).toContain('nicht erreichbar');
+    expect(alerts).toEqual([expect.stringContaining('Keine Verbindung')]);
+    expect(wrapper.text()).not.toContain('nicht erreichbar');
     expect(wrapper.text()).not.toContain('Version');
+  });
+
+  it('meldet ohne Netz nur oben, dass der letzte Stand angezeigt wird', async () => {
+    await offlineStore.writeCache('due', base);
+    vi.mocked(fetchStatus).mockRejectedValue(new TypeError('offline'));
+    vi.mocked(fetchDueStatus).mockRejectedValue(new TypeError('offline'));
+
+    const { wrapper } = await mountWithRouter(HomeView);
+    await settle();
+
+    expect(wrapper.find('[data-test="offline"]').exists()).toBe(true);
+    expect(wrapper.text()).not.toContain('nicht erreichbar');
   });
 
   it('zeigt am Ablesetag Uhrzeit und Abstand zum Richtwert', async () => {
@@ -361,6 +373,29 @@ describe('HomeView', () => {
 
       expect(vi.mocked(fetchDueStatus).mock.calls.length).toBeGreaterThan(calls);
       run.mockRestore();
+    });
+
+    it('nimmt die Meldung „nicht erreichbar“ zurück, sobald der Server wieder antwortet', async () => {
+      vi.mocked(fetchStatus).mockRejectedValueOnce(new TypeError('offline'));
+      const wrapper = await render();
+      expect(wrapper.text()).toContain('nicht erreichbar');
+
+      window.dispatchEvent(new Event('online'));
+      await settle();
+
+      expect(wrapper.text()).not.toContain('nicht erreichbar');
+      expect(wrapper.text()).toContain('Version 0.1.0');
+    });
+
+    it('meldet einen Server, der beim Zurückkehren nicht mehr antwortet', async () => {
+      const wrapper = await render();
+      vi.mocked(fetchStatus).mockRejectedValueOnce(new TypeError('offline'));
+
+      Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true });
+      document.dispatchEvent(new Event('visibilitychange'));
+      await settle();
+
+      expect(wrapper.text()).toContain('nicht erreichbar');
     });
 
     it('übersteht eine nicht nutzbare IndexedDB', async () => {

@@ -127,8 +127,17 @@ function allowMissing(field: Field): boolean {
 }
 
 function submitValue(field: Field, value: number | null): void {
-  update({ [field]: value });
+  update({ [field]: value, typing: undefined });
   advance();
+}
+
+/** Jede getippte Ziffer kommt sofort in den Entwurf auf dem Gerät. */
+function typed(field: Field, text: string): void {
+  update({ typing: { field, text } });
+}
+
+function typingText(field: Field): string | undefined {
+  return draft.value.typing?.field === field ? draft.value.typing.text : undefined;
 }
 
 function submitMoment(known: boolean): void {
@@ -355,7 +364,9 @@ function meanText(comparison: Comparison): string | null {
         :hint="draft.step === 'current' ? undefined : since"
         :field="draft.step"
         :initial="draft[draft.step]"
+        :initial-text="typingText(draft.step)"
         :allow-missing="allowMissing(draft.step)"
+        @input="(text) => typed(draft.step as Field, text)"
         @submit="(value) => submitValue(draft.step as Field, value)"
       />
 

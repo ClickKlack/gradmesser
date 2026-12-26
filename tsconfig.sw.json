@@ -1,0 +1,10 @@
+{
+  // Typprüfung des Service Workers: WebWorker statt DOM, sonst widersprechen sich die Typen.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "lib": ["ES2022", "WebWorker"],
+    "types": ["vite/client"]
+  },
+  "include": ["frontend/src/sw/sw.ts"],
+  "exclude": []
+}

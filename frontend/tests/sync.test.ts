@@ -184,6 +184,46 @@ describe('createSyncer', () => {
     expect(listener).not.toHaveBeenCalled();
   });
 
+  it('meldet liegen gebliebene Einträge für Background Sync an', async () => {
+    vi.mocked(saveReading).mockRejectedValue(new TypeError('offline'));
+    await store.put(entry('2026-12-20'));
+    const onOffline = vi.fn();
+
+    await createSyncer(client, store, onOffline).run();
+    expect(onOffline).toHaveBeenCalledTimes(1);
+
+    await createSyncer(client, store, onOffline).submit(
+      '2026-12-15',
+      entry('2026-12-15').request,
+      new Date(),
+    );
+    expect(onOffline).toHaveBeenCalledTimes(2);
+  });
+
+  it('meldet keinen Background Sync, wenn das Gerät nichts gespeichert hat', async () => {
+    vi.mocked(saveReading).mockRejectedValue(new TypeError('offline'));
+    const onOffline = vi.fn();
+    const broken: OfflineStore = { ...store, put: () => Promise.reject(new Error('kaputt')) };
+
+    await createSyncer(client, broken, onOffline).submit(
+      '2026-12-20',
+      entry('2026-12-20').request,
+      new Date(),
+    );
+
+    expect(onOffline).not.toHaveBeenCalled();
+  });
+
+  it('gibt Änderungen von anderswo an die Zuhörer weiter', () => {
+    const syncer = createSyncer(client, store);
+    const listener = vi.fn();
+    syncer.subscribe(listener);
+
+    syncer.notifyChanged();
+
+    expect(listener).toHaveBeenCalledTimes(1);
+  });
+
   it('startet keine zweite Übertragung, solange eine läuft', async () => {
     let finish: () => void = () => undefined;
     vi.mocked(saveReading).mockReturnValue(

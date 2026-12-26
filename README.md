@@ -43,7 +43,7 @@ In `local/denylist.txt` gehören, je Zeile ein Begriff, alle Namen, Domains und 
 bin/dev-server   # oder: composer dev
 ```
 
-Erzeugt `build-info.json` und startet die Schnittstelle (PHP-Server, Port 8080) und die Oberfläche (Vite, http://localhost:5173, leitet `/api` an die Schnittstelle weiter). Strg+C beendet beide. Andere Ports: `bin/dev-server --api-port=9000 --web-port=3000`. Für Tests am Handy im selben WLAN: `bin/dev-server --lan`, dann die Adresse aus der Vite-Zeile „Network“ auf dem Handy öffnen. Funktionen, die HTTPS verlangen (Service Worker, Push), gehen so noch nicht. Auch die Anmelde-Cookies verlangen HTTPS; zum Testen am Handy über HTTP deshalb in `local/config.php` vorübergehend `'secure_cookies' => false` setzen. Die Konfiguration kommt aus `GRADMESSER_CONFIG` oder `local/config.php`.
+Erzeugt `build-info.json` und startet die Schnittstelle (PHP-Server, Port 8080) und die Oberfläche (Vite, http://localhost:5173, leitet `/api` an die Schnittstelle weiter). Strg+C beendet beide. Andere Ports: `bin/dev-server --api-port=9000 --web-port=3000`. Für Tests am Handy im selben WLAN: `bin/dev-server --lan`, dann die Adresse aus der Vite-Zeile „Network“ auf dem Handy öffnen. Mit einem Zertifikat in `local/certs/` läuft das über HTTPS, Einrichtung in [docs/dev-https.md](docs/dev-https.md). Ohne HTTPS gehen Service Worker, Kopieren und Push nicht, und die Anmelde-Cookies verlangen dann in `local/config.php` vorübergehend `'secure_cookies' => false`. Den gebauten Stand mit Service Worker startet `bin/dev-server --preview`, wie in der Produktion. Die Konfiguration kommt aus `GRADMESSER_CONFIG` oder `local/config.php`.
 
 ## Prüfen
 

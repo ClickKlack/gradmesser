@@ -65,6 +65,20 @@ describe('ValueEntry', () => {
     expect(strict.text()).not.toContain('Wert fehlt');
   });
 
+  it('meldet jede Änderung der getippten Ziffern', async () => {
+    const wrapper = render();
+
+    await press(wrapper, '3', 'Komma', 'Plus/Minus');
+
+    expect(wrapper.emitted('input')).toEqual([['3'], ['3,'], ['-3,']]);
+  });
+
+  it('setzt eine angefangene Eingabe fort statt des gespeicherten Werts', () => {
+    const wrapper = render({ initial: 80, initialText: '-1' });
+
+    expect(wrapper.get('[data-test="value"]').text()).toBe('\u22121');
+  });
+
   it('übernimmt einen vorhandenen Wert zum Korrigieren', () => {
     const wrapper = render({ initial: 0, hint: 'seit dem 16. Dezember', field: 'min' });
 

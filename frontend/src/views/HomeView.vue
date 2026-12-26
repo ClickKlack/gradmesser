@@ -41,6 +41,8 @@ const distance = computed(() =>
 const pendingCount = computed(
   () => queue.value.filter((entry) => entry.state.kind === 'pending').length,
 );
+// Steht oben schon ein Hinweis zur Verbindung, wiederholt ihn die Fußzeile nicht.
+const connectionNoticeShown = computed(() => offline.value || dueFailed.value);
 const toCheck = computed(() => queue.value.filter((entry) => entry.state.kind !== 'pending'));
 
 async function loadQueue(): Promise<void> {
@@ -92,6 +94,21 @@ async function refreshRanges(): Promise<void> {
   }
 }
 
+async function loadStatus(): Promise<void> {
+  try {
+    status.value = await fetchStatus();
+    unreachable.value = false;
+  } catch {
+    unreachable.value = true;
+  }
+}
+
+/** Alles neu laden, was vom Server kommt, etwa wenn das Netz zurück ist. */
+function refresh(): void {
+  void loadDue();
+  void loadStatus();
+}
+
 function tick(): void {
   clock.value = berlinClock(new Date());
   // Bleibt die App über Mitternacht offen, gilt ab dann der neue Tag.
@@ -103,28 +120,25 @@ function tick(): void {
 function onVisible(): void {
   if (document.visibilityState === 'visible') {
     void syncer.run();
-    void loadDue();
+    refresh();
   }
 }
 
-onMounted(async () => {
+onMounted(() => {
   timer = setInterval(tick, 1000);
   document.addEventListener('visibilitychange', onVisible);
+  window.addEventListener('online', refresh);
   // Nach jeder Übertragung neu laden: Der Server kennt dann den neuen Stand.
   unsubscribe = syncer.subscribe(() => void loadDue());
-  void loadDue();
   void refreshRanges();
-  try {
-    status.value = await fetchStatus();
-  } catch {
-    unreachable.value = true;
-  }
+  refresh();
 });
 
 onUnmounted(() => {
   clearInterval(timer);
   unsubscribe?.();
   document.removeEventListener('visibilitychange', onVisible);
+  window.removeEventListener('online', refresh);
 });
 </script>
 
@@ -259,7 +273,9 @@ onUnmounted(() => {
     <p v-else-if="dueFailed" class="notice" role="alert">{{ t('connectionFailed') }}</p>
 
     <footer class="version">
-      <p v-if="unreachable" class="notice" role="alert">{{ t('serverUnreachable') }}</p>
+      <p v-if="unreachable && !connectionNoticeShown" class="notice" role="alert">
+        {{ t('serverUnreachable') }}
+      </p>
       <template v-else-if="status">
         <p>
           {{

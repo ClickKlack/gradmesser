@@ -23,6 +23,9 @@ final class DevServerPlanTest extends TestCase
         );
         self::assertSame([8080, 5173], [$plan->apiPort, $plan->webPort]);
         self::assertFalse($plan->lan);
+        self::assertFalse($plan->https);
+        self::assertNull($plan->buildCommand);
+        self::assertSame('http://localhost:5173', $plan->webUrl());
     }
 
     public function testLanMakesOnlyTheWebServerReachableInNetwork(): void
@@ -35,6 +38,59 @@ final class DevServerPlanTest extends TestCase
             $plan->webCommand
         );
         self::assertSame('127.0.0.1:8080', $plan->apiCommand[2]);
+    }
+
+    public function testLanUsesHttpsWhenCertificateExists(): void
+    {
+        $plan = self::plan(['--lan']);
+
+        self::assertTrue($plan->https);
+        self::assertSame('/project/local/certs/dev-cert.pem', $plan->environment['GRADMESSER_TLS_CERT']);
+        self::assertSame('/project/local/certs/dev-key.pem', $plan->environment['GRADMESSER_TLS_KEY']);
+        self::assertSame('https://192.0.2.10:5173', $plan->webUrl('192.0.2.10'));
+    }
+
+    /**
+     * @return iterable<string, array{list<string>}>
+     */
+    public static function missingCertificateFiles(): iterable
+    {
+        yield 'beide fehlen' => [['/project/local/certs/dev-cert.pem', '/project/local/certs/dev-key.pem']];
+        yield 'Schlüssel fehlt' => [['/project/local/certs/dev-key.pem']];
+        yield 'Zertifikat fehlt' => [['/project/local/certs/dev-cert.pem']];
+    }
+
+    /**
+     * @param list<string> $missing
+     */
+    #[DataProvider('missingCertificateFiles')]
+    public function testLanStaysOnHttpWithoutCompleteCertificate(array $missing): void
+    {
+        $exists = static fn (string $path): bool => !in_array($path, $missing, true);
+        $plan = DevServerPlan::create('/project', ['--lan'], null, 'php', $exists);
+
+        self::assertFalse($plan->https);
+        self::assertArrayNotHasKey('GRADMESSER_TLS_CERT', $plan->environment);
+        self::assertSame('http://localhost:5173', $plan->webUrl());
+    }
+
+    public function testHttpsOnlyInLanBecauseLocalhostIsAlreadySecure(): void
+    {
+        $plan = self::plan([]);
+
+        self::assertFalse($plan->https);
+        self::assertArrayNotHasKey('GRADMESSER_TLS_KEY', $plan->environment);
+    }
+
+    public function testPreviewBuildsFirstAndServesTheBuild(): void
+    {
+        $plan = self::plan(['--preview', '--lan', '--web-port=4000']);
+
+        self::assertSame(['npm', 'run', 'build'], $plan->buildCommand);
+        self::assertSame(
+            ['node_modules/.bin/vite', 'preview', '--port', '4000', '--strictPort', '--host', '0.0.0.0'],
+            $plan->webCommand
+        );
     }
 
     public function testPortsCanBeChanged(): void
@@ -96,6 +152,7 @@ final class DevServerPlanTest extends TestCase
         yield 'unbekannte Option' => ['--port=8080', 'Unbekannte Option'];
         yield 'ohne Wert' => ['--api-port', 'Unbekannte Option'];
         yield 'lan mit Wert' => ['--lan=1', 'Unbekannte Option'];
+        yield 'preview mit Wert' => ['--preview=1', 'Unbekannte Option'];
         yield 'Text' => ['--api-port=abc', 'Ungültiger Port'];
         yield 'leer' => ['--web-port=', 'Ungültiger Port'];
         yield 'zu klein' => ['--api-port=80', 'Ungültiger Port'];

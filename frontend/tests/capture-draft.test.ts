@@ -35,10 +35,23 @@ describe('Entwurf', () => {
     JSON.stringify({ ...draft, current: 3.7 }),
     JSON.stringify({ ...draft, clientUuid: 1 }),
     JSON.stringify({ ...draft, version: '1' }),
+    JSON.stringify({ ...draft, typing: null }),
+    JSON.stringify({ ...draft, typing: '3,' }),
+    JSON.stringify({ ...draft, typing: { field: 'min' } }),
+    JSON.stringify({ ...draft, typing: { field: 'jetzt', text: '3' } }),
+    JSON.stringify({ ...draft, typing: { field: 'min', text: '3a' } }),
+    JSON.stringify({ ...draft, typing: { field: 'min', text: '-12,34' } }),
   ])('verwirft einen kaputten Entwurf: %s', (raw) => {
     localStorage.setItem('gradmesser.draft.2026-12-20', raw);
 
     expect(loadDraft('2026-12-20')).toBeNull();
+  });
+
+  it('merkt sich angefangene, noch nicht bestätigte Ziffern', () => {
+    const typing = { field: 'min', text: '-3,' } as const;
+    saveDraft({ ...draft, typing });
+
+    expect(loadDraft('2026-12-20')?.typing).toEqual(typing);
   });
 
   it('akzeptiert unbekannte Uhrzeit und Version', () => {
