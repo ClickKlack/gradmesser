@@ -69,11 +69,40 @@ final class CommitMessageValidatorTest extends TestCase
 
     public function testVersionMustBeIncremented(): void
     {
+        $message = str_replace('1.9.0', '1.8.5', self::VALID_MESSAGE);
+
+        $errors = $this->validate($message, '1.8.5', '1.8.3');
+
+        self::assertContains('VERSION muss genau eine Erhöhung von 1.8.3 sein, ist aber 1.8.5.', $errors);
+    }
+
+    public function testIntermediateCommitWithoutVersionPasses(): void
+    {
+        $message = "Kopplung ergänzt\n\nOhne Passwort.\n\nTests: grün\nSmoke-Test: bestanden";
+
+        // Weder CHANGELOG-Eintrag noch freier Tag nötig: Es entsteht keine neue Version.
+        self::assertSame([], $this->validate($message, '1.8.3', '1.8.3', changelog: '', tags: ['v1.8.3']));
+    }
+
+    public function testIntermediateCommitMustNotClaimAVersion(): void
+    {
         $message = str_replace('1.9.0', '1.8.3', self::VALID_MESSAGE);
 
-        $errors = $this->validate($message, '1.8.3', '1.8.3');
+        self::assertSame(
+            ['VERSION ist unverändert, das ist ein Zwischencommit: Die erste Zeile beginnt dann ohne Versionsnummer.'],
+            $this->validate($message, '1.8.3', '1.8.3'),
+        );
+    }
 
-        self::assertContains('VERSION muss genau eine Erhöhung von 1.8.3 sein, ist aber 1.8.3.', $errors);
+    public function testIntermediateCommitStillNeedsResultLines(): void
+    {
+        self::assertSame(
+            [
+                'Die Zeile „Tests: grün“ fehlt.',
+                'Die Zeile „Smoke-Test: bestanden“ (oder „angesehen“ bei reinen Textänderungen) fehlt.',
+            ],
+            $this->validate("Kopplung ergänzt\n", '1.8.3', '1.8.3'),
+        );
     }
 
     public function testInvalidVersionFileIsReported(): void

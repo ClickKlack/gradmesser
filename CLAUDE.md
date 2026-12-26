@@ -13,7 +13,7 @@ Verbindliche Regeln für die Entwicklung von **Gradmesser**. Was gebaut wird, st
 5. **Jeder Code wird per Unittest geprüft.** Ohne Test ist eine Aufgabe nicht fertig.
 6. **Entwickelt wird nur auf Branches, nie auf `main`.**
 7. **Kein Commit ohne grüne Tests und bestandenen Smoke-Test durch den Menschen.**
-8. **Jeder Commit hat eine eigene Versionsnummer.**
+8. **Jede Auslieferung hat eine eigene Versionsnummer.** Zwischencommits auf dem Branch tragen keine.
 9. **Alles andere liegt im Git auf GitHub**, auch Tests, Migrationen, CI, Deployskript und Dokumentation.
 
 Ist doch etwas Vertrauliches ins Git geraten: sofort stoppen und melden. Das Secret gilt als verbrannt und muss ersetzt werden. Löschen in einem neuen Commit reicht nicht.
@@ -41,6 +41,8 @@ Ist doch etwas Vertrauliches ins Git geraten: sofort stoppen und melden. Das Sec
 |---|---|
 | Ablesung | `reading` |
 | Stichtag, Ablesetag | `readingDate` |
+| Echter Tag der Ablesung vor Ort | `readOn`, in der Datenbank `read_on` |
+| Zeitfenster eines Stichtags | `window` |
 | Slot (1 bis 6 im Monat) | `slot` |
 | Zeitraum seit der letzten Ablesung | `period` |
 | Stichtagswert, „Abgelesen“ | `current` |
@@ -116,14 +118,14 @@ Diese Fälle immer mitdenken: 0 gegenüber `NULL`, negative Werte, 29. Februar, 
 ### Branches
 
 - Commits entstehen **nur auf einem Branch**. `main` ändert sich ausschließlich durch einen Pull Request.
-- Zusammengehörige Änderungen werden **gebündelt**: ein Branch je Thema, etwa `bundle/monthly-tables`, nicht ein Branch je Kleinigkeit. Es ist immer nur ein Bündel in Arbeit, damit die Versionsnummern eindeutig bleiben.
-- Ist das Bündel fertig, folgen Pull Request, grüne CI und Zusammenführung **nach Freigabe durch den Menschen**. Immer als Merge-Commit, nie mit Squash oder Rebase: Sonst gehen die Versionen der einzelnen Commits verloren.
+- Zusammengehörige Änderungen werden **gebündelt**: ein Branch je Thema, etwa `bundle/monthly-tables`, nicht ein Branch je Kleinigkeit. Es ist immer nur ein Bündel in Arbeit, damit die Versionsnummern eindeutig bleiben. Ein Bündel ist eine Auslieferung und endet mit genau einer neuen Version.
+- Ist das Bündel fertig, folgen Pull Request, grüne CI und Zusammenführung **nach Freigabe durch den Menschen**. Immer als Merge-Commit, nie mit Squash oder Rebase: Sonst gehen die einzelnen geprüften Commits verloren.
 - `main` ist immer auslieferbar. Kein Force-Push, kein `--no-verify`.
 
 ### Ablauf für jeden Commit
 
 1. Code und Tests schreiben, alle Prüfungen grün
-2. Version in `VERSION` erhöhen, `CHANGELOG.md` ergänzen
+2. Nur beim letzten Commit eines Bündels: Version in `VERSION` erhöhen, `CHANGELOG.md` ergänzen
 3. App lokal starten und dem Menschen eine **Smoke-Test-Liste** geben: 3 bis 7 konkrete Schritte mit erwartetem Ergebnis, passend zur Änderung, dazu immer „App startet“ und „Ablesung lässt sich eintragen“
 4. **Warten**, bis der Mensch das Ergebnis meldet
 5. Bestanden: committen. Nicht bestanden: beheben und wieder bei 1 beginnen. Nach jeder weiteren Codeänderung ist der Smoke-Test zu wiederholen.
@@ -141,7 +143,8 @@ Der Smoke-Test gehört immer dem Menschen. Die KI führt ihn nicht stellvertrete
 | Patch | Fehlerbehebung, Text, interne Verbesserung | 1.8.3 → 1.8.4 |
 
 - Start mit `0.1.0`. Die Version `1.0.0` ist die erste, die im Alltag benutzt wird.
-- Jeder Commit erhöht die Version genau einmal und bekommt den Git-Tag `v1.9.0`. Eine Nummer wird nie neu vergeben.
+- Eine neue Nummer gibt es nur je Auslieferung, also je Bündel. Der letzte Commit des Bündels erhöht die Version genau einmal und bekommt den Git-Tag `v1.9.0`. Eine Nummer wird nie neu vergeben.
+- Zwischencommits ändern `VERSION` nicht. Sie zeigen in der App die letzte Version und ihr eigenes Commit-Kürzel.
 - Der Merge-Commit auf `main` ändert keine Dateien und bekommt keine eigene Nummer. Es gilt die letzte Version des Bündels.
 - Die App zeigt Version, Datum und Commit-Kürzel (siehe `SPEC.md`, Kapitel 6.5). So lässt sich jeder Stand im Git wiederfinden.
 
@@ -157,14 +160,15 @@ Tests: grün
 Smoke-Test: bestanden
 ```
 
-- Deutsch, mit Versionsnummer am Anfang und dem Warum im Text
+- Deutsch, mit dem Warum im Text
+- Der Versionscommit beginnt mit der neuen Nummer wie im Beispiel. Zwischencommits beginnen ohne Nummer, etwa „Kopplung von Geräten ergänzt“.
 - Commits unter Name und Mailadresse des Autors aus der globalen Git-Konfiguration (siehe Kapitel 1, Regel 3). Andere Namen erscheinen nie, auch nicht als Co-Autor.
 
 ### Automatische Kontrolle
 
 - **Hook vor dem Commit:** bricht auf `main` ab. Prüft Secrets (gitleaks), `local/denylist.txt`, Formatierung, Linter und Unittests. Fehlt die Denylist, bricht er mit einem Hinweis ab. Von der Denylist ausgenommen ist nur die Copyright-Zeile in `LICENSE`.
-- **Hook für den Commit-Text:** verlangt die erhöhte Version aus `VERSION`, den passenden Eintrag im `CHANGELOG.md` und beide Zeilen `Tests:` und `Smoke-Test:`.
-- **Hook nach dem Commit:** setzt den Versions-Tag.
+- **Hook für den Commit-Text:** verlangt immer beide Zeilen `Tests:` und `Smoke-Test:`. Ist `VERSION` erhöht, zusätzlich die Nummer am Anfang und den passenden Eintrag im `CHANGELOG.md`. Ist sie unverändert, darf keine Nummer am Anfang stehen.
+- **Hook nach dem Commit:** setzt den Versions-Tag, wenn die Version neu ist.
 - **CI in GitHub Actions:** Secret-Scan über die Historie, Linter, statische Analyse, alle Tests mit Abdeckung, Build, Versionsprüfung. Die CI braucht keine Zugangsdaten, deployt nicht und hat keinen Zugriff auf die Produktion.
 - `main` ist auf GitHub zusätzlich gegen direkte Pushes geschützt. Secret-Scan und Push-Schutz von GitHub sind eingeschaltet.
 - Pull Requests von Fremden laufen in der CI ohne Secrets und werden nur vom Menschen zusammengeführt.

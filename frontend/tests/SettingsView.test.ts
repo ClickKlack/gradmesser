@@ -1,13 +1,48 @@
-import { describe, expect, it } from 'vitest';
+import { flushPromises } from '@vue/test-utils';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { resetSession, setSession } from '../src/session';
 import SettingsView from '../src/views/SettingsView.vue';
 import { mountWithRouter } from './support/mountWithRouter';
 
+vi.mock('../src/api/settings', () => ({
+  fetchSettings: vi.fn().mockResolvedValue({ target_time: '17:00' }),
+  saveTargetTime: vi.fn(),
+}));
+
 describe('SettingsView', () => {
-  it('zeigt Titel, Zurück und Über Gradmesser', async () => {
+  afterEach(() => resetSession());
+
+  it('zeigt Titel, Zurück, Richtwert und Über Gradmesser', async () => {
     const { wrapper } = await mountWithRouter(SettingsView, '/settings');
+    await flushPromises();
 
     expect(wrapper.get('h1').text()).toBe('Einstellungen');
     expect(wrapper.get('a[href="/"]').text()).toBe('Zurück');
     expect(wrapper.get('a[href="/about"]').text()).toBe('Über Gradmesser');
+    expect(wrapper.get('[data-test="target-time"]').text()).toContain('17:00 Uhr');
+  });
+
+  it('zeigt die Verwaltung nur dem Admin', async () => {
+    const recorder = await mountWithRouter(SettingsView, '/settings');
+    expect(recorder.wrapper.find('a[href="/admin"]').exists()).toBe(false);
+
+    setSession({ user: { display_name: 'Sohn', role: 'admin' }, device: { id: 1, label: 'PC' } });
+    const admin = await mountWithRouter(SettingsView, '/settings');
+
+    expect(admin.wrapper.get('a[href="/admin"]').text()).toBe('Verwaltung');
+  });
+
+  it('bietet dem Vater ein weiteres Gerät an, dem Admin nicht', async () => {
+    setSession({
+      user: { display_name: 'Vater', role: 'recorder' },
+      device: { id: 2, label: 'Handy' },
+    });
+    const recorder = await mountWithRouter(SettingsView, '/settings');
+    expect(recorder.wrapper.get('a[href="/devices/add"]').text()).toBe('Weiteres Gerät hinzufügen');
+    expect(recorder.wrapper.get('a[href="/devices"]').text()).toBe('Meine Geräte');
+
+    setSession({ user: { display_name: 'Sohn', role: 'admin' }, device: { id: 1, label: 'PC' } });
+    const admin = await mountWithRouter(SettingsView, '/settings');
+    expect(admin.wrapper.find('a[href="/devices/add"]').exists()).toBe(false);
   });
 });

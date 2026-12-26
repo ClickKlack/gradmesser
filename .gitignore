@@ -4,7 +4,7 @@ local/
 
 # Abhängigkeiten
 /vendor/
-/node_modules/
+node_modules/
 
 # Erzeugt beim Bauen und Testen
 /build/
@@ -12,6 +12,8 @@ local/
 /public/assets/
 /public/index.html
 /public/about.json
+/public/sw.js
+/public/manifest.webmanifest
 
 # Laufzeitdaten
 *.sqlite

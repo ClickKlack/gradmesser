@@ -91,6 +91,14 @@ final class GitHooksTest extends TestCase
         self::assertSame([], $hooks->messages());
     }
 
+    public function testCommitMessageAcceptsIntermediateCommit(): void
+    {
+        $runner = $this->messageRunner(headVersion: '0.2.0', tags: "v0.1.0\nv0.2.0\n");
+        $message = "Kopplung ergänzt\n\nTests: grün\nSmoke-Test: bestanden\n";
+
+        self::assertTrue($this->hooks($runner)->commitMessage($message, false));
+    }
+
     public function testFirstVersionIsComparedWithZero(): void
     {
         $message = str_replace('0.2.0', '0.1.0', self::VALID_MESSAGE);

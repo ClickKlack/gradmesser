@@ -1,0 +1,55 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+// Legt einen Benutzer an: den Admin mit Passwort oder den Vater als recorder.
+
+use Gradmesser\Auth\UserAdministration;
+use Gradmesser\Bootstrap;
+use Gradmesser\Cli\CreateUserCommand;
+use Gradmesser\Clock\SystemClock;
+use Gradmesser\Database\Migrator;
+use Gradmesser\Repository\UserRepository;
+use Gradmesser\Security\PasswordHasher;
+
+$projectRoot = dirname(__DIR__);
+require $projectRoot . '/vendor/autoload.php';
+
+$readSecret = static function (string $prompt): string {
+    fwrite(STDOUT, $prompt);
+    // Ohne Terminal (etwa per Pipe) gibt es kein Echo abzuschalten.
+    $terminal = stream_isatty(STDIN);
+    if ($terminal) {
+        shell_exec('stty -echo');
+    }
+    $line = fgets(STDIN);
+    if ($terminal) {
+        shell_exec('stty echo');
+        fwrite(STDOUT, "\n");
+    }
+
+    return rtrim($line === false ? '' : $line, "\r\n");
+};
+
+try {
+    $configPath = getenv('GRADMESSER_CONFIG');
+    $bootstrap = new Bootstrap($projectRoot, $configPath === false ? null : $configPath);
+    $pdo = $bootstrap->openDatabase($bootstrap->loadConfig());
+    $clock = new SystemClock();
+    if ((new Migrator($pdo, $projectRoot . '/backend/migrations', $clock))->pending() !== []) {
+        fwrite(STDERR, "Die Datenbank ist nicht aktuell. Bitte zuerst bin/migrate ausführen.\n");
+        exit(1);
+    }
+    $command = new CreateUserCommand(
+        new UserAdministration(new UserRepository($pdo, $clock), new PasswordHasher()),
+        $readSecret,
+        static function (string $text): void {
+            fwrite(STDOUT, $text);
+        },
+    );
+    exit($command->run(array_values(array_slice($argv, 1))));
+} catch (Throwable $exception) {
+    fwrite(STDERR, $exception->getMessage() . "\n");
+    exit(1);
+}

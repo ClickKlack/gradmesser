@@ -17,6 +17,8 @@ export default tseslint.config(
   {
     rules: {
       '@typescript-eslint/no-explicit-any': 'error',
+      // Unbekannte Namen findet schon TypeScript, und es kennt die Browser-Globals.
+      'no-undef': 'off',
     },
   },
   prettier,

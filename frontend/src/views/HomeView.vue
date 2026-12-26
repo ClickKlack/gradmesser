@@ -1,18 +1,144 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue';
+import { computed, onMounted, onUnmounted, ref } from 'vue';
+import { ApiError, api } from '../api/client';
+import { fetchDueStatus, type DueStatus } from '../api/due';
+import { fetchRanges } from '../api/ranges';
 import { fetchStatus, type ServerStatus } from '../api/status';
-import { formatLongDate } from '../format';
+import { deriveDue, type HomeStatus } from '../due-local';
+import { formatDayMonth, formatLongDate, formatTenths, formatWeekdayDayMonth } from '../format';
 import { t } from '../i18n';
+import { offlineStore, syncer } from '../offline';
+import { cacheDue, cacheRanges, readCachedDue } from '../offline/due-cache';
+import type { QueuedReading } from '../offline/store';
+import { berlinClock, formatTargetTime, targetDistance, type LocalClock } from '../target-time';
 
 const status = ref<ServerStatus | null>(null);
 const unreachable = ref(false);
+const base = ref<DueStatus | null>(null);
+const offline = ref(false);
+const queue = ref<QueuedReading[]>([]);
+const dueFailed = ref(false);
+const clock = ref<LocalClock>(berlinClock(new Date()));
+let timer: ReturnType<typeof setInterval> | undefined;
+let unsubscribe: (() => void) | undefined;
+let loading = false;
 
-onMounted(async () => {
+// Mit Netz und leerer Warteschlange gilt der Stand des Servers. Sonst wird auf dem
+// Gerät gerechnet, ohne Netz mit der Uhr des Geräts.
+const due = computed<HomeStatus | null>(() => {
+  if (base.value === null) {
+    return null;
+  }
+  if (!offline.value && queue.value.length === 0) {
+    return { ...base.value, lastReadingPending: false };
+  }
+  return deriveDue(base.value, offline.value ? clock.value.date : base.value.today, queue.value);
+});
+const open = computed(() => due.value?.open ?? null);
+const distance = computed(() =>
+  due.value === null ? null : targetDistance(clock.value.minutes, due.value.target_time),
+);
+const pendingCount = computed(
+  () => queue.value.filter((entry) => entry.state.kind === 'pending').length,
+);
+// Steht oben schon ein Hinweis zur Verbindung, wiederholt ihn die Fußzeile nicht.
+const connectionNoticeShown = computed(() => offline.value || dueFailed.value);
+const toCheck = computed(() => queue.value.filter((entry) => entry.state.kind !== 'pending'));
+
+async function loadQueue(): Promise<void> {
+  try {
+    queue.value = await offlineStore.all();
+  } catch {
+    queue.value = [];
+  }
+}
+
+async function loadFromCache(): Promise<void> {
+  const cached = await readCachedDue(offlineStore).catch(() => null);
+  if (cached === null) {
+    dueFailed.value = true;
+    return;
+  }
+  base.value = cached;
+  offline.value = true;
+  dueFailed.value = false;
+}
+
+async function loadDue(): Promise<void> {
+  if (loading) {
+    return;
+  }
+  loading = true;
+  try {
+    const fresh = await fetchDueStatus(api);
+    base.value = fresh;
+    offline.value = false;
+    dueFailed.value = false;
+    void cacheDue(offlineStore, fresh).catch(() => undefined);
+  } catch (error) {
+    // Ein abgemeldetes Gerät führt der Handler zur Kopplung, der alte Stand hilft da nicht.
+    if (!(error instanceof ApiError && error.status === 401)) {
+      await loadFromCache();
+    }
+  } finally {
+    loading = false;
+  }
+  await loadQueue();
+}
+
+async function refreshRanges(): Promise<void> {
+  try {
+    await cacheRanges(offlineStore, await fetchRanges(api));
+  } catch {
+    // Ohne frische Spannen prüft die Erfassung mit den zuletzt gespeicherten.
+  }
+}
+
+async function loadStatus(): Promise<void> {
   try {
     status.value = await fetchStatus();
+    unreachable.value = false;
   } catch {
     unreachable.value = true;
   }
+}
+
+/** Alles neu laden, was vom Server kommt, etwa wenn das Netz zurück ist. */
+function refresh(): void {
+  void loadDue();
+  void loadStatus();
+}
+
+function tick(): void {
+  clock.value = berlinClock(new Date());
+  // Bleibt die App über Mitternacht offen, gilt ab dann der neue Tag.
+  if (base.value !== null && !offline.value && clock.value.date !== base.value.today) {
+    void loadDue();
+  }
+}
+
+function onVisible(): void {
+  if (document.visibilityState === 'visible') {
+    void syncer.run();
+    refresh();
+  }
+}
+
+onMounted(() => {
+  timer = setInterval(tick, 1000);
+  document.addEventListener('visibilitychange', onVisible);
+  window.addEventListener('online', refresh);
+  // Nach jeder Übertragung neu laden: Der Server kennt dann den neuen Stand.
+  unsubscribe = syncer.subscribe(() => void loadDue());
+  void refreshRanges();
+  refresh();
+});
+
+onUnmounted(() => {
+  clearInterval(timer);
+  unsubscribe?.();
+  document.removeEventListener('visibilitychange', onVisible);
+  window.removeEventListener('online', refresh);
 });
 </script>
 
@@ -26,12 +152,130 @@ onMounted(async () => {
       <RouterLink to="/settings" class="button button--small">{{ t('settingsTitle') }}</RouterLink>
     </header>
 
-    <main class="card">
-      <p>{{ t('homeUnderConstruction') }}</p>
+    <main v-if="due" class="stack">
+      <p class="today" data-test="today">{{ formatWeekdayDayMonth(due.today) }}</p>
+      <p v-if="offline" class="notice" role="status" data-test="offline">{{ t('homeOffline') }}</p>
+      <p v-if="pendingCount > 0" class="notice" role="status" data-test="pending">
+        {{
+          pendingCount === 1
+            ? t('homePendingOne')
+            : t('homePendingMany', { count: String(pendingCount) })
+        }}
+      </p>
+      <section v-if="toCheck.length > 0" class="card stack" data-test="to-check">
+        <h2 class="section-title">{{ t('homeCheckTitle') }}</h2>
+        <div v-for="entry in toCheck" :key="entry.readingDate" class="missed-row">
+          <span>{{ t('homeCheckEntry', { date: formatDayMonth(entry.readingDate) }) }}</span>
+          <RouterLink :to="`/capture/${entry.readingDate}`" class="button button--small">
+            {{ t('homeCheckOpen') }}
+          </RouterLink>
+        </div>
+      </section>
+      <template v-if="open?.state === 'today'">
+        <section class="card stack" data-test="due-today">
+          <h1 class="home-title">{{ t('homeDueToday') }}</h1>
+          <p class="clock" aria-live="off">
+            <span>{{ t('homeNow', { time: clock.time }) }}</span>
+            <span v-if="distance">{{ t(distance.key, distance.values) }}</span>
+          </p>
+        </section>
+        <RouterLink :to="`/capture/${open.reading_date}`" class="button button--primary">
+          {{ t('homeEnterValues') }}
+        </RouterLink>
+      </template>
+
+      <template v-else-if="open?.state === 'late'">
+        <section class="card stack" data-test="late">
+          <h1 class="home-title">
+            {{ t('homeOverdue', { date: formatDayMonth(open.reading_date) }) }}
+          </h1>
+          <p>{{ t('homeLateUntil', { date: formatWeekdayDayMonth(open.window_end) }) }}</p>
+        </section>
+        <RouterLink :to="`/capture/${open.reading_date}`" class="button button--primary">
+          {{ t('homeCatchUp') }}
+        </RouterLink>
+      </template>
+
+      <template v-else-if="open?.state === 'early'">
+        <section class="card stack" data-test="early">
+          <h1 class="home-title">{{ t('homeEarlyTitle') }}</h1>
+          <p>
+            {{
+              t('homeNext', {
+                date: formatWeekdayDayMonth(open.reading_date),
+                target: formatTargetTime(due.target_time),
+              })
+            }}
+          </p>
+        </section>
+        <RouterLink :to="`/capture/${open.reading_date}`" class="button button--primary">
+          {{ t('homeEnterEarly', { date: formatDayMonth(open.reading_date) }) }}
+        </RouterLink>
+      </template>
+
+      <template v-else>
+        <section class="card stack" data-test="all-done">
+          <h1 class="home-title">{{ t('homeAllDone') }}</h1>
+          <p>
+            {{
+              t('homeNext', {
+                date: formatWeekdayDayMonth(due.next),
+                target: formatTargetTime(due.target_time),
+              })
+            }}
+          </p>
+        </section>
+      </template>
+
+      <section v-if="due.missed.length > 0" class="card stack" data-test="missed">
+        <h2 class="section-title">{{ t('homeMissedTitle') }}</h2>
+        <div v-for="date in due.missed" :key="date" class="missed-row">
+          <span>{{ formatDayMonth(date) }}</span>
+          <RouterLink :to="`/capture/${date}`" class="button button--small">
+            {{ t('homeFromPaper') }}
+          </RouterLink>
+        </div>
+      </section>
+
+      <section v-if="due.last_reading" class="card stack" data-test="last-reading">
+        <p>
+          {{
+            due.last_reading.reading_time && due.last_reading.read_on
+              ? t('homeLastReadingWithTime', {
+                  date: formatDayMonth(due.last_reading.reading_date),
+                  readOn: formatDayMonth(due.last_reading.read_on),
+                  time: due.last_reading.reading_time,
+                })
+              : t('homeLastReading', { date: formatDayMonth(due.last_reading.reading_date) })
+          }}
+        </p>
+        <p v-if="due.lastReadingPending" data-test="last-pending">
+          {{ t('homeLastReadingPending') }}
+        </p>
+        <dl class="values">
+          <div>
+            <dt>{{ t('readingCurrent') }}</dt>
+            <dd class="value value--current">
+              {{ formatTenths(due.last_reading.current_tenths) }}
+            </dd>
+          </div>
+          <div>
+            <dt>{{ t('readingMin') }}</dt>
+            <dd class="value value--min">{{ formatTenths(due.last_reading.min_tenths) }}</dd>
+          </div>
+          <div>
+            <dt>{{ t('readingMax') }}</dt>
+            <dd class="value value--max">{{ formatTenths(due.last_reading.max_tenths) }}</dd>
+          </div>
+        </dl>
+      </section>
     </main>
+    <p v-else-if="dueFailed" class="notice" role="alert">{{ t('connectionFailed') }}</p>
 
     <footer class="version">
-      <p v-if="unreachable" class="notice" role="alert">{{ t('serverUnreachable') }}</p>
+      <p v-if="unreachable && !connectionNoticeShown" class="notice" role="alert">
+        {{ t('serverUnreachable') }}
+      </p>
       <template v-else-if="status">
         <p>
           {{
@@ -60,6 +304,67 @@ onMounted(async () => {
 
 .app-subtitle {
   font-size: 1.25rem;
+}
+
+.home-title {
+  margin: 0;
+  font-size: 2.75rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.clock {
+  display: flex;
+  flex-direction: column;
+  font-variant-numeric: tabular-nums;
+}
+
+.today {
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+.missed-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-12);
+}
+
+.values {
+  display: grid;
+  gap: var(--space-8);
+  margin: 0;
+}
+
+.values div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-16);
+}
+
+.values dd {
+  margin: 0;
+}
+
+.value {
+  font-size: 2.5rem;
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.value--current {
+  color: var(--color-primary);
+}
+
+.value--min {
+  color: var(--color-min);
+}
+
+.value--max {
+  color: var(--color-max);
 }
 
 .version {

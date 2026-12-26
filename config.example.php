@@ -25,4 +25,8 @@ return [
     // Optional. Öffentliche Adresse des Git-Repositorys für die Über-Seite.
     // Leer lassen, wenn kein Verweis erscheinen soll.
     'repository_url' => 'https://github.com/example/gradmesser',
+
+    // Optional, Standard true. Anmelde-Cookies nur über HTTPS. Nur zum Testen am
+    // Handy über HTTP im eigenen WLAN auf false setzen, nie auf dem Server.
+    'secure_cookies' => true,
 ];
