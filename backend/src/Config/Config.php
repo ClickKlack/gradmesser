@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Gradmesser\Config;
 
+use Gradmesser\Database\ConnectionFactory;
+
 /**
  * Lesezugriff auf die Konfiguration außerhalb des Webroots.
  *
@@ -14,7 +16,7 @@ namespace Gradmesser\Config;
 final class Config
 {
     /** Schlüssel, ohne die die Anwendung nicht starten darf. */
-    public const REQUIRED_KEYS = ['log_path'];
+    public const REQUIRED_KEYS = ['log_path', 'database_path'];
 
     /**
      * @param array<string, mixed> $values
@@ -63,6 +65,21 @@ final class Config
     public function logPath(): string
     {
         return $this->requiredString('log_path');
+    }
+
+    public function databasePath(): string
+    {
+        return $this->requiredString('database_path');
+    }
+
+    /**
+     * Ohne Angabe gilt DELETE (SPEC 3.2). Die Prüfung der Werte übernimmt ConnectionFactory.
+     */
+    public function databaseJournalMode(): string
+    {
+        $value = $this->values['database_journal_mode'] ?? null;
+
+        return is_string($value) && trim($value) !== '' ? $value : ConnectionFactory::DEFAULT_JOURNAL_MODE;
     }
 
     /**

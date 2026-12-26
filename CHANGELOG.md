@@ -2,6 +2,10 @@
 
 Jeder Eintrag beschreibt in Alltagssprache, was sich für die Nutzer ändert. Die Über-Seite zeigt die letzten fünf Einträge.
 
+## 0.2.0 – 2026-12-26
+
+- Die App hat jetzt eine Datenbank, in der später alle Ablesungen seit 1979 liegen.
+
 ## 0.1.1 – 2026-12-26
 
 - Für die Entwicklung startet ein einziger Befehl die ganze App, auf Wunsch auch zum Testen am Handy im WLAN.

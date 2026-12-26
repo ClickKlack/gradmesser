@@ -8,11 +8,14 @@ use DateTimeZone;
 use DI\Container;
 use Gradmesser\Build\BuildInfo;
 use Gradmesser\Config\Config;
+use Gradmesser\Database\ConnectionFactory;
 use Gradmesser\Http\AppFactory;
 use Monolog\Handler\StreamHandler;
 use Monolog\Logger;
 use Monolog\LogRecord;
+use PDO;
 use Psr\Log\LoggerInterface;
+use RuntimeException;
 use Slim\App;
 
 /**
@@ -46,10 +49,44 @@ final class Bootstrap
      */
     public function createApp(): App
     {
-        $config = Config::fromFile($this->configPath());
+        $config = $this->loadConfig();
         $buildInfo = BuildInfo::fromFile($this->projectRoot . '/build-info.json');
 
         return AppFactory::create($config, $buildInfo, self::createLogger($config, $buildInfo));
+    }
+
+    /**
+     * Lädt die Konfiguration und prüft dabei die Lage der Datenbank, damit ein
+     * Fehler schon beim Start auffällt und nicht erst beim ersten Zugriff.
+     */
+    public function loadConfig(): Config
+    {
+        $config = Config::fromFile($this->configPath());
+        $this->assertOutsideWebroot($config->databasePath());
+
+        return $config;
+    }
+
+    public function openDatabase(Config $config): PDO
+    {
+        $this->assertOutsideWebroot($config->databasePath());
+
+        return ConnectionFactory::create($config->databasePath(), $config->databaseJournalMode());
+    }
+
+    /**
+     * Die Datenbankdatei darf nie über den Webserver abrufbar sein (SPEC 3.2).
+     */
+    private function assertOutsideWebroot(string $databasePath): void
+    {
+        $webroot = realpath($this->projectRoot . '/public');
+        $directory = realpath(dirname($databasePath));
+        if ($webroot === false || $directory === false) {
+            return;
+        }
+        if ($directory === $webroot || str_starts_with($directory . '/', $webroot . '/')) {
+            throw new RuntimeException('Die Datenbank darf nicht im Webroot liegen. Bitte database_path ändern.');
+        }
     }
 
     public static function createLogger(Config $config, BuildInfo $buildInfo): LoggerInterface

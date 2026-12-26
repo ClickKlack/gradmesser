@@ -12,6 +12,8 @@ use PHPUnit\Framework\TestCase;
 
 final class ConfigTest extends TestCase
 {
+    private const VALID = ['log_path' => '/tmp/logs', 'database_path' => '/tmp/db.sqlite'];
+
     private TemporaryDirectory $directory;
 
     protected function setUp(): void
@@ -28,13 +30,33 @@ final class ConfigTest extends TestCase
     {
         $path = $this->directory->write(
             'config.php',
-            "<?php return ['log_path' => '/tmp/logs', 'repository_url' => 'https://example.org/repo'];"
+            "<?php return ['log_path' => '/tmp/logs', 'database_path' => '/tmp/db.sqlite',"
+            . " 'database_journal_mode' => 'WAL', 'repository_url' => 'https://example.org/repo'];"
         );
 
         $config = Config::fromFile($path);
 
         self::assertSame('/tmp/logs', $config->logPath());
         self::assertSame('https://example.org/repo', $config->repositoryUrl());
+        self::assertSame('/tmp/db.sqlite', $config->databasePath());
+        self::assertSame('WAL', $config->databaseJournalMode());
+    }
+
+    public function testJournalModeDefaultsToDelete(): void
+    {
+        foreach ([null, '', ' ', 5] as $value) {
+            $config = Config::fromArray(self::VALID + ['database_journal_mode' => $value]);
+
+            self::assertSame('DELETE', $config->databaseJournalMode());
+        }
+    }
+
+    public function testAllMissingKeysAreNamedTogether(): void
+    {
+        $this->expectException(ConfigException::class);
+        $this->expectExceptionMessage('log_path, database_path');
+
+        Config::fromArray([]);
     }
 
     public function testMissingFileNamesTemplateButNotPath(): void
@@ -61,24 +83,25 @@ final class ConfigTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{array<mixed>}>
+     * @return iterable<string, array{string, mixed}>
      */
     public static function incompleteConfigurations(): iterable
     {
-        yield 'leer' => [[]];
-        yield 'Leerzeichen' => [['log_path' => '   ']];
-        yield 'kein Text' => [['log_path' => 42]];
-        yield 'null' => [['log_path' => null]];
+        foreach (Config::REQUIRED_KEYS as $key) {
+            yield $key . ' fehlt' => [$key, null];
+            yield $key . ' Leerzeichen' => [$key, '   '];
+            yield $key . ' kein Text' => [$key, 42];
+        }
     }
 
-    /**
-     * @param array<mixed> $values
-     */
     #[DataProvider('incompleteConfigurations')]
-    public function testMissingRequiredValueIsReportedByKey(array $values): void
+    public function testMissingRequiredValueIsReportedByKey(string $key, mixed $value): void
     {
+        $values = self::VALID;
+        $values[$key] = $value;
+
         $this->expectException(ConfigException::class);
-        $this->expectExceptionMessage('log_path');
+        $this->expectExceptionMessage($key);
 
         Config::fromArray($values);
     }
@@ -97,7 +120,7 @@ final class ConfigTest extends TestCase
     #[DataProvider('emptyRepositoryUrls')]
     public function testEmptyRepositoryUrlMeansNoLink(mixed $value): void
     {
-        $config = Config::fromArray(['log_path' => '/tmp/logs', 'repository_url' => $value]);
+        $config = Config::fromArray(self::VALID + ['repository_url' => $value]);
 
         self::assertNull($config->repositoryUrl());
     }

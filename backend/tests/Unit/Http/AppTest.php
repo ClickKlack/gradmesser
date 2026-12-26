@@ -76,7 +76,7 @@ final class AppTest extends TestCase
             }
         };
         $app = AppFactory::create(
-            Config::fromArray(['log_path' => '/nicht/benutzt']),
+            Config::fromArray(['log_path' => '/nicht/benutzt', 'database_path' => '/nicht/benutzt.sqlite']),
             BuildInfo::fromArray(['version' => '1.9.0', 'build_date' => '2027-03-14', 'commit' => 'abc1234']),
             $logger,
         );

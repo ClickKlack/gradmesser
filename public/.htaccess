@@ -12,6 +12,9 @@ DirectoryIndex index.html
     # Versteckte Dateien wie .htaccess nie ausliefern.
     RewriteRule (^|/)\. - [F]
 
+    # Datenbanken und Logs nie ausliefern, falls sie versehentlich hier landen.
+    RewriteRule \.(sqlite|sqlite3|db|log)$ - [F,NC]
+
     # Schnittstelle über das PHP-Frontcontroller.
     RewriteRule ^api/ index.php [L]
 

@@ -17,6 +17,14 @@ npm install
 cp config.example.php local/config.php   # Werte anpassen
 ```
 
+Danach die Datenbank anlegen oder auf den neuesten Stand bringen:
+
+```sh
+mkdir -p local/data      # Ordner aus database_path, außerhalb von public/
+bin/migrate              # führt ausstehende Migrationen aus
+bin/migrate --status     # zeigt nur, was aussteht
+```
+
 In `local/denylist.txt` gehören, je Zeile ein Begriff, alle Namen, Domains und Adressen, die nie ins Repository dürfen. Ohne diese Datei bricht der Hook vor dem Commit ab.
 
 ## Entwickeln
@@ -43,6 +51,10 @@ npm run build
 ```
 
 Erzeugt `build-info.json` (Version, Datum, Commit-Kürzel) und die Oberfläche in `public/`. Der Webroot ist `public/`, die Konfiguration liegt außerhalb davon. Ihr Pfad kommt aus der Umgebungsvariablen `GRADMESSER_CONFIG`, sonst gilt `local/config.php` neben `public/`.
+
+## Datenbank
+
+SQLite, eine Datei außerhalb des Webroots. Migrationen liegen als nummerierte SQL-Dateien in `backend/migrations/` (`0001_name.sql`) und sind nach dem Merge unveränderlich: `bin/migrate` bricht ab, wenn sich eine ausgeführte Datei geändert hat. Korrekturen kommen als neue Migration. Zeitpunkte stehen in UTC (`2026-12-20T16:00:00Z`), Stichtage als reines Datum, Temperaturen als ganze Zehntelgrad.
 
 ## Versionen
 

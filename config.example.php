@@ -14,6 +14,14 @@ return [
     // Pflicht. Ordner für gradmesser.log, außerhalb des Webroots, beschreibbar.
     'log_path' => '/srv/example/gradmesser/logs',
 
+    // Pflicht. SQLite-Datei außerhalb des Webroots; der Ordner muss existieren und
+    // beschreibbar sein. Die Datei selbst legt bin/migrate an.
+    'database_path' => '/srv/example/gradmesser/data/gradmesser.sqlite',
+
+    // Optional. DELETE (Standard), TRUNCATE, PERSIST oder WAL. WAL nur auf lokalen
+    // Laufwerken, auf Netzlaufwerken mancher Hoster ist es unsicher.
+    'database_journal_mode' => 'DELETE',
+
     // Optional. Öffentliche Adresse des Git-Repositorys für die Über-Seite.
     // Leer lassen, wenn kein Verweis erscheinen soll.
     'repository_url' => 'https://github.com/example/gradmesser',
