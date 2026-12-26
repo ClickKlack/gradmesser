@@ -125,6 +125,19 @@ final class ConfigTest extends TestCase
         self::assertNull($config->repositoryUrl());
     }
 
+    public function testSubtitleIsTrimmed(): void
+    {
+        $config = Config::fromArray(self::VALID + ['subtitle' => '  Ein Temperaturarchiv  ']);
+
+        self::assertSame('Ein Temperaturarchiv', $config->subtitle());
+    }
+
+    #[DataProvider('emptyRepositoryUrls')]
+    public function testEmptySubtitleMeansStandardText(mixed $value): void
+    {
+        self::assertNull(Config::fromArray(self::VALID + ['subtitle' => $value])->subtitle());
+    }
+
     public function testCookiesAreSecureByDefault(): void
     {
         self::assertTrue(Config::fromArray(['log_path' => '/l', 'database_path' => '/d.sqlite'])->secureCookies());

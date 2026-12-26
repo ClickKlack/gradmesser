@@ -144,14 +144,6 @@ onUnmounted(() => {
 
 <template>
   <div class="page">
-    <header class="home-header">
-      <div>
-        <p class="app-name">{{ t('appName') }}</p>
-        <p class="app-subtitle">{{ t('appSubtitle') }}</p>
-      </div>
-      <RouterLink to="/settings" class="button button--small">{{ t('settingsTitle') }}</RouterLink>
-    </header>
-
     <main v-if="due" class="stack">
       <p class="today" data-test="today">{{ formatWeekdayDayMonth(due.today) }}</p>
       <p v-if="offline" class="notice" role="status" data-test="offline">{{ t('homeOffline') }}</p>
@@ -281,6 +273,9 @@ onUnmounted(() => {
       <RouterLink to="/history" class="button button--secondary" data-test="history">
         {{ t('homeHistory') }}
       </RouterLink>
+      <RouterLink to="/analysis" class="button button--secondary" data-test="analysis">
+        {{ t('homeAnalysis') }}
+      </RouterLink>
     </main>
     <p v-else-if="dueFailed" class="notice" role="alert">{{ t('connectionFailed') }}</p>
 
@@ -301,23 +296,6 @@ onUnmounted(() => {
 </template>
 
 <style scoped>
-.home-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: var(--space-16);
-}
-
-.app-name {
-  font-size: 1.625rem;
-  font-weight: 700;
-  color: var(--color-primary);
-}
-
-.app-subtitle {
-  font-size: 1.25rem;
-}
-
 .home-title {
   margin: 0;
   font-size: 2.75rem;

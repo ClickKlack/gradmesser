@@ -84,7 +84,11 @@ final class AuthApiTest extends TestCase
         $paired = $this->app->request('POST', '/api/v1/pairing', ['code' => '1234 5678', 'label' => 'Handy']);
         self::assertSame(201, $paired->getStatusCode());
         self::assertSame(
-            ['user' => ['display_name' => 'Vater', 'role' => 'recorder'], 'device' => ['id' => 2, 'label' => 'Handy']],
+            [
+                'user' => ['display_name' => 'Vater', 'role' => 'recorder'],
+                'device' => ['id' => 2, 'label' => 'Handy'],
+                'app' => ['subtitle' => null],
+            ],
             AppHarness::json($paired),
         );
 
@@ -271,6 +275,16 @@ final class AuthApiTest extends TestCase
         $this->app->request('POST', '/api/v1/admin/users/' . $recorder->id . '/pairing-code');
 
         return $recorder->id;
+    }
+
+    public function testSessionCarriesConfiguredSubtitle(): void
+    {
+        $this->app = new AppHarness(['subtitle' => 'Ein Temperaturarchiv']);
+        $this->loginAdminAndCreateCode();
+
+        $session = $this->app->request('GET', '/api/v1/session');
+
+        self::assertSame(['subtitle' => 'Ein Temperaturarchiv'], AppHarness::json($session)['app']);
     }
 
     private function pairRecorder(): void

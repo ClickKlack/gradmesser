@@ -1,5 +1,18 @@
 /* Bausteine nach SPEC 6.2. Maße und Kontraste dort sind Pflicht. */
 
+/* Kopf und Seite füllen zusammen genau den Bildschirm, ohne unnötiges Scrollen. */
+.app-shell {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+.app-shell > .page {
+  flex: 1 0 auto;
+  width: 100%;
+  min-height: 0;
+}
+
 .page {
   display: flex;
   flex-direction: column;

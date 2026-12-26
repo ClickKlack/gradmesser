@@ -82,13 +82,11 @@ describe('HomeView', () => {
 
   afterEach(() => vi.useRealTimers());
 
-  it('zeigt Name, Datum, Einstellungen und Version', async () => {
+  // Name und „Einstellungen“ stehen im App-Kopf, siehe AppShell.test.ts.
+  it('zeigt Datum und Version', async () => {
     const wrapper = await render();
 
-    expect(wrapper.text()).toContain('Gradmesser');
-    expect(wrapper.text()).toContain('Temperaturen seit 1979');
     expect(wrapper.get('[data-test="today"]').text()).toBe('Sonntag, 20. Dezember');
-    expect(wrapper.get('a[href="/settings"]').text()).toBe('Einstellungen');
     expect(wrapper.text()).toContain('Version 0.1.0 vom 26. Dezember 2026');
     expect(wrapper.text()).toContain('abc1234');
   });
@@ -219,6 +217,7 @@ describe('HomeView', () => {
     const wrapper = await render();
 
     expect(wrapper.get('a[href="/history"]').text()).toBe('Frühere Werte');
+    expect(wrapper.get('a[href="/analysis"]').text()).toBe('Auswertung');
   });
 
   it('bietet die letzten Werte an, wenn alles eingetragen ist', async () => {

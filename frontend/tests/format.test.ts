@@ -4,6 +4,7 @@ import {
   formatDayMonthShort,
   formatDegrees,
   formatMeanDegrees,
+  formatMonthName,
   formatMonthShort,
   formatMonthYear,
   formatSignedDegrees,
@@ -76,6 +77,8 @@ describe('Monate und Kommazahlen', () => {
     expect(formatMonthYear(1979, 1)).toBe('Januar 1979');
     expect(formatMonthShort(3)).toBe('Mär');
     expect(formatMonthShort(9)).toBe('Sep');
+    expect(formatMonthName(7)).toBe('Juli');
+    expect(formatMonthName(3)).toBe('März');
   });
 
   it('kürzt Stichtage für Achsen', () => {

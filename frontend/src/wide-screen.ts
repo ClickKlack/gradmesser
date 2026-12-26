@@ -5,13 +5,14 @@ export const WIDE_QUERY = '(min-width: 62.5rem)';
 
 /** Meldet, ob das Fenster breit genug für Liste und Detail nebeneinander ist. */
 export function useWideScreen(): Ref<boolean> {
-  const wide = ref(false);
-  let media: MediaQueryList | undefined;
+  // Gleich beim Aufbau abfragen, damit Seiten nicht erst mit der Handy-Ansicht laden.
+  const media: MediaQueryList | undefined =
+    typeof window.matchMedia === 'function' ? window.matchMedia(WIDE_QUERY) : undefined;
+  const wide = ref(media?.matches ?? false);
   const update = (): void => {
     wide.value = media?.matches ?? false;
   };
   onMounted(() => {
-    media = typeof window.matchMedia === 'function' ? window.matchMedia(WIDE_QUERY) : undefined;
     update();
     media?.addEventListener('change', update);
   });

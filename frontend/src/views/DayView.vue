@@ -339,27 +339,29 @@ watch(
 
         <section class="card stack">
           <h2 class="section-title">{{ t('dayCompareTitle') }}</h2>
-          <table class="data-table" data-test="figures">
-            <thead>
-              <tr>
-                <th scope="col">
-                  <span class="visually-hidden">{{ t('dayMetricColumn') }}</span>
-                </th>
-                <th v-for="name in READING_FIELDS" :key="name" scope="col">
-                  {{ t(COLUMN_KEYS[name]) }}
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="row in compareRows" :key="row.label">
-                <th scope="row">{{ row.label }}</th>
-                <td v-for="(cell, index) in row.cells" :key="index">
-                  {{ cell.value }}
-                  <span v-if="cell.years" class="record-years">{{ cell.years }}</span>
-                </td>
-              </tr>
-            </tbody>
-          </table>
+          <div class="table-scroll">
+            <table class="data-table" data-test="figures">
+              <thead>
+                <tr>
+                  <th scope="col">
+                    <span class="visually-hidden">{{ t('dayMetricColumn') }}</span>
+                  </th>
+                  <th v-for="name in READING_FIELDS" :key="name" scope="col">
+                    {{ t(COLUMN_KEYS[name]) }}
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="row in compareRows" :key="row.label">
+                  <th scope="row">{{ row.label }}</th>
+                  <td v-for="(cell, index) in row.cells" :key="index">
+                    {{ cell.value }}
+                    <span v-if="cell.years" class="record-years">{{ cell.years }}</span>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
           <p class="unit-note">{{ t('unitNote') }}</p>
         </section>
       </div>
@@ -446,8 +448,21 @@ watch(
   gap: var(--space-24);
 }
 
+/* Werte und Vergleich nebeneinander nur, wenn jeder mindestens 32rem bekommt. */
 .day-main {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 32rem), 1fr));
+  align-items: start;
   gap: var(--space-24);
+}
+
+.day-grid > *,
+.day-main > * {
+  min-width: 0;
+}
+
+.table-scroll {
+  overflow-x: auto;
 }
 
 .day-course {
@@ -507,21 +522,14 @@ watch(
 }
 
 /*
- * Mittel: Werte und Vergleich nebeneinander, der Verlauf darunter in voller Breite.
- * Breit: alle drei nebeneinander, der Verlauf bekommt den meisten Platz (SPEC 6.4).
+ * Breit: alle drei nebeneinander, der Verlauf bekommt den Rest (SPEC 6.4).
+ * Erst ab 120rem, damit links 2 × 32rem plus Abstand Platz haben; darunter
+ * steht der Verlauf in voller Breite unter Werten und Vergleich.
  */
-@container day (min-width: 52rem) {
-  .day-main {
-    display: grid;
-    grid-template-columns: minmax(20rem, 1fr) minmax(30rem, 1.4fr);
-    align-items: start;
-  }
-}
-
-@container day (min-width: 96rem) {
+@container day (min-width: 120rem) {
   .day-grid {
     display: grid;
-    grid-template-columns: minmax(48rem, 1fr) minmax(0, 1.6fr);
+    grid-template-columns: minmax(66rem, 1fr) minmax(0, 1.6fr);
     align-items: start;
   }
 }

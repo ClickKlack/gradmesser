@@ -11,6 +11,7 @@ import { ensureSessionLoaded } from './session';
 import AboutView from './views/AboutView.vue';
 import AddDeviceView from './views/AddDeviceView.vue';
 import AdminView from './views/AdminView.vue';
+import AnalysisView from './views/AnalysisView.vue';
 import CaptureView from './views/CaptureView.vue';
 import DayView from './views/DayView.vue';
 import DevicesView from './views/DevicesView.vue';
@@ -20,6 +21,7 @@ import LoginView from './views/LoginView.vue';
 import MonthView from './views/MonthView.vue';
 import PairView from './views/PairView.vue';
 import SettingsView from './views/SettingsView.vue';
+import TablesView from './views/TablesView.vue';
 import YearView from './views/YearView.vue';
 
 declare module 'vue-router' {
@@ -28,6 +30,8 @@ declare module 'vue-router' {
     public?: boolean;
     /** Nur für den Admin. */
     admin?: boolean;
+    /** Ohne App-Kopf. */
+    bare?: boolean;
   }
 }
 
@@ -41,6 +45,7 @@ export const routes: RouteRecordRaw[] = [
     name: 'capture',
     component: CaptureView,
     props: true,
+    meta: { bare: true },
   },
   { path: '/history', name: 'history', component: HistoryView },
   {
@@ -56,9 +61,11 @@ export const routes: RouteRecordRaw[] = [
     props: true,
   },
   { path: '/year/:year(\\d{4})', name: 'year', component: YearView, props: true },
+  { path: '/analysis', name: 'analysis', component: AnalysisView },
+  { path: '/tables', name: 'tables', component: TablesView },
   { path: '/devices/add', name: 'add-device', component: AddDeviceView },
-  { path: '/pair', name: 'pair', component: PairView, meta: { public: true } },
-  { path: '/login', name: 'login', component: LoginView, meta: { public: true } },
+  { path: '/pair', name: 'pair', component: PairView, meta: { public: true, bare: true } },
+  { path: '/login', name: 'login', component: LoginView, meta: { public: true, bare: true } },
   { path: '/admin', name: 'admin', component: AdminView, meta: { admin: true } },
   // Unbekannte Adressen führen zur Startseite statt auf eine leere Seite.
   { path: '/:pathMatch(.*)*', redirect: '/' },

@@ -58,4 +58,36 @@ final class StatisticsService
             $this->today(),
         );
     }
+
+    /**
+     * Zahlentabelle T1 („months“), T2 („days“) oder T3 („years“).
+     *
+     * @param 'current'|'min'|'max' $field
+     * @return array<string, mixed>
+     */
+    public function table(string $view, string $field, string $statistic, int $from, int $to): array
+    {
+        $all = $this->readings->findSeries();
+        $period = ReferencePeriod::default();
+        $currentYear = (int) substr($this->today(), 0, 4);
+        $head = [
+            'view' => $view,
+            'from' => $from,
+            'to' => $to,
+            // Das laufende Jahr ist als „läuft noch“ markiert (SPEC 7.1).
+            'running_year' => $to === $currentYear ? $currentYear : null,
+            'reference_period' => ['start_year' => $period->startYear, 'end_year' => $period->endYear],
+        ];
+
+        return match ($view) {
+            'months' => [
+                ...$head,
+                'metric' => $field,
+                'statistic' => $statistic,
+                ...Tables::months($all, $field, $statistic, $from, $to, $period, $this->completeness),
+            ],
+            'days' => [...$head, 'metric' => $field, ...Tables::days($all, $field, $from, $to, $period)],
+            default => [...$head, 'rows' => Tables::years($all, $from, $to, $this->completeness)],
+        };
+    }
 }

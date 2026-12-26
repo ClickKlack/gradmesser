@@ -88,11 +88,17 @@ const monthYear = new Intl.DateTimeFormat('de-DE', {
   year: 'numeric',
   timeZone: 'UTC',
 });
+const monthLong = new Intl.DateTimeFormat('de-DE', { month: 'long', timeZone: 'UTC' });
 const monthShort = new Intl.DateTimeFormat('de-DE', { month: 'short', timeZone: 'UTC' });
 
 /** „Dezember 2026“ */
 export function formatMonthYear(year: number, month: number): string {
   return monthYear.format(new Date(Date.UTC(year, month - 1, 1)));
+}
+
+/** Voller Monatsname, „Juli“. */
+export function formatMonthName(month: number): string {
+  return monthLong.format(new Date(Date.UTC(2000, month - 1, 1)));
 }
 
 /** Kurzname eines Monats für Achsen, „Jan“ bis „Dez“, ohne Punkt. */

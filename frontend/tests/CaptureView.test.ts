@@ -363,7 +363,7 @@ describe('CaptureView', () => {
     await buttonWithText(wrapper, 'Speichern').trigger('click');
     await settle();
     expect(wrapper.get('[data-test="confirm"]').text()).toContain(
-      'So warm war es an einem 20. Dezember noch nie. Stimmt das?',
+      'Höchster Wert 30,0 Grad: So warm war es an einem 20. Dezember noch nie, bisher nie über 15,0 Grad. Stimmt das?',
     );
 
     await buttonWithText(wrapper, 'Stimmt so').trigger('click');

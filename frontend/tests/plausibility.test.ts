@@ -46,6 +46,48 @@ describe('warningText', () => {
     expect(warningText({ code, ...none }, values, '2026-12-20')).toBe(text);
   });
 
+  // Mehrere Messwerte können zugleich auffallen; jede Rückfrage nennt deshalb ihren.
+  it.each([
+    [
+      { code: 'above_known_range', field: 'max', limit_tenths: 150 },
+      'Höchster Wert 4,9 Grad: So warm war es an einem 20. Dezember noch nie, bisher nie über 15,0 Grad. Stimmt das?',
+    ],
+    [
+      { code: 'above_known_range', field: 'current', limit_tenths: 0 },
+      'Abgelesen 9,6 Grad: So warm war es an einem 20. Dezember noch nie, bisher nie über 0,0 Grad. Stimmt das?',
+    ],
+    [
+      { code: 'below_known_range', field: 'min', limit_tenths: 52 },
+      'Tiefster Wert \u22121,2 Grad: So kalt war es an einem 20. Dezember noch nie, bisher nie unter 5,2 Grad. Stimmt das?',
+    ],
+  ])('nennt Messwert, Wert und bisherige Grenze: %o', (warning, text) => {
+    expect(warningText(warning, values, '2026-12-20')).toBe(text);
+  });
+
+  it('fragt ohne Messwert oder Grenze allgemein nach dem Stichtag', () => {
+    expect(
+      warningText(
+        { code: 'above_known_range', field: 'max', limit_tenths: null },
+        values,
+        '2026-12-20',
+      ),
+    ).toBe('So warm war es an einem 20. Dezember noch nie. Stimmt das?');
+    expect(
+      warningText(
+        { code: 'below_known_range', field: 'mittel', limit_tenths: 10 },
+        values,
+        '2026-12-20',
+      ),
+    ).toBe('So kalt war es an einem 20. Dezember noch nie. Stimmt das?');
+    expect(
+      warningText(
+        { code: 'above_known_range', field: 'max', limit_tenths: 10 },
+        { current: null, min: null, max: null },
+        '2026-12-20',
+      ),
+    ).toBe('So warm war es an einem 20. Dezember noch nie. Stimmt das?');
+  });
+
   it('kommt auch mit fehlenden Werten aus', () => {
     expect(
       warningText(

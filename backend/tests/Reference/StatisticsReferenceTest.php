@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace Gradmesser\Tests\Reference;
 
 use Gradmesser\Calendar\ReadingDate;
+use Gradmesser\Statistics\Completeness;
 use Gradmesser\Statistics\FieldSummary;
 use Gradmesser\Statistics\ReadingSeries;
 use Gradmesser\Statistics\ReferencePeriod;
 use Gradmesser\Statistics\SlotDetail;
+use Gradmesser\Statistics\Tables;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -32,6 +34,62 @@ final class StatisticsReferenceTest extends TestCase
                 $this->checkFigure($series, $label, $field, $expected);
             }
         }
+    }
+
+    public function testMonthTableMatchesReference(): void
+    {
+        $series = ReferenceData::series();
+        // Wie in der Originaldatei: alle Jahre der Reihe angezeigt, sie ist nach Datum sortiert.
+        $first = $series->readings[0] ?? null;
+        $last = $series->readings[count($series->readings) - 1] ?? null;
+        self::assertNotNull($first);
+        self::assertNotNull($last);
+        $from = $first->year;
+        $to = $last->year;
+        $tables = [];
+        foreach (self::FIELDS as $field) {
+            $tables[$field] = Tables::months(
+                $series,
+                $field,
+                'mean',
+                $from,
+                $to,
+                ReferencePeriod::default(),
+                new Completeness(),
+            );
+        }
+        $rows = ReferenceData::table('13.2', 'Zahlentabelle T1, Durchschnitt');
+        self::assertNotEmpty($rows, 'Keine Zeilen zur Zahlentabelle in 13.2.');
+        foreach ($rows as [$label, $current, $min, $max]) {
+            foreach (array_combine(self::FIELDS, [$current, $min, $max]) as $field => $expected) {
+                $this->checkTableRow($tables[$field], $from, $label, $field, $expected);
+            }
+        }
+    }
+
+    /**
+     * @param array<string, mixed> $table
+     */
+    private function checkTableRow(array $table, int $from, string $label, string $field, string $expected): void
+    {
+        $name = $label . ' (' . $field . ')';
+        if (preg_match('/^(\S+) (\d{4})$/u', $label, $m) === 1 && isset(self::MONTHS[$m[1]])) {
+            $cell = $table['rows'][self::MONTHS[$m[1]] - 1]['cells'][(int) $m[2] - $from];
+            ReferenceData::assertDegrees($expected, $cell['value'], $name);
+            return;
+        }
+        if (preg_match('/^(\S+), Gesamt \/ Üblich$/u', $label, $m) === 1 && isset(self::MONTHS[$m[1]])) {
+            $row = $table['rows'][self::MONTHS[$m[1]] - 1];
+            [$total, $usual] = array_map('trim', explode('/', $expected));
+            ReferenceData::assertDegrees($total, $row['total']['value'], $name . ' Gesamt');
+            ReferenceData::assertDegrees($usual, $row['usual']['value'], $name . ' Üblich');
+            return;
+        }
+        if ($label === 'Jahr, Gesamt') {
+            ReferenceData::assertDegrees($expected, $table['year_row']['total']['value'], $name);
+            return;
+        }
+        self::fail('Unbekannte Zeile der Zahlentabelle: ' . $label);
     }
 
     public function testRankOfReadingDateMatchesReference(): void

@@ -9,6 +9,7 @@ use Gradmesser\Auth\AuthException;
 use Gradmesser\Http\DeviceCookie;
 use Gradmesser\Http\JsonResponder;
 use Gradmesser\Http\RequestData;
+use Gradmesser\Http\SessionPayload;
 use Gradmesser\Security\AttemptLimiter;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -24,6 +25,7 @@ final class LoginAction
         private readonly AttemptLimiter $limiter,
         private readonly DeviceCookie $cookie,
         private readonly JsonResponder $responder,
+        private readonly SessionPayload $payload,
         private readonly LoggerInterface $logger,
     ) {
     }
@@ -52,7 +54,7 @@ final class LoginAction
         $this->logger->info('Admin angemeldet', ['device_id' => $issued->identity->device->id]);
 
         return $this->cookie->set(
-            $this->responder->respond($response, RequestData::identityPayload($issued->identity), 201),
+            $this->responder->respond($response, $this->payload->for($issued->identity), 201),
             $issued->token,
         );
     }
