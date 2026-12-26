@@ -1,3 +1,4 @@
+import type { SlotRange } from './api/ranges';
 import { formatDayMonth } from './format';
 import { t } from './i18n';
 import { formatDegrees } from './keypad-value';
@@ -32,6 +33,35 @@ export function localWarnings(values: Values): Warning[] {
   }
   if (min !== null && max !== null && min > max) {
     add('min_above_max');
+  }
+  return warnings;
+}
+
+/** Mehr als 5 °C außerhalb der bisherigen Spanne fällt auf, wie im Backend. */
+const RANGE_MARGIN_TENTHS = 50;
+const FIELDS = ['current', 'min', 'max'] as const;
+
+/**
+ * Prüfung gegen die bisherige Spanne des Stichtags. Die Spannen kommen aus dem
+ * Zwischenspeicher, damit die Regel auch ohne Netz greift (SPEC 5.6).
+ */
+export function rangeWarnings(values: Values, range: SlotRange | undefined): Warning[] {
+  if (range === undefined) {
+    return [];
+  }
+  const warnings: Warning[] = [];
+  for (const field of FIELDS) {
+    const value = values[field];
+    const limits = range[field];
+    if (value === null || limits === null) {
+      continue;
+    }
+    const [low, high] = limits;
+    if (value > high + RANGE_MARGIN_TENTHS) {
+      warnings.push({ code: 'above_known_range', field, limit_tenths: high });
+    } else if (value < low - RANGE_MARGIN_TENTHS) {
+      warnings.push({ code: 'below_known_range', field, limit_tenths: low });
+    }
   }
   return warnings;
 }

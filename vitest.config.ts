@@ -6,6 +6,7 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     include: ['frontend/tests/**/*.test.ts'],
+    setupFiles: ['frontend/tests/support/setup.ts'],
     sequence: { shuffle: true },
     coverage: {
       provider: 'v8',

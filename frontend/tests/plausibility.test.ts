@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { isWarning, localWarnings, warningText } from '../src/plausibility';
+import type { SlotRange } from '../src/api/ranges';
+import { isWarning, localWarnings, rangeWarnings, warningText } from '../src/plausibility';
 
 const none = { field: null, limit_tenths: null };
 
@@ -73,5 +74,26 @@ describe('isWarning', () => {
     [{ code: 'x', field: null, limit_tenths: 1.5 }, false],
   ])('%j → %s', (value, expected) => {
     expect(isWarning(value)).toBe(expected);
+  });
+});
+
+describe('rangeWarnings', () => {
+  const range: SlotRange = { month: 12, slot: 4, current: [-80, 90], min: [-120, 40], max: null };
+  const values = { current: 0, min: 0, max: 0 };
+
+  it('meldet Werte mehr als 5 °C außerhalb der bisherigen Spanne', () => {
+    expect(rangeWarnings({ ...values, current: 141, min: -171 }, range)).toEqual([
+      { code: 'above_known_range', field: 'current', limit_tenths: 90 },
+      { code: 'below_known_range', field: 'min', limit_tenths: -120 },
+    ]);
+  });
+
+  it('lässt genau 5 °C außerhalb noch durch', () => {
+    expect(rangeWarnings({ ...values, current: 140, min: -170 }, range)).toEqual([]);
+  });
+
+  it('prüft nichts ohne Spanne oder ohne Wert', () => {
+    expect(rangeWarnings({ current: null, min: null, max: 999 }, range)).toEqual([]);
+    expect(rangeWarnings({ ...values, current: 999 }, undefined)).toEqual([]);
   });
 });

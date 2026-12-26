@@ -1,24 +1,66 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue';
-import { api } from '../api/client';
+import { ApiError, api } from '../api/client';
 import { fetchDueStatus, type DueStatus } from '../api/due';
+import { fetchRanges } from '../api/ranges';
 import { fetchStatus, type ServerStatus } from '../api/status';
+import { deriveDue, type HomeStatus } from '../due-local';
 import { formatDayMonth, formatLongDate, formatTenths, formatWeekdayDayMonth } from '../format';
 import { t } from '../i18n';
+import { offlineStore, syncer } from '../offline';
+import { cacheDue, cacheRanges, readCachedDue } from '../offline/due-cache';
+import type { QueuedReading } from '../offline/store';
 import { berlinClock, formatTargetTime, targetDistance, type LocalClock } from '../target-time';
 
 const status = ref<ServerStatus | null>(null);
 const unreachable = ref(false);
-const due = ref<DueStatus | null>(null);
+const base = ref<DueStatus | null>(null);
+const offline = ref(false);
+const queue = ref<QueuedReading[]>([]);
 const dueFailed = ref(false);
 const clock = ref<LocalClock>(berlinClock(new Date()));
 let timer: ReturnType<typeof setInterval> | undefined;
+let unsubscribe: (() => void) | undefined;
 let loading = false;
 
+// Mit Netz und leerer Warteschlange gilt der Stand des Servers. Sonst wird auf dem
+// Gerät gerechnet, ohne Netz mit der Uhr des Geräts.
+const due = computed<HomeStatus | null>(() => {
+  if (base.value === null) {
+    return null;
+  }
+  if (!offline.value && queue.value.length === 0) {
+    return { ...base.value, lastReadingPending: false };
+  }
+  return deriveDue(base.value, offline.value ? clock.value.date : base.value.today, queue.value);
+});
 const open = computed(() => due.value?.open ?? null);
 const distance = computed(() =>
   due.value === null ? null : targetDistance(clock.value.minutes, due.value.target_time),
 );
+const pendingCount = computed(
+  () => queue.value.filter((entry) => entry.state.kind === 'pending').length,
+);
+const toCheck = computed(() => queue.value.filter((entry) => entry.state.kind !== 'pending'));
+
+async function loadQueue(): Promise<void> {
+  try {
+    queue.value = await offlineStore.all();
+  } catch {
+    queue.value = [];
+  }
+}
+
+async function loadFromCache(): Promise<void> {
+  const cached = await readCachedDue(offlineStore).catch(() => null);
+  if (cached === null) {
+    dueFailed.value = true;
+    return;
+  }
+  base.value = cached;
+  offline.value = true;
+  dueFailed.value = false;
+}
 
 async function loadDue(): Promise<void> {
   if (loading) {
@@ -26,25 +68,41 @@ async function loadDue(): Promise<void> {
   }
   loading = true;
   try {
-    due.value = await fetchDueStatus(api);
+    const fresh = await fetchDueStatus(api);
+    base.value = fresh;
+    offline.value = false;
     dueFailed.value = false;
-  } catch {
-    dueFailed.value = true;
+    void cacheDue(offlineStore, fresh).catch(() => undefined);
+  } catch (error) {
+    // Ein abgemeldetes Gerät führt der Handler zur Kopplung, der alte Stand hilft da nicht.
+    if (!(error instanceof ApiError && error.status === 401)) {
+      await loadFromCache();
+    }
   } finally {
     loading = false;
+  }
+  await loadQueue();
+}
+
+async function refreshRanges(): Promise<void> {
+  try {
+    await cacheRanges(offlineStore, await fetchRanges(api));
+  } catch {
+    // Ohne frische Spannen prüft die Erfassung mit den zuletzt gespeicherten.
   }
 }
 
 function tick(): void {
   clock.value = berlinClock(new Date());
   // Bleibt die App über Mitternacht offen, gilt ab dann der neue Tag.
-  if (due.value !== null && clock.value.date !== due.value.today) {
+  if (base.value !== null && !offline.value && clock.value.date !== base.value.today) {
     void loadDue();
   }
 }
 
 function onVisible(): void {
   if (document.visibilityState === 'visible') {
+    void syncer.run();
     void loadDue();
   }
 }
@@ -52,7 +110,10 @@ function onVisible(): void {
 onMounted(async () => {
   timer = setInterval(tick, 1000);
   document.addEventListener('visibilitychange', onVisible);
+  // Nach jeder Übertragung neu laden: Der Server kennt dann den neuen Stand.
+  unsubscribe = syncer.subscribe(() => void loadDue());
   void loadDue();
+  void refreshRanges();
   try {
     status.value = await fetchStatus();
   } catch {
@@ -62,6 +123,7 @@ onMounted(async () => {
 
 onUnmounted(() => {
   clearInterval(timer);
+  unsubscribe?.();
   document.removeEventListener('visibilitychange', onVisible);
 });
 </script>
@@ -78,6 +140,23 @@ onUnmounted(() => {
 
     <main v-if="due" class="stack">
       <p class="today" data-test="today">{{ formatWeekdayDayMonth(due.today) }}</p>
+      <p v-if="offline" class="notice" role="status" data-test="offline">{{ t('homeOffline') }}</p>
+      <p v-if="pendingCount > 0" class="notice" role="status" data-test="pending">
+        {{
+          pendingCount === 1
+            ? t('homePendingOne')
+            : t('homePendingMany', { count: String(pendingCount) })
+        }}
+      </p>
+      <section v-if="toCheck.length > 0" class="card stack" data-test="to-check">
+        <h2 class="section-title">{{ t('homeCheckTitle') }}</h2>
+        <div v-for="entry in toCheck" :key="entry.readingDate" class="missed-row">
+          <span>{{ t('homeCheckEntry', { date: formatDayMonth(entry.readingDate) }) }}</span>
+          <RouterLink :to="`/capture/${entry.readingDate}`" class="button button--small">
+            {{ t('homeCheckOpen') }}
+          </RouterLink>
+        </div>
+      </section>
       <template v-if="open?.state === 'today'">
         <section class="card stack" data-test="due-today">
           <h1 class="home-title">{{ t('homeDueToday') }}</h1>
@@ -155,6 +234,9 @@ onUnmounted(() => {
                 })
               : t('homeLastReading', { date: formatDayMonth(due.last_reading.reading_date) })
           }}
+        </p>
+        <p v-if="due.lastReadingPending" data-test="last-pending">
+          {{ t('homeLastReadingPending') }}
         </p>
         <dl class="values">
           <div>

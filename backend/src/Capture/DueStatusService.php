@@ -28,7 +28,7 @@ final class DueStatusService
     /**
      * @return array{today: string, target_time: string,
      *     open: ?array{reading_date: string, state: string, window_end: string},
-     *     missed: list<string>, next: string, last_reading: ?array<string, mixed>}
+     *     missed: list<string>, next: string, last_reading: ?array<string, mixed>, recorded: list<string>}
      */
     public function status(): array
     {
@@ -36,7 +36,8 @@ final class DueStatusService
         $today = $this->clock->now()->setTimezone(new DateTimeZone(Bootstrap::TIMEZONE))->format('Y-m-d');
         // Ab der Mitte vor dem Stichtag zählt schon der kommende Stichtag; er liegt dann nach heute.
         $until = max($today, ReadingDate::forReadDay($today)->toDateString());
-        $due = DueDates::compute($today, $this->readings->findDatesBetween(DueDates::windowStart($today), $until));
+        $recorded = $this->readings->findDatesBetween(DueDates::windowStart($today), $until);
+        $due = DueDates::compute($today, $recorded);
         $open = $due->currentOpen ? [
             'reading_date' => $due->current->toDateString(),
             'state' => $due->state(),
@@ -50,6 +51,8 @@ final class DueStatusService
             'missed' => array_map(static fn (ReadingDate $date): string => $date->toDateString(), $due->missed),
             'next' => $due->next()->toDateString(),
             'last_reading' => self::lastReading($this->readings->findLatest()),
+            // Damit die App ohne Netz selbst ausrechnen kann, was offen ist (SPEC 5.6).
+            'recorded' => $recorded,
         ];
     }
 

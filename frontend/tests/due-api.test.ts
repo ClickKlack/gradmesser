@@ -16,6 +16,7 @@ const valid: DueStatus = {
     min_tenths: null,
     max_tenths: 12,
   },
+  recorded: ['2026-12-10'],
 };
 
 function client(result: unknown): ApiClient & { request: ReturnType<typeof vi.fn> } {
@@ -31,7 +32,7 @@ describe('fetchDueStatus', () => {
   });
 
   it('akzeptiert eine leere Datenbank', async () => {
-    const empty = { ...valid, open: null, missed: [], last_reading: null };
+    const empty = { ...valid, open: null, missed: [], last_reading: null, recorded: [] };
 
     await expect(fetchDueStatus(client(empty))).resolves.toEqual(empty);
   });
@@ -41,6 +42,8 @@ describe('fetchDueStatus', () => {
     'text',
     { ...valid, today: '20.12.2026' },
     { ...valid, target_time: '17 Uhr' },
+    { ...valid, recorded: undefined },
+    { ...valid, recorded: ['10.12.2026'] },
     { ...valid, target_time: 17 },
     { ...valid, open: 'heute' },
     { ...valid, open: { ...valid.open, state: 'bald' } },

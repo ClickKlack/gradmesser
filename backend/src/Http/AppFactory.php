@@ -20,6 +20,7 @@ use Gradmesser\Http\Action\OwnPairingCodeAction;
 use Gradmesser\Http\Action\RedeemPairingCodeAction;
 use Gradmesser\Http\Action\DueStatusAction;
 use Gradmesser\Http\Action\PutReadingAction;
+use Gradmesser\Http\Action\ReadingRangesAction;
 use Gradmesser\Http\Action\SettingsAction;
 use Gradmesser\Http\Action\ShowSessionAction;
 use Gradmesser\Http\Action\StatusAction;
@@ -108,6 +109,7 @@ final class AppFactory
             $api->group('', function (RouteCollectorProxy $signedIn): void {
                 $signedIn->get('/session', ShowSessionAction::class);
                 $signedIn->get('/due', DueStatusAction::class);
+                $signedIn->get('/readings/ranges', ReadingRangesAction::class);
                 $signedIn->put('/readings/{date}', PutReadingAction::class);
                 $signedIn->get('/settings', SettingsAction::class . ':show');
                 $signedIn->put('/settings/target-time', SettingsAction::class . ':updateTargetTime');

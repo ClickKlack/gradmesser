@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { api } from '../api/client';
-import { saveReading, type Comparison, type Reading } from '../api/readings';
-import { periodStart, readingWindow } from '../calendar';
+import type { SlotRange } from '../api/ranges';
+import type { Comparison, Reading, ReadingRequest } from '../api/readings';
+import { periodStart, readingWindow, slotOf } from '../calendar';
 import {
   clearDraft,
   loadDraft,
@@ -15,7 +15,16 @@ import ValueEntry from '../components/ValueEntry.vue';
 import { formatDayMonth, formatTenths, formatWeekdayDayMonth } from '../format';
 import { t } from '../i18n';
 import type { TextKey } from '../locales/de';
-import { localWarnings, warningText, type Values, type Warning } from '../plausibility';
+import { offlineStore, syncer } from '../offline';
+import { readCachedRanges } from '../offline/due-cache';
+import type { QueuedReading } from '../offline/store';
+import {
+  localWarnings,
+  rangeWarnings,
+  warningText,
+  type Values,
+  type Warning,
+} from '../plausibility';
 import { berlinClock } from '../target-time';
 import { createUuid } from '../uuid';
 import { shiftTime } from '../capture-time';
@@ -25,7 +34,9 @@ const router = useRouter();
 
 type Field = 'current' | 'min' | 'max';
 type Screen =
+  | { kind: 'loading' }
   | { kind: 'step' }
+  | { kind: 'queued' }
   | { kind: 'confirm'; warnings: Warning[] }
   | { kind: 'conflict'; server: Reading | null }
   | { kind: 'saved'; comparison: Comparison }
@@ -52,7 +63,9 @@ function newDraft(): CaptureDraft {
 }
 
 const draft = ref<CaptureDraft>(loadDraft(props.date) ?? newDraft());
-const screen = ref<Screen>({ kind: 'step' });
+const screen = ref<Screen>({ kind: 'loading' });
+const rejected = ref(false);
+const range = ref<SlotRange | undefined>(undefined);
 const saving = ref(false);
 const confirmed = ref(false);
 const backToReview = ref(false);
@@ -127,44 +140,108 @@ function submitMoment(known: boolean): void {
   advance();
 }
 
+/** Entwurf aus einem Eintrag der Warteschlange, um ihn zu prüfen oder zu ändern. */
+function draftFrom(request: ReadingRequest): CaptureDraft {
+  return {
+    readingDate: props.date,
+    step: 'review',
+    readOn: request.read_on,
+    readingTime: request.reading_time,
+    current: request.current_tenths,
+    min: request.min_tenths,
+    max: request.max_tenths,
+    clientUuid: request.client_uuid,
+    version: request.version,
+  };
+}
+
+/** Zeigt, was mit einem schon gespeicherten Eintrag ist (SPEC 5.6). */
+function resume(entry: QueuedReading): void {
+  draft.value = draftFrom(entry.request);
+  confirmed.value = entry.request.confirmed;
+  const state = entry.state;
+  if (state.kind === 'pending') {
+    screen.value = { kind: 'queued' };
+  } else if (state.kind === 'confirm') {
+    screen.value = { kind: 'confirm', warnings: state.warnings };
+  } else if (state.kind === 'conflict') {
+    screen.value = { kind: 'conflict', server: state.server };
+  } else {
+    rejected.value = true;
+    screen.value = { kind: 'step' };
+  }
+}
+
+onMounted(async () => {
+  const [entry, ranges] = await Promise.all([
+    offlineStore.get(props.date).catch(() => undefined),
+    readCachedRanges(offlineStore).catch(() => null),
+  ]);
+  const { month, slot } = slotOf(props.date);
+  range.value = ranges?.find((candidate) => candidate.month === month && candidate.slot === slot);
+  if (entry === undefined) {
+    screen.value = { kind: 'step' };
+  } else {
+    resume(entry);
+  }
+});
+
+function request(): ReadingRequest {
+  return {
+    client_uuid: draft.value.clientUuid,
+    version: draft.value.version,
+    read_on: draft.value.readOn ?? null,
+    reading_time: draft.value.readingTime ?? null,
+    current_tenths: values.value.current,
+    min_tenths: values.value.min,
+    max_tenths: values.value.max,
+    confirmed: confirmed.value,
+  };
+}
+
 async function save(withConfirmation: boolean): Promise<void> {
   confirmed.value = confirmed.value || withConfirmation;
-  const local = localWarnings(values.value);
+  const local = [...localWarnings(values.value), ...rangeWarnings(values.value, range.value)];
   if (local.length > 0 && !confirmed.value) {
     screen.value = { kind: 'confirm', warnings: local };
     return;
   }
   saving.value = true;
-  try {
-    const outcome = await saveReading(api, props.date, {
-      client_uuid: draft.value.clientUuid,
-      version: draft.value.version,
-      read_on: draft.value.readOn ?? null,
-      reading_time: draft.value.readingTime ?? null,
-      current_tenths: values.value.current,
-      min_tenths: values.value.min,
-      max_tenths: values.value.max,
-      confirmed: confirmed.value,
-    });
-    if (outcome.kind === 'saved') {
-      clearDraft(props.date);
-      screen.value = { kind: 'saved', comparison: outcome.comparison };
-    } else if (outcome.kind === 'confirm') {
-      screen.value = { kind: 'confirm', warnings: outcome.warnings };
-    } else {
-      screen.value = { kind: 'conflict', server: outcome.server };
-    }
-  } catch {
+  rejected.value = false;
+  const outcome = await syncer.submit(props.date, request(), new Date());
+  saving.value = false;
+  if (outcome.kind === 'saved' || outcome.kind === 'offline' || outcome.kind === 'signedOut') {
+    // Ab hier hält die Warteschlange die Werte, der Entwurf wird nicht mehr gebraucht.
+    clearDraft(props.date);
+  }
+  if (outcome.kind === 'saved') {
+    screen.value = { kind: 'saved', comparison: outcome.comparison };
+  } else if (outcome.kind === 'offline' || outcome.kind === 'signedOut') {
+    screen.value = { kind: 'queued' };
+  } else if (outcome.kind === 'confirm') {
+    screen.value = { kind: 'confirm', warnings: outcome.warnings };
+  } else if (outcome.kind === 'conflict') {
+    screen.value = { kind: 'conflict', server: outcome.server };
+  } else if (outcome.kind === 'rejected') {
+    rejected.value = true;
+    screen.value = { kind: 'step' };
+    update({ step: 'review' });
+  } else {
     screen.value = { kind: 'failed' };
-  } finally {
-    saving.value = false;
   }
 }
 
-function change(): void {
+/**
+ * Zurück zur Kontrollseite. Ein Eintrag, der in der Warteschlange auf eine
+ * Antwort wartet, wird dabei wieder zum Entwurf: Gesendet wird erst nach dem
+ * nächsten Speichern, mit neuem Vorgang.
+ */
+async function change(): Promise<void> {
+  const previous = draft.value.clientUuid;
   confirmed.value = false;
   screen.value = { kind: 'step' };
-  update({ step: 'review' });
+  update({ step: 'review', clientUuid: createUuid() });
+  await offlineStore.remove(props.date, previous).catch(() => undefined);
 }
 
 async function keepMine(server: Reading | null): Promise<void> {
@@ -174,6 +251,7 @@ async function keepMine(server: Reading | null): Promise<void> {
 }
 
 async function keepServer(): Promise<void> {
+  await offlineStore.remove(props.date, draft.value.clientUuid).catch(() => undefined);
   clearDraft(props.date);
   await router.push('/');
 }
@@ -228,6 +306,8 @@ function meanText(comparison: Comparison): string | null {
 
     <p v-if="isFuture" class="notice" role="alert">{{ t('captureFuture') }}</p>
 
+    <p v-else-if="screen.kind === 'loading'" role="status">{{ t('captureLoading') }}</p>
+
     <template v-else-if="screen.kind === 'step'">
       <section v-if="draft.step === 'time'" class="stack" data-test="moment">
         <h1 class="capture-title">{{ t('captureTimeQuestion') }}</h1>
@@ -281,6 +361,9 @@ function meanText(comparison: Comparison): string | null {
 
       <section v-else class="stack" data-test="review">
         <h1 class="capture-title">{{ t('captureReviewTitle') }}</h1>
+        <p v-if="rejected" class="notice" role="alert" data-test="rejected">
+          {{ t('captureRejected') }}
+        </p>
         <p>{{ t('captureReviewHint') }}</p>
         <button
           v-for="field in FIELDS"
@@ -375,6 +458,16 @@ function meanText(comparison: Comparison): string | null {
       </button>
       <button type="button" class="button button--secondary" @click="keepServer">
         {{ t('captureKeepServer') }}
+      </button>
+    </section>
+
+    <section v-else-if="screen.kind === 'queued'" class="stack" data-test="queued">
+      <h1 class="capture-title" role="status">{{ t('captureQueuedTitle') }}</h1>
+      <p>{{ t('captureQueuedHint') }}</p>
+      <p class="notice">{{ t('captureResetThermometer') }}</p>
+      <RouterLink to="/" class="button button--primary">{{ t('captureDone') }}</RouterLink>
+      <button type="button" class="button button--secondary" @click="change">
+        {{ t('captureQueuedChange') }}
       </button>
     </section>
 

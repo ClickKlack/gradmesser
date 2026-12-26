@@ -82,3 +82,26 @@ export function periodStart(isoDate: string): string {
   date.setUTCDate(date.getUTCDate() + 1);
   return iso(date);
 }
+
+/** Tag n Tage vor oder nach dem Datum. */
+export function addDays(isoDate: string, days: number): string {
+  return fromDayNumber(dayNumber(isoDate) + days);
+}
+
+/** Der Stichtag selbst oder der nächste danach. */
+export function readingDateOnOrAfter(isoDate: string): string {
+  return isReadingDay(parse(isoDate)) ? isoDate : nextReadingDate(isoDate);
+}
+
+/** Stichtag, in dessen Zeitfenster der Tag liegt (SPEC 4). */
+export function readingDateForDay(isoDate: string): string {
+  const candidate = readingDateOnOrAfter(isoDate);
+  return isoDate < readingWindow(candidate).start ? previousReadingDate(candidate) : candidate;
+}
+
+/** Monat und Slot 1 bis 6, wie die Datenbank sie führt. */
+export function slotOf(readingDate: string): { month: number; slot: number } {
+  const date = parse(readingDate);
+  const index = SLOT_DAYS.indexOf(date.getUTCDate());
+  return { month: date.getUTCMonth() + 1, slot: index === -1 ? 6 : index + 1 };
+}

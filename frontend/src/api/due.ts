@@ -26,6 +26,8 @@ export interface DueStatus {
   missed: string[];
   next: string;
   last_reading: LastReading | null;
+  /** Stichtage mit Ablesung aus den letzten 30 Tagen, für die Rechnung ohne Netz. */
+  recorded: string[];
 }
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -70,7 +72,7 @@ function isOpen(value: unknown): value is OpenReadingDate | null {
   );
 }
 
-function isDueStatus(value: unknown): value is DueStatus {
+export function isDueStatus(value: unknown): value is DueStatus {
   return (
     isRecord(value) &&
     isDate(value.today) &&
@@ -80,7 +82,9 @@ function isDueStatus(value: unknown): value is DueStatus {
     Array.isArray(value.missed) &&
     value.missed.every(isDate) &&
     isDate(value.next) &&
-    isLastReading(value.last_reading)
+    isLastReading(value.last_reading) &&
+    Array.isArray(value.recorded) &&
+    value.recorded.every(isDate)
   );
 }
 

@@ -63,6 +63,7 @@ final class DueStatusApiTest extends TestCase
                     'min_tenths' => -12,
                     'max_tenths' => null,
                 ],
+                'recorded' => ['2026-11-20', '2026-11-25', '2026-11-30', '2026-12-05', '2026-12-10'],
             ],
             AppHarness::json($app->request('GET', '/api/v1/due')),
         );
@@ -92,6 +93,7 @@ final class DueStatusApiTest extends TestCase
         self::assertSame('2027-01-05', $status['next']);
         self::assertContains('2026-12-25', $status['missed']);
         self::assertNull($status['last_reading']['read_on']);
+        self::assertSame(['2026-12-31'], $status['recorded']);
     }
 
     /**

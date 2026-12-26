@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { nextReadingDate, periodStart, previousReadingDate, readingWindow } from '../src/calendar';
+import {
+  addDays,
+  nextReadingDate,
+  periodStart,
+  previousReadingDate,
+  readingDateForDay,
+  readingDateOnOrAfter,
+  readingWindow,
+  slotOf,
+} from '../src/calendar';
 
 describe('Zeitraum seit dem vorigen Stichtag', () => {
   it.each([
@@ -39,5 +48,36 @@ describe('Zeitfenster eines Stichtags', () => {
     expect(nextReadingDate('2026-12-25')).toBe('2026-12-31');
     expect(nextReadingDate('2026-12-31')).toBe('2027-01-05');
     expect(nextReadingDate('2028-02-25')).toBe('2028-02-29');
+  });
+});
+
+describe('Zuordnung eines Tages', () => {
+  it('rechnet Tage über Monats-, Jahres- und Schaltjahrgrenzen', () => {
+    expect(addDays('2026-12-20', -30)).toBe('2026-11-20');
+    expect(addDays('2026-12-31', 1)).toBe('2027-01-01');
+    expect(addDays('2028-03-01', -1)).toBe('2028-02-29');
+  });
+
+  it('findet den Stichtag am Tag selbst oder danach', () => {
+    expect(readingDateOnOrAfter('2026-12-20')).toBe('2026-12-20');
+    expect(readingDateOnOrAfter('2026-12-26')).toBe('2026-12-31');
+    expect(readingDateOnOrAfter('2027-02-26')).toBe('2027-02-28');
+  });
+
+  it('ordnet jeden Tag dem Stichtag seines Zeitfensters zu', () => {
+    expect(readingDateForDay('2026-12-22')).toBe('2026-12-20');
+    expect(readingDateForDay('2026-12-23')).toBe('2026-12-25');
+    expect(readingDateForDay('2026-12-28')).toBe('2026-12-25');
+    expect(readingDateForDay('2026-12-29')).toBe('2026-12-31');
+    expect(readingDateForDay('2027-01-02')).toBe('2026-12-31');
+    expect(readingDateForDay('2027-01-03')).toBe('2027-01-05');
+  });
+
+  it('nennt Monat und Slot wie die Datenbank', () => {
+    expect(slotOf('2026-12-05')).toEqual({ month: 12, slot: 1 });
+    expect(slotOf('2026-12-25')).toEqual({ month: 12, slot: 5 });
+    expect(slotOf('2026-12-31')).toEqual({ month: 12, slot: 6 });
+    expect(slotOf('2028-02-29')).toEqual({ month: 2, slot: 6 });
+    expect(slotOf('2027-02-28')).toEqual({ month: 2, slot: 6 });
   });
 });

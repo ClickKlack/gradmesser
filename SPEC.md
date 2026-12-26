@@ -780,8 +780,9 @@ JSON unter `/api/v1`. Temperaturen als ganze Zehntel, Datumswerte im ISO-Format.
 | GET, PATCH, DELETE | `/devices`, `/devices/{id}` | eigene Geräte anzeigen, umbenennen, entfernen |
 | POST, DELETE | `/session` | Admin an- und abmelden |
 | GET | `/status` | Version und Stand des Servers, ohne Anmeldung |
-| GET | `/due` | fällige und überfällige Stichtage, nächste Ablesung, Richtwert, letzte Ablesung |
+| GET | `/due` | fällige und überfällige Stichtage, nächste Ablesung, Richtwert, letzte Ablesung, erfasste Stichtage der letzten 30 Tage (für die Rechnung ohne Netz) |
 | GET | `/readings?from=&to=` | Liste |
+| GET | `/readings/ranges` | bisherige Spanne je Stichtag (Monat und Slot) für die Plausibilität ohne Netz |
 | GET | `/readings/{date}` | ein Stichtag mit Vergleichswerten |
 | PUT | `/readings/{date}` | anlegen oder ändern, mit `client_uuid` und `version` |
 | DELETE | `/readings/{date}` | nur Admin |

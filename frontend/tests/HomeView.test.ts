@@ -1,12 +1,24 @@
-import { enableAutoUnmount, flushPromises } from '@vue/test-utils';
+import { enableAutoUnmount } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { ApiError } from '../src/api/client';
 import { fetchDueStatus, type DueStatus, type LastReading } from '../src/api/due';
+import { fetchRanges } from '../src/api/ranges';
 import { fetchStatus } from '../src/api/status';
+import { offlineStore, syncer } from '../src/offline';
+import type { QueuedReading, QueueState } from '../src/offline/store';
 import HomeView from '../src/views/HomeView.vue';
 import { mountWithRouter } from './support/mountWithRouter';
+import { settle } from './support/settle';
 
 vi.mock('../src/api/status', () => ({ fetchStatus: vi.fn() }));
-vi.mock('../src/api/due', () => ({ fetchDueStatus: vi.fn() }));
+vi.mock('../src/api/due', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../src/api/due')>()),
+  fetchDueStatus: vi.fn(),
+}));
+vi.mock('../src/api/ranges', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../src/api/ranges')>()),
+  fetchRanges: vi.fn(),
+}));
 
 const base: DueStatus = {
   today: '2026-12-20',
@@ -15,6 +27,7 @@ const base: DueStatus = {
   missed: [],
   next: '2026-12-25',
   last_reading: null,
+  recorded: [],
 };
 const lastReading: LastReading = {
   reading_date: '2026-12-15',
@@ -25,10 +38,28 @@ const lastReading: LastReading = {
   max_tenths: null,
 };
 
+function queued(readingDate: string, state: QueueState = { kind: 'pending' }): QueuedReading {
+  return {
+    readingDate,
+    queuedAt: '2026-12-20T15:45:00.000Z',
+    state,
+    request: {
+      client_uuid: `uuid-${readingDate}`,
+      version: null,
+      read_on: readingDate,
+      reading_time: '16:40',
+      current_tenths: 12,
+      min_tenths: -3,
+      max_tenths: 40,
+      confirmed: false,
+    },
+  };
+}
+
 async function render(due: Partial<DueStatus> = {}) {
   vi.mocked(fetchDueStatus).mockResolvedValue({ ...base, ...due });
   const result = await mountWithRouter(HomeView);
-  await flushPromises();
+  await settle();
   return result.wrapper;
 }
 
@@ -40,6 +71,7 @@ describe('HomeView', () => {
     // 15:55 Uhr in Berlin (Winterzeit, UTC+1).
     vi.setSystemTime(new Date('2026-12-20T14:55:00Z'));
     vi.mocked(fetchDueStatus).mockReset();
+    vi.mocked(fetchRanges).mockReset().mockResolvedValue([]);
     vi.mocked(fetchStatus).mockReset().mockResolvedValue({
       version: '0.1.0',
       build_date: '2026-12-26',
@@ -66,7 +98,7 @@ describe('HomeView', () => {
     vi.mocked(fetchDueStatus).mockRejectedValue(new Error('offline'));
 
     const { wrapper } = await mountWithRouter(HomeView);
-    await flushPromises();
+    await settle();
 
     const alerts = wrapper.findAll('[role="alert"]').map((alert) => alert.text());
     expect(alerts).toHaveLength(2);
@@ -192,12 +224,12 @@ describe('HomeView', () => {
     await render();
     Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true });
     document.dispatchEvent(new Event('visibilitychange'));
-    await flushPromises();
+    await settle();
     expect(fetchDueStatus).toHaveBeenCalledTimes(1);
 
     Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true });
     document.dispatchEvent(new Event('visibilitychange'));
-    await flushPromises();
+    await settle();
     expect(fetchDueStatus).toHaveBeenCalledTimes(2);
   });
 
@@ -216,5 +248,137 @@ describe('HomeView', () => {
     wrapper.unmount();
 
     expect(vi.getTimerCount()).toBe(0);
+  });
+  describe('ohne Netz und mit Warteschlange', () => {
+    it('speichert Stand und Spannen für später', async () => {
+      const ranges = [{ month: 12, slot: 4, current: [-80, 90], min: null, max: null }];
+      vi.mocked(fetchRanges).mockResolvedValue(ranges as never);
+      await render({ recorded: ['2026-12-15'] });
+
+      expect(await offlineStore.readCache('due')).toMatchObject({ recorded: ['2026-12-15'] });
+      expect(await offlineStore.readCache('ranges')).toEqual(ranges);
+    });
+
+    it('zeigt ohne Netz den letzten Stand, gerechnet mit der Uhr des Geräts', async () => {
+      await offlineStore.writeCache('due', {
+        ...base,
+        today: '2026-12-15',
+        recorded: [
+          '2026-11-20',
+          '2026-11-25',
+          '2026-11-30',
+          '2026-12-05',
+          '2026-12-10',
+          '2026-12-15',
+        ],
+        last_reading: lastReading,
+      });
+      vi.mocked(fetchDueStatus).mockRejectedValue(new TypeError('offline'));
+      vi.mocked(fetchRanges).mockRejectedValue(new TypeError('offline'));
+
+      const { wrapper } = await mountWithRouter(HomeView);
+      await settle();
+
+      expect(wrapper.get('[data-test="offline"]').text()).toContain('Kein Internet');
+      expect(wrapper.get('[data-test="today"]').text()).toBe('Sonntag, 20. Dezember');
+      expect(wrapper.find('[data-test="due-today"]').exists()).toBe(true);
+      expect(wrapper.get('[data-test="last-reading"]').text()).toContain('15. Dezember');
+    });
+
+    it('meldet fehlende Verbindung, wenn es keinen gespeicherten Stand gibt', async () => {
+      vi.mocked(fetchDueStatus).mockRejectedValue(new TypeError('offline'));
+
+      const { wrapper } = await mountWithRouter(HomeView);
+      await settle();
+
+      expect(wrapper.text()).toContain('Keine Verbindung');
+      expect(wrapper.find('[data-test="today"]').exists()).toBe(false);
+    });
+
+    it('zeigt einem abgemeldeten Gerät keinen alten Stand', async () => {
+      await offlineStore.writeCache('due', base);
+      vi.mocked(fetchDueStatus).mockRejectedValue(new ApiError(401, 'unauthenticated'));
+
+      const { wrapper } = await mountWithRouter(HomeView);
+      await settle();
+
+      expect(wrapper.find('[data-test="today"]').exists()).toBe(false);
+      expect(wrapper.find('[data-test="offline"]').exists()).toBe(false);
+    });
+
+    it('zählt einen wartenden Eintrag als erfasst und nennt ihn', async () => {
+      await offlineStore.put(queued('2026-12-20'));
+      const wrapper = await render({
+        open: { reading_date: '2026-12-20', state: 'today', window_end: '2026-12-22' },
+        next: '2026-12-20',
+        recorded: [
+          '2026-11-20',
+          '2026-11-25',
+          '2026-11-30',
+          '2026-12-05',
+          '2026-12-10',
+          '2026-12-15',
+        ],
+        last_reading: lastReading,
+      });
+
+      expect(wrapper.get('[data-test="pending"]').text()).toBe(
+        '1 Ablesung wartet auf Übertragung.',
+      );
+      expect(wrapper.find('[data-test="all-done"]').exists()).toBe(true);
+      const last = wrapper.get('[data-test="last-reading"]').text();
+      expect(last).toContain('20. Dezember');
+      expect(last).toContain('Noch nicht übertragen.');
+      expect(wrapper.find('[data-test="offline"]').exists()).toBe(false);
+    });
+
+    it('nennt mehrere wartende Einträge und Einträge zum Ansehen', async () => {
+      await offlineStore.put(queued('2026-12-15'));
+      await offlineStore.put(queued('2026-12-20'));
+      await offlineStore.put(queued('2026-12-10', { kind: 'conflict', server: null }));
+      const wrapper = await render();
+
+      expect(wrapper.get('[data-test="pending"]').text()).toBe(
+        '2 Ablesungen warten auf Übertragung.',
+      );
+      const check = wrapper.get('[data-test="to-check"]');
+      expect(check.text()).toContain('Ablesung vom 10. Dezember');
+      expect(check.get('a[href="/capture/2026-12-10"]').text()).toBe('Ansehen');
+      expect(wrapper.find('[data-test="last-pending"]').exists()).toBe(true);
+    });
+
+    it('überträgt beim Zurückkehren in den Vordergrund und lädt nach einer Übertragung neu', async () => {
+      const run = vi.spyOn(syncer, 'run');
+      await render();
+      Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true });
+      document.dispatchEvent(new Event('visibilitychange'));
+      await settle();
+      expect(run).toHaveBeenCalled();
+      const calls = vi.mocked(fetchDueStatus).mock.calls.length;
+
+      await syncer.submit('2026-12-20', queued('2026-12-20').request, new Date());
+      await settle();
+
+      expect(vi.mocked(fetchDueStatus).mock.calls.length).toBeGreaterThan(calls);
+      run.mockRestore();
+    });
+
+    it('übersteht eine nicht nutzbare IndexedDB', async () => {
+      Object.defineProperty(globalThis, 'indexedDB', {
+        value: undefined,
+        configurable: true,
+        writable: true,
+      });
+      vi.mocked(fetchDueStatus).mockRejectedValueOnce(new TypeError('offline'));
+
+      const { wrapper } = await mountWithRouter(HomeView);
+      await settle();
+      expect(wrapper.text()).toContain('Keine Verbindung');
+
+      vi.mocked(fetchDueStatus).mockResolvedValue(base);
+      document.dispatchEvent(new Event('visibilitychange'));
+      await settle();
+      expect(wrapper.find('[data-test="all-done"]').exists()).toBe(true);
+    });
   });
 });

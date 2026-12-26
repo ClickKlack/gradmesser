@@ -1,12 +1,36 @@
-import { enableAutoUnmount, flushPromises } from '@vue/test-utils';
+import { enableAutoUnmount } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { ApiError } from '../src/api/client';
 import { saveReading, type Comparison, type Reading } from '../src/api/readings';
 import App from '../src/App.vue';
 import { loadDraft, saveDraft } from '../src/capture-draft';
+import { offlineStore } from '../src/offline';
+import type { QueuedReading, QueueState } from '../src/offline/store';
 import { buttonWithText } from './support/buttons';
 import { mountWithRouter } from './support/mountWithRouter';
+import { settle } from './support/settle';
 
 vi.mock('../src/api/readings', () => ({ saveReading: vi.fn() }));
+
+const UUID = '6f1c2a4e-8b3d-4c5e-9f7a-1b2c3d4e5f60';
+
+function queued(state: QueueState): QueuedReading {
+  return {
+    readingDate: '2026-12-20',
+    queuedAt: '2026-12-20T15:45:00.000Z',
+    state,
+    request: {
+      client_uuid: UUID,
+      version: 2,
+      read_on: '2026-12-20',
+      reading_time: '16:40',
+      current_tenths: 80,
+      min_tenths: 20,
+      max_tenths: 90,
+      confirmed: false,
+    },
+  };
+}
 
 const comparison: Comparison = {
   previous_year: { year: 2025, current_tenths: 34 },
@@ -27,7 +51,7 @@ type Wrapper = Awaited<ReturnType<typeof mountWithRouter>>['wrapper'];
 
 async function render(date = '2026-12-20') {
   const result = await mountWithRouter(App, `/capture/${date}`, true);
-  await flushPromises();
+  await settle();
   return result;
 }
 
@@ -85,7 +109,7 @@ describe('CaptureView', () => {
     expect(review.get('[data-test="review-time"]').text()).toBe('Sonntag, 20. Dezember, 16:42 Uhr');
 
     await buttonWithText(wrapper, 'Speichern').trigger('click');
-    await flushPromises();
+    await settle();
 
     expect(lastRequest()).toMatchObject({
       version: null,
@@ -115,7 +139,7 @@ describe('CaptureView', () => {
 
     await enterAll(wrapper, ['8'], ['2'], ['9']);
     await buttonWithText(wrapper, 'Speichern').trigger('click');
-    await flushPromises();
+    await settle();
 
     expect(lastRequest()?.reading_time).toBe('16:42');
   });
@@ -142,7 +166,7 @@ describe('CaptureView', () => {
     expect(wrapper.get('[data-test="review-time"]').text()).toBe('Montag, 21. Dezember, 16:42 Uhr');
 
     await buttonWithText(wrapper, 'Speichern').trigger('click');
-    await flushPromises();
+    await settle();
     expect(lastRequest()).toMatchObject({ read_on: '2026-12-21', reading_time: '16:42' });
   });
 
@@ -182,7 +206,7 @@ describe('CaptureView', () => {
     expect(wrapper.get('[data-test="review-time"]').text()).toBe('Zeitpunkt unbekannt');
     expect(wrapper.text()).not.toContain('5 Min. früher');
     await buttonWithText(wrapper, 'Speichern').trigger('click');
-    await flushPromises();
+    await settle();
     expect(lastRequest()).toMatchObject({ read_on: null, reading_time: null });
   });
 
@@ -257,7 +281,7 @@ describe('CaptureView', () => {
 
     await buttonWithText(wrapper, 'Speichern').trigger('click');
     await buttonWithText(wrapper, 'Stimmt so').trigger('click');
-    await flushPromises();
+    await settle();
     expect(lastRequest()?.confirmed).toBe(true);
     expect(wrapper.find('[data-test="saved"]').exists()).toBe(true);
   });
@@ -271,13 +295,13 @@ describe('CaptureView', () => {
     await enterAll(wrapper, ['8'], ['2'], ['3', '0']);
 
     await buttonWithText(wrapper, 'Speichern').trigger('click');
-    await flushPromises();
+    await settle();
     expect(wrapper.get('[data-test="confirm"]').text()).toContain(
       'So warm war es an einem 20. Dezember noch nie. Stimmt das?',
     );
 
     await buttonWithText(wrapper, 'Stimmt so').trigger('click');
-    await flushPromises();
+    await settle();
     expect(vi.mocked(saveReading).mock.calls).toHaveLength(2);
     expect(lastRequest()?.confirmed).toBe(true);
   });
@@ -287,7 +311,7 @@ describe('CaptureView', () => {
     const { wrapper } = await render();
     await enterAll(wrapper, ['8'], ['2'], ['9']);
     await buttonWithText(wrapper, 'Speichern').trigger('click');
-    await flushPromises();
+    await settle();
     const firstUuid = lastRequest()?.client_uuid;
 
     const conflict = wrapper.get('[data-test="conflict"]');
@@ -296,7 +320,7 @@ describe('CaptureView', () => {
     expect(conflict.text()).toContain('Temperatur jetzt: 5,0 °C');
 
     await buttonWithText(wrapper, 'Meine Werte speichern').trigger('click');
-    await flushPromises();
+    await settle();
     expect(lastRequest()?.version).toBe(1);
     expect(lastRequest()?.client_uuid).not.toBe(firstUuid);
     expect(wrapper.find('[data-test="saved"]').exists()).toBe(true);
@@ -307,29 +331,150 @@ describe('CaptureView', () => {
     const { wrapper, router } = await render();
     await enterAll(wrapper, ['8'], ['2'], ['9']);
     await buttonWithText(wrapper, 'Speichern').trigger('click');
-    await flushPromises();
+    await settle();
     expect(wrapper.get('[data-test="conflict"]').text()).toContain('Temperatur jetzt: –');
 
     await buttonWithText(wrapper, 'Gespeicherte Werte behalten').trigger('click');
-    await flushPromises();
+    await settle();
 
     expect(router.currentRoute.value.path).toBe('/');
     expect(loadDraft('2026-12-20')).toBeNull();
   });
 
-  it('meldet fehlende Verbindung und versucht es erneut', async () => {
+  it('speichert ohne Netz auf dem Gerät und meldet das in Klartext', async () => {
     vi.mocked(saveReading).mockRejectedValueOnce(new TypeError('offline'));
     const { wrapper } = await render();
     await enterAll(wrapper, ['8'], ['2'], ['9']);
     await buttonWithText(wrapper, 'Speichern').trigger('click');
-    await flushPromises();
+    await settle();
+
+    expect(wrapper.get('[data-test="queued"]').text()).toContain(
+      'Gespeichert. Wird übertragen, sobald Internet da ist.',
+    );
+    expect(loadDraft('2026-12-20')).toBeNull();
+    const entry = await offlineStore.get('2026-12-20');
+    expect(entry?.state).toEqual({ kind: 'pending' });
+    expect(entry?.request.current_tenths).toBe(80);
+    expect(entry?.request.reading_time).toBe('16:42');
+  });
+
+  it('zeigt einen wartenden Eintrag beim erneuten Öffnen und lässt ihn ändern', async () => {
+    await offlineStore.put(queued({ kind: 'pending' }));
+    const { wrapper } = await render();
+    expect(wrapper.find('[data-test="queued"]').exists()).toBe(true);
+
+    await buttonWithText(wrapper, 'Werte ändern').trigger('click');
+    await settle();
+
+    expect(wrapper.find('[data-test="review"]').exists()).toBe(true);
+    expect(wrapper.get('[data-test="review-current"]').text()).toContain('8,0 °C');
+    expect(await offlineStore.get('2026-12-20')).toBeUndefined();
+    expect(loadDraft('2026-12-20')?.clientUuid).not.toBe(UUID);
+
+    await buttonWithText(wrapper, 'Speichern').trigger('click');
+    await settle();
+    expect(lastRequest()?.client_uuid).not.toBe(UUID);
+    expect(lastRequest()?.version).toBe(2);
+    expect(wrapper.find('[data-test="saved"]').exists()).toBe(true);
+  });
+
+  it('zeigt eine Rückfrage des Servers aus der Übertragung im Hintergrund', async () => {
+    await offlineStore.put(
+      queued({
+        kind: 'confirm',
+        warnings: [{ code: 'min_above_max', field: null, limit_tenths: null }],
+      }),
+    );
+    const { wrapper } = await render();
+
+    expect(wrapper.get('[data-test="confirm"]').text()).toContain('tiefste Wert');
+    await buttonWithText(wrapper, 'Stimmt so').trigger('click');
+    await settle();
+    expect(lastRequest()).toMatchObject({ client_uuid: UUID, confirmed: true });
+  });
+
+  it('zeigt einen Konflikt aus der Übertragung im Hintergrund', async () => {
+    await offlineStore.put(queued({ kind: 'conflict', server }));
+    const { wrapper, router } = await render();
+
+    expect(wrapper.get('[data-test="conflict"]').text()).toContain('Temperatur jetzt: 5,0 °C');
+    await buttonWithText(wrapper, 'Gespeicherte Werte behalten').trigger('click');
+    await settle();
+    expect(await offlineStore.get('2026-12-20')).toBeUndefined();
+    expect(router.currentRoute.value.path).toBe('/');
+  });
+
+  it('meldet eine abgelehnte Ablesung auf der Kontrollseite', async () => {
+    await offlineStore.put(queued({ kind: 'rejected', code: 'future_date' }));
+    const { wrapper } = await render();
+
+    expect(wrapper.get('[data-test="rejected"]').text()).toContain('nicht angenommen');
+    expect(wrapper.find('[data-test="review"]').exists()).toBe(true);
+  });
+
+  it('meldet eine Ablehnung direkt beim Speichern', async () => {
+    vi.mocked(saveReading).mockRejectedValueOnce(new ApiError(422, 'future_date'));
+    const { wrapper } = await render();
+    await enterAll(wrapper, ['8'], ['2'], ['9']);
+    await buttonWithText(wrapper, 'Speichern').trigger('click');
+    await settle();
+
+    expect(wrapper.get('[data-test="rejected"]').text()).toContain('nicht angenommen');
+    expect((await offlineStore.get('2026-12-20'))?.state).toEqual({
+      kind: 'rejected',
+      code: 'future_date',
+    });
+
+    await buttonWithText(wrapper, 'Speichern').trigger('click');
+    await settle();
+    expect(wrapper.find('[data-test="rejected"]').exists()).toBe(false);
+    expect(wrapper.find('[data-test="saved"]').exists()).toBe(true);
+  });
+
+  it('prüft ohne Netz gegen die gespeicherten Spannen des Stichtags', async () => {
+    await offlineStore.writeCache('ranges', [
+      { month: 12, slot: 4, current: [-80, 90], min: [-120, 40], max: [10, 140] },
+    ]);
+    const { wrapper } = await render();
+    await enterAll(wrapper, ['1', '5', '0'], ['2'], ['1', '5', '0']);
+    await buttonWithText(wrapper, 'Speichern').trigger('click');
+    await settle();
+
+    const confirm = wrapper.get('[data-test="confirm"]');
+    expect(confirm.findAll('.warning-text')).toHaveLength(1);
+    expect(confirm.text()).toContain('20. Dezember');
+    expect(saveReading).not.toHaveBeenCalled();
+  });
+
+  it('meldet fehlende Verbindung, wenn das Gerät nichts speichern kann', async () => {
+    vi.mocked(saveReading).mockRejectedValueOnce(new TypeError('offline'));
+    const { wrapper } = await render();
+    await enterAll(wrapper, ['8'], ['2'], ['9']);
+    Object.defineProperty(globalThis, 'indexedDB', {
+      value: undefined,
+      configurable: true,
+      writable: true,
+    });
+    await buttonWithText(wrapper, 'Speichern').trigger('click');
+    await settle();
 
     expect(wrapper.get('[role="alert"]').text()).toContain('Keine Verbindung');
     expect(loadDraft('2026-12-20')).not.toBeNull();
 
     await buttonWithText(wrapper, 'Noch einmal versuchen').trigger('click');
-    await flushPromises();
+    await settle();
     expect(wrapper.find('[data-test="saved"]').exists()).toBe(true);
+  });
+
+  it('beginnt die Eingabe auch ohne nutzbare IndexedDB', async () => {
+    Object.defineProperty(globalThis, 'indexedDB', {
+      value: undefined,
+      configurable: true,
+      writable: true,
+    });
+    const { wrapper } = await render();
+
+    expect(wrapper.get('h1').text()).toBe('Temperatur jetzt');
   });
 
   it('macht nach einem Abbruch an derselben Stelle weiter', async () => {
@@ -348,7 +493,7 @@ describe('CaptureView', () => {
     expect(wrapper.get('h1').text()).toBe('Höchster Wert (HT)');
     await enter(wrapper, ['9']);
     await buttonWithText(wrapper, 'Speichern').trigger('click');
-    await flushPromises();
+    await settle();
 
     expect(lastRequest()).toMatchObject({
       client_uuid: '11111111-1111-4111-8111-111111111111',
@@ -370,7 +515,7 @@ describe('CaptureView', () => {
     const { wrapper } = await render();
     await enterAll(wrapper, ['8'], ['2'], ['9']);
     await buttonWithText(wrapper, 'Speichern').trigger('click');
-    await flushPromises();
+    await settle();
 
     const saved = wrapper.get('[data-test="saved"]').text();
     expect(saved).not.toContain('Vor einem Jahr');
@@ -389,7 +534,7 @@ describe('CaptureView', () => {
     const { wrapper } = await render();
     await enterAll(wrapper, ['8'], ['2'], ['9']);
     await buttonWithText(wrapper, 'Speichern').trigger('click');
-    await flushPromises();
+    await settle();
 
     const saved = wrapper.get('[data-test="saved"]').text();
     expect(saved).toContain('Vor einem Jahr: 3,4 °C');

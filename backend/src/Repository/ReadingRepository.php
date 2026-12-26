@@ -111,6 +111,30 @@ final class ReadingRepository
         return $byYear;
     }
 
+    /**
+     * Werte aller Stichtage, gruppiert nach (month, slot), für die Spannen der Plausibilität.
+     *
+     * @return array<string, list<ReadingValues>> "month-slot" => Werte aller Jahre
+     */
+    public function findValuesBySlot(): array
+    {
+        $statement = $this->pdo->prepare(
+            'SELECT month, slot, current_tenths, min_tenths, max_tenths FROM readings ORDER BY month, slot, year'
+        );
+        $statement->execute();
+        $bySlot = [];
+        foreach ($statement->fetchAll() as $row) {
+            /** @var array{month: int, slot: int, current_tenths: ?int, min_tenths: ?int, max_tenths: ?int} $row */
+            $bySlot[$row['month'] . '-' . $row['slot']][] = new ReadingValues(
+                $row['current_tenths'],
+                $row['min_tenths'],
+                $row['max_tenths'],
+            );
+        }
+
+        return $bySlot;
+    }
+
     public function insertFromApp(ReadingDate $date, ReadMoment $readAt, ReadingValues $values): int
     {
         $now = Timestamp::format($this->clock->now());
