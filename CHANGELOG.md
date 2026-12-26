@@ -2,6 +2,10 @@
 
 Jeder Eintrag beschreibt in Alltagssprache, was sich für die Nutzer ändert. Die Über-Seite zeigt die letzten fünf Einträge.
 
+## 0.3.0 – 2026-12-26
+
+- Alle Ablesungen seit 1979 lassen sich aus der Excel-Liste übernehmen, mit den bekannten Uhrzeiten vom Zettel.
+
 ## 0.2.0 – 2026-12-26
 
 - Die App hat jetzt eine Datenbank, in der später alle Ablesungen seit 1979 liegen.

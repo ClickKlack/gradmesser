@@ -1,0 +1,81 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+// Import der Historie aus der Excel-Liste (SPEC 10). Zeigt zuerst nur die Vorschau.
+// Geschrieben wird erst mit --apply.
+
+use Gradmesser\Bootstrap;
+use Gradmesser\Clock\SystemClock;
+use Gradmesser\Database\Migrator;
+use Gradmesser\Format\GermanFormat;
+use Gradmesser\Import\ImportException;
+use Gradmesser\Import\ImportPlanner;
+use Gradmesser\Import\ImportWriter;
+use Gradmesser\Import\PreviewFormatter;
+use Gradmesser\Import\ReadingTimes;
+use Gradmesser\Import\WorkbookLoader;
+use Gradmesser\Import\WorkbookParser;
+use Gradmesser\Repository\ReadingRepository;
+
+$projectRoot = dirname(__DIR__);
+require $projectRoot . '/vendor/autoload.php';
+
+$options = getopt('', ['file:', 'times:', 'apply', 'help']);
+// getopt übergeht unbekannte Argumente still, deshalb hier eigene Prüfung.
+$known = ['--apply', '--help'];
+foreach (array_slice($argv, 1) as $argument) {
+    if (!in_array($argument, $known, true) && preg_match('/^--(file|times)=.+$/', $argument) !== 1) {
+        fwrite(STDERR, "Aufruf: bin/import [--file=<xlsx>] [--times=<csv>] [--apply]\n");
+        exit(2);
+    }
+}
+if (isset($options['help'])) {
+    echo "Aufruf: bin/import [--file=<xlsx>] [--times=<csv>] [--apply]\n"
+        . "Standard: local/Temperaturen.xlsx und local/reading-times.csv. Ohne --apply nur Vorschau.\n";
+    exit(0);
+}
+
+$file = is_string($options['file'] ?? null) ? $options['file'] : $projectRoot . '/local/Temperaturen.xlsx';
+$timesFile = is_string($options['times'] ?? null) ? $options['times'] : null;
+
+try {
+    $configPath = getenv('GRADMESSER_CONFIG');
+    $bootstrap = new Bootstrap($projectRoot, $configPath === false ? null : $configPath);
+    $pdo = $bootstrap->openDatabase($bootstrap->loadConfig());
+    $clock = new SystemClock();
+    if ((new Migrator($pdo, $projectRoot . '/backend/migrations', $clock))->pending() !== []) {
+        fwrite(STDERR, "Die Datenbank ist nicht aktuell. Bitte zuerst bin/migrate ausführen.\n");
+        exit(1);
+    }
+
+    $readings = (new WorkbookParser())->parse(WorkbookLoader::load($file));
+
+    // Fehlt die Standarddatei, bleiben die Uhrzeiten leer (SPEC 10.4). Eine
+    // ausdrücklich genannte Datei muss dagegen existieren.
+    $timesPath = $timesFile ?? $projectRoot . '/local/reading-times.csv';
+    if ($timesFile !== null && !is_file($timesFile)) {
+        throw new ImportException(['Die Datei mit Uhrzeiten fehlt: ' . $timesFile]);
+    }
+    $times = is_file($timesPath) ? ReadingTimes::parse((string) file_get_contents($timesPath)) : [];
+
+    $repository = new ReadingRepository($pdo, $clock);
+    $plan = (new ImportPlanner())->plan($readings, $times, $repository->findAll());
+    echo PreviewFormatter::format($plan);
+
+    if (!isset($options['apply'])) {
+        echo "\nNur Vorschau. Zum Schreiben: bin/import --apply\n";
+        exit(0);
+    }
+    if (!$plan->hasChanges()) {
+        echo "\nNichts zu schreiben.\n";
+        exit(0);
+    }
+    (new ImportWriter($repository))->write($plan);
+    echo "\nGeschrieben: " . GermanFormat::number(count($plan->inserts)) . ' neu, '
+        . GermanFormat::number(count($plan->updates)) . " aktualisiert.\n";
+} catch (Throwable $exception) {
+    fwrite(STDERR, $exception->getMessage() . "\n");
+    exit(1);
+}

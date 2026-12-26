@@ -234,7 +234,7 @@ final class SchemaTest extends TestCase
         $this->insertReading(['reading_date' => '2026-12-20']);
         $this->pdo->prepare(
             'INSERT INTO reading_history (reading_id, reading_date, old_values, new_values, changed_at, actor)'
-            . " VALUES (1, '2026-12-20', NULL, '{\"current_tenths\":59}', ?, 'user')"
+            . " VALUES (1, '2026-12-20', NULL, '{\"current_tenths\":46}', ?, 'user')"
         )->execute([self::NOW]);
 
         $this->pdo->exec('DELETE FROM readings');
@@ -330,9 +330,9 @@ final class SchemaTest extends TestCase
             'year' => 2026,
             'month' => 12,
             'slot' => 4,
-            'current_tenths' => 59,
-            'min_tenths' => -18,
-            'max_tenths' => 88,
+            'current_tenths' => 46,
+            'min_tenths' => -14,
+            'max_tenths' => 83,
             'source' => 'app',
             'created_at' => self::NOW,
             'updated_at' => self::NOW,

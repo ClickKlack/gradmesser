@@ -56,6 +56,19 @@ Erzeugt `build-info.json` (Version, Datum, Commit-Kürzel) und die Oberfläche i
 
 SQLite, eine Datei außerhalb des Webroots. Migrationen liegen als nummerierte SQL-Dateien in `backend/migrations/` (`0001_name.sql`) und sind nach dem Merge unveränderlich: `bin/migrate` bricht ab, wenn sich eine ausgeführte Datei geändert hat. Korrekturen kommen als neue Migration. Zeitpunkte stehen in UTC (`2026-12-20T16:00:00Z`), Stichtage als reines Datum, Temperaturen als ganze Zehntelgrad.
 
+## Import der Historie
+
+Die Excel-Liste und die Uhrzeiten vom Zettel liegen nur lokal (`local/Temperaturen.xlsx`, `local/reading-times.csv`).
+
+```sh
+bin/import           # Vorschau: Anzahl, Lücken, was neu ist, was bleibt
+bin/import --apply   # schreibt in einer Transaktion
+```
+
+Andere Dateien: `--file=<xlsx>`, `--times=<csv>`. Ein erneuter Import überschreibt nie Werte, die in der App erfasst oder geändert wurden. Abweichungen zeigt die Vorschau. Die Werte werden unverändert übernommen, ohne Plausibilitätsprüfung.
+
+Der Referenztest (`backend/tests/Reference`) prüft den Import gegen `local/reference-values.md` und wird übersprungen, wenn die Dateien fehlen, etwa in der CI.
+
 ## Versionen
 
 Einzige Quelle ist die Datei `VERSION`. Jeder Commit erhöht sie genau einmal, bekommt einen Eintrag in `CHANGELOG.md` und automatisch den Tag `v<Version>`. Einzelheiten in [CLAUDE.md](CLAUDE.md), Kapitel 6.
