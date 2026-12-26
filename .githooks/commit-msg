@@ -1,0 +1,2 @@
+#!/bin/sh
+exec php bin/git-hook commit-msg "$1"

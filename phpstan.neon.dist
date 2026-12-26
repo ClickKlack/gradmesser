@@ -1,0 +1,9 @@
+parameters:
+    level: 8
+    paths:
+        - backend/src
+        - backend/tests
+        - bin
+        - public/index.php
+        - config.example.php
+    tmpDir: build/phpstan

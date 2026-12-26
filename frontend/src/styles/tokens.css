@@ -1,0 +1,29 @@
+/* Gestaltungswerte nach SPEC 6.2. Kontraste dort sind Pflicht, Werte nur hier ändern. */
+:root {
+  --color-background: #eef4f7;
+  --color-surface: #ffffff;
+  --color-text: #10222e;
+  --color-primary: #0b4a6f;
+  --color-primary-dark: #07324c;
+  --color-min: #184f94;
+  --color-max: #8a3600;
+  --color-secondary: #cfe0ea;
+  --color-notice: #ffe2b8;
+  --color-error: #8f1d14;
+  --color-disabled: #cbd6dc;
+  --color-line: #d5e0e6;
+  --color-comparison: #6b7f8b;
+  --color-key-edge: #b5c8d3;
+
+  --space-8: 0.5rem;
+  --space-12: 0.75rem;
+  --space-16: 1rem;
+  --space-20: 1.25rem;
+  --space-24: 1.5rem;
+  --space-32: 2rem;
+
+  --radius-large: 1rem;
+  --radius-small: 0.75rem;
+
+  --font-family: 'Source Sans 3', Verdana, sans-serif;
+}

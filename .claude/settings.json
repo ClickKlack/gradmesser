@@ -1,0 +1,23 @@
+{
+  "permissions": {
+    "ask": [
+      "Bash(git commit:*)",
+      "Bash(git merge:*)",
+      "Bash(git push:*)",
+      "Bash(gh pr merge:*)",
+      "Bash(bin/deploy:*)",
+      "Bash(./bin/deploy:*)",
+      "Bash(bin/prod-write:*)",
+      "Bash(./bin/prod-write:*)"
+    ],
+    "deny": [
+      "Read(local/deploy.env)",
+      "Read(local/production.env)",
+      "Read(local/config.php)",
+      "Bash(git push --force:*)",
+      "Bash(git push -f:*)",
+      "Bash(git commit --no-verify:*)",
+      "Bash(git commit -n:*)"
+    ]
+  }
+}

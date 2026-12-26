@@ -1,0 +1,28 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+// Erzeugt build-info.json aus VERSION, heutigem Datum und Commit-Kürzel (SPEC 6.5).
+
+use Gradmesser\Bootstrap;
+use Gradmesser\Build\BuildInfo;
+use Gradmesser\Tooling\ProcessCommandRunner;
+
+$projectRoot = dirname(__DIR__);
+require $projectRoot . '/vendor/autoload.php';
+
+$commit = (new ProcessCommandRunner($projectRoot))->capture(['git', 'rev-parse', '--short=7', 'HEAD']);
+if (!$commit->succeeded()) {
+    fwrite(STDERR, "Commit-Kürzel ließ sich nicht ermitteln.\n");
+    exit(1);
+}
+
+$buildInfo = BuildInfo::fromArray([
+    'version' => trim((string) file_get_contents($projectRoot . '/VERSION')),
+    'build_date' => (new DateTimeImmutable('now', new DateTimeZone(Bootstrap::TIMEZONE)))->format('Y-m-d'),
+    'commit' => trim($commit->output),
+]);
+$json = json_encode($buildInfo->toArray(), JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR) . "\n";
+file_put_contents($projectRoot . '/build-info.json', $json);
+echo 'build-info.json: ' . $buildInfo->version . ' (' . $buildInfo->commit . ")\n";

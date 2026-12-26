@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <g fill="#ffffff" transform="translate(-26 -8)">
+    <path fill-rule="evenodd" d="M256 60A62 62 0 0 0 194 122V300A92 92 0 1 0 318 300V122A62 62 0 0 0 256 60ZM256 96A26 26 0 0 1 282 122V318A56 56 0 1 1 230 318V122A26 26 0 0 1 256 96Z"/>
+    <rect x="243" y="200" width="26" height="160" rx="13"/><circle cx="256" cy="366" r="32"/>
+    <path d="M356 130H416M356 196H396M356 262H416" stroke="#ffffff" stroke-width="28" stroke-linecap="round" fill="none"/>
+  </g>
+</svg>

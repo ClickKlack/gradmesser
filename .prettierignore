@@ -1,0 +1,10 @@
+vendor/
+node_modules/
+public/
+build/
+local/
+*.md
+*.php
+composer.json
+composer.lock
+package-lock.json
