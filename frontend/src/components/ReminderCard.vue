@@ -14,7 +14,8 @@ import { dismissReminderOffer } from '../reminder-offer';
 import { currentSession } from '../session';
 
 /** Erinnerung ein- und ausschalten und Zeiten einstellen (SPEC 5.7). */
-const LEAD_OPTIONS = Array.from({ length: 12 }, (_, index) => (index + 1) * 5);
+// Im Takt des Crons (SPEC 9a), sonst läge kein Lauf im Fenster vor der Ablesezeit.
+const LEAD_OPTIONS = [15, 30, 45, 60];
 
 const settings = ref<Settings | null>(null);
 const support = ref<PushSupport>(pushSupport());

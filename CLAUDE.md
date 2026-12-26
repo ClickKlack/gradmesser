@@ -52,11 +52,11 @@ Ist doch etwas Vertrauliches ins Git geraten: sofort stoppen und melden. Das Sec
 | Durchschnitt, Median | `mean`, `median` |
 | Referenzzeitraum, „Üblich“ | `referencePeriod` |
 | Abweichung | `anomaly` |
-| Richtwert (Uhrzeit) | `targetTime` |
+| Ablesezeit (Uhrzeit, Standard 17:00) | `targetTime` |
 | Kopplung, Kopplungscode | `pairing`, `pairingCode` |
 | Erinnerung | `reminder` |
 | Push-Anmeldung eines Geräts | `pushSubscription` |
-| Vorlauf der Erinnerung vor dem Richtwert | `leadMinutes` |
+| Vorlauf der Erinnerung vor der Ablesezeit | `leadMinutes` |
 | Lebensdauer einer Push-Nachricht | `ttl` |
 | Monatsversand | `reportDelivery` |
 | Wetterstation | `station` |

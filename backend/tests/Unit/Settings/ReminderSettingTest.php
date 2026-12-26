@@ -50,9 +50,11 @@ final class ReminderSettingTest extends TestCase
      */
     public static function invalidValues(): iterable
     {
-        yield 'Vorlauf zu kurz' => [['lead_minutes' => 0], 'reminder_lead_invalid'];
+        yield 'Vorlauf null' => [['lead_minutes' => 0], 'reminder_lead_invalid'];
+        // Der Cron läuft alle 15 Minuten; kürzer würde nie getroffen (SPEC 9a).
+        yield 'Vorlauf zu kurz' => [['lead_minutes' => 5], 'reminder_lead_invalid'];
         yield 'Vorlauf zu lang' => [['lead_minutes' => 65], 'reminder_lead_invalid'];
-        yield 'Vorlauf krumm' => [['lead_minutes' => 12], 'reminder_lead_invalid'];
+        yield 'Vorlauf zwischen den Cronläufen' => [['lead_minutes' => 20], 'reminder_lead_invalid'];
         yield 'Vorlauf als Text' => [['lead_minutes' => '15'], 'reminder_lead_invalid'];
         yield 'zu spät' => [['after_time' => '20:50'], 'reminder_after_time_invalid'];
         yield 'zu früh' => [['after_time' => '11:59'], 'reminder_after_time_invalid'];
@@ -85,10 +87,20 @@ final class ReminderSettingTest extends TestCase
 
     public function testLimitsAreInclusive(): void
     {
-        $this->setting->set([...self::VALID, 'lead_minutes' => 5, 'after_time' => '12:00']);
+        $this->setting->set([...self::VALID, 'lead_minutes' => 15, 'after_time' => '12:00']);
         $this->setting->set([...self::VALID, 'lead_minutes' => 60, 'after_time' => '20:45']);
 
         self::assertSame(60, $this->setting->get()->leadMinutes);
+    }
+
+    public function testOldLeadBetweenCronRunsBecomesFifteen(): void
+    {
+        $this->repository->set(
+            ReminderSetting::KEY,
+            '{"before_enabled":false,"after_enabled":true,"lead_minutes":10,"after_time":"19:30"}',
+        );
+
+        self::assertEquals(new ReminderPreferences(false, true, 15, '19:30'), $this->setting->get());
     }
 
     public function testUnreadableStoredValueFallsBackToDefaults(): void

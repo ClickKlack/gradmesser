@@ -8,6 +8,7 @@ import type { TextKey } from '../locales/de';
 
 // Bekannte Aufgaben mit deutschem Namen; neue zeigen bis dahin ihren Code.
 const TASK_NAMES: Record<string, TextKey> = {
+  reminders: 'taskReminders',
   backup: 'taskBackup',
   cleanup: 'taskCleanup',
 };

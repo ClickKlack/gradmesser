@@ -4,29 +4,39 @@ import { api } from '../api/client';
 import { fetchSettings } from '../api/settings';
 import { t } from '../i18n';
 import type { TextKey } from '../locales/de';
-import { enablePush, pushSupport } from '../push-device';
-import { dismissReminderOffer, reminderOffered } from '../reminder-offer';
+import { enablePush, markPushSynced, pushSupport, pushSynced, syncPush } from '../push-device';
+import { dismissReminderOffer, offerReminder, reminderOffered } from '../reminder-offer';
 import { currentSession } from '../session';
 
 /**
  * Einmaliges Angebot auf der Startseite (SPEC 5.7). Es erscheint nur, wenn das
- * Einschalten hier überhaupt möglich ist und noch nicht geschehen ist.
+ * Einschalten hier überhaupt möglich ist und noch nicht geschehen ist. Beim
+ * ersten Öffnen gleicht es außerdem die Anmeldung mit dem Server ab; ist sie
+ * abgelaufen, kommt das Angebot wieder.
  */
 const publicKey = ref<string | null>(null);
 const busy = ref(false);
 const message = ref<TextKey | null>(null);
 
 onMounted(async () => {
+  const support = pushSupport();
   if (
-    !reminderOffered() ||
     currentSession.value?.user.role !== 'recorder' ||
-    pushSupport() !== 'default'
+    (support !== 'default' && support !== 'granted')
   ) {
+    return;
+  }
+  const sync = support === 'granted' && !pushSynced();
+  if (!sync && !reminderOffered()) {
     return;
   }
   try {
     const settings = await fetchSettings(api);
-    if (settings.push.subscribed) {
+    const subscribed = sync ? await synced(settings.push.subscribed) : settings.push.subscribed;
+    if (!reminderOffered()) {
+      return;
+    }
+    if (subscribed) {
       dismissReminderOffer();
     } else {
       publicKey.value = settings.push.public_key;
@@ -35,6 +45,16 @@ onMounted(async () => {
     // Ohne Netz kein Angebot; es kommt beim nächsten Öffnen wieder.
   }
 });
+
+/** Ob nach dem Abgleich eine Anmeldung besteht. */
+async function synced(serverSubscribed: boolean): Promise<boolean> {
+  markPushSynced();
+  if ((await syncPush(serverSubscribed)) === 'lost') {
+    offerReminder();
+    return false;
+  }
+  return serverSubscribed;
+}
 
 async function enable(key: string): Promise<void> {
   busy.value = true;

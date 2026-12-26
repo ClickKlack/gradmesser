@@ -16,16 +16,21 @@ final readonly class PushMessage
 
     /**
      * @param int $ttl Lebensdauer in Sekunden; danach stellt der Push-Dienst nicht mehr zu
+     * @param int|null $leadMinutes Vorlauf für den Text „In 15 Minuten ist Ablesezeit“
      */
     public function __construct(
         public string $kind,
         public ?string $readingDate,
         public int $ttl,
+        public ?int $leadMinutes = null,
     ) {
     }
 
     public function payload(): string
     {
-        return json_encode(['kind' => $this->kind, 'reading_date' => $this->readingDate], JSON_THROW_ON_ERROR);
+        return json_encode(
+            ['kind' => $this->kind, 'reading_date' => $this->readingDate, 'lead_minutes' => $this->leadMinutes],
+            JSON_THROW_ON_ERROR,
+        );
     }
 }

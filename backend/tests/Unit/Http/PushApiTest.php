@@ -186,7 +186,7 @@ final class PushApiTest extends TestCase
         $preferences = [
             'before_enabled' => false,
             'after_enabled' => true,
-            'lead_minutes' => 20,
+            'lead_minutes' => 30,
             'after_time' => '19:30',
         ];
 

@@ -7,7 +7,7 @@ namespace Gradmesser\Calendar;
 use InvalidArgumentException;
 
 /**
- * Richtwert für die Ablesezeit, Standard 17:00 (SPEC 5.1).
+ * Ablesezeit, Standard 17:00 (SPEC 5.1).
  *
  * Er ist nur eine Orientierung: Gespeichert wird immer die echte Ablesezeit.
  */
@@ -22,7 +22,7 @@ final class TargetTime
     public static function fromString(string $time): self
     {
         if (preg_match('/^([01]\d|2[0-3]):([0-5]\d)$/', $time, $matches) !== 1) {
-            throw new InvalidArgumentException('Ungültiger Richtwert: ' . $time);
+            throw new InvalidArgumentException('Ungültige Ablesezeit: ' . $time);
         }
 
         return new self((int) $matches[1], (int) $matches[2]);

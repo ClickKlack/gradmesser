@@ -56,7 +56,7 @@ export async function fetchSettings(client: ApiClient): Promise<Settings> {
   return parse(await client.request('GET', '/settings'));
 }
 
-/** PUT /settings/target-time antwortet nur mit dem Richtwert. */
+/** PUT /settings/target-time antwortet nur mit der Ablesezeit. */
 export async function saveTargetTime(
   client: ApiClient,
   targetTime: string,

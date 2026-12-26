@@ -27,7 +27,7 @@ final class ReminderSetting
             return ReminderPreferences::defaults();
         }
         try {
-            return self::fromValues(json_decode($stored, true, 4, JSON_THROW_ON_ERROR));
+            return self::fromValues(self::withCurrentLead(json_decode($stored, true, 4, JSON_THROW_ON_ERROR)));
         } catch (InvalidArgumentException | JsonException) {
             return ReminderPreferences::defaults();
         }
@@ -42,6 +42,20 @@ final class ReminderSetting
         $this->settings->set(self::KEY, json_encode($preferences->toArray(), JSON_THROW_ON_ERROR));
 
         return $preferences;
+    }
+
+    /**
+     * Vor dem 15-Minuten-Raster gespeicherte Vorläufe (etwa 10) gelten als 15,
+     * damit die übrigen Einstellungen erhalten bleiben.
+     */
+    private static function withCurrentLead(mixed $values): mixed
+    {
+        $lead = is_array($values) ? $values['lead_minutes'] ?? null : null;
+        if (is_int($lead) && !ReminderPreferences::isValidLead($lead)) {
+            $values['lead_minutes'] = ReminderPreferences::DEFAULT_LEAD_MINUTES;
+        }
+
+        return $values;
     }
 
     private static function fromValues(mixed $values): ReminderPreferences

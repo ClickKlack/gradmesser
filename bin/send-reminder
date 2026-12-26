@@ -1,0 +1,31 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+// Schickt eine Erinnerung sofort an alle Geräte des Ablesers (SPEC 5.7), ohne
+// Zeitfenster und ohne Vermerk. Zum Ausprobieren; den echten Versand macht der Cron.
+
+use Gradmesser\Bootstrap;
+use Gradmesser\Cli\SendReminderCommand;
+use Gradmesser\Clock\Clock;
+use Gradmesser\Reminders\ReminderService;
+
+$projectRoot = dirname(__DIR__);
+require $projectRoot . '/vendor/autoload.php';
+
+try {
+    $configPath = getenv('GRADMESSER_CONFIG');
+    $container = (new Bootstrap($projectRoot, $configPath === false ? null : $configPath))->createContainer();
+    $command = new SendReminderCommand(
+        $container->get(ReminderService::class),
+        $container->get(Clock::class),
+        static function (string $text): void {
+            fwrite(STDOUT, $text);
+        },
+    );
+    exit($command->run(array_values(array_slice($argv, 1))));
+} catch (Throwable $exception) {
+    fwrite(STDERR, $exception->getMessage() . "\n");
+    exit(1);
+}

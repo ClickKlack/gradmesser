@@ -111,7 +111,9 @@ Der Versand läuft per SMTP mit PHPMailer, immer verschlüsselt. Die Zugangsdate
 
 ## Erinnerungen
 
-Push mit VAPID über `minishlink/web-push`. Einmal je Installation `bin/generate-vapid-keys` ausführen und die ausgegebenen Zeilen in `local/config.php` eintragen. Ohne `vapid_public_key` ist Push aus. Eingeschaltet wird je Gerät unter Einstellungen, Erinnerung; danach kommt sofort eine Testnachricht. Nach der Kopplung bietet die Startseite das Einschalten einmal an. Erinnerungen gehen nur an Geräte des Ablesers. Dort lassen sich auch beide Erinnerungen einzeln abschalten, der Vorlauf (5 bis 60 Minuten) und die Uhrzeit der zweiten (12:00 bis 20:45 Uhr) einstellen. Push braucht den Service Worker, lokal also `bin/dev-server --preview`. Die Nachrichten laufen immer über den Push-Dienst des Browsers.
+Push mit VAPID über `minishlink/web-push`. Einmal je Installation `bin/generate-vapid-keys` ausführen und die ausgegebenen Zeilen in `local/config.php` eintragen. Ohne `vapid_public_key` ist Push aus. Eingeschaltet wird je Gerät unter Einstellungen, Erinnerung; danach kommt sofort eine Testnachricht. Nach der Kopplung bietet die Startseite das Einschalten einmal an. Erinnerungen gehen nur an Geräte des Ablesers. Dort lassen sich auch beide Erinnerungen einzeln abschalten, der Vorlauf (15, 30, 45 oder 60 Minuten, im Takt des Crons) und die Uhrzeit der zweiten (12:00 bis 20:45 Uhr) einstellen. Push braucht den Service Worker, lokal also `bin/dev-server --preview`. Die Nachrichten laufen immer über den Push-Dienst des Browsers.
+
+Verschickt werden die Erinnerungen vom Cron (siehe oben, ein Lauf muss ins Fenster fallen): an Stichtagen ohne eingetragene Werte vor der Ablesezeit und ab der eingestellten Uhrzeit bis 21:00 Uhr, je Gerät nur einmal. Abgelaufene Anmeldungen werden entfernt, beim nächsten Öffnen bietet die App das Einschalten wieder an. Zum Ausprobieren schickt `bin/send-reminder before` (oder `after`, wahlweise mit `--date=JJJJ-MM-TT`) sofort eine Erinnerung an alle Geräte des Ablesers, ohne Zeitfenster und ohne Vermerk.
 
 ## Versionen
 

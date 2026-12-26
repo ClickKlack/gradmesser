@@ -65,6 +65,7 @@ describe('TasksCard', () => {
         last_error: null,
       }),
       task({ name: 'future', last_success_at: '2027-03-14T02:00:07Z' }),
+      task({ name: 'reminders', last_success_at: '2027-03-13T15:45:00Z' }),
     ]);
 
     const rows = wrapper.findAll('[data-test="task"]').map((row) => row.text());
@@ -76,6 +77,7 @@ describe('TasksCard', () => {
     // Der Fehler von gestern ist durch den späteren Erfolg erledigt.
     expect(rows[1]).not.toContain('Fehler');
     expect(rows[2]).toContain('future');
+    expect(rows[3]).toContain('Erinnerungen senden');
   });
 
   it('zeigt einen Fehler ohne Meldung', async () => {

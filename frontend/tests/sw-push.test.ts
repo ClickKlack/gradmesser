@@ -33,7 +33,7 @@ describe('Push im Service Worker', () => {
     });
   });
 
-  it('erinnert vor dem Richtwert mit dem Vorlauf und öffnet die Eingabe', async () => {
+  it('erinnert vor der Ablesezeit mit dem Vorlauf und öffnet die Eingabe', async () => {
     const notice = await pushNotice(
       { kind: 'before', reading_date: '2027-03-15', lead_minutes: 15 },
       createOfflineStore('t2'),

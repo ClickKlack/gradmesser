@@ -51,7 +51,7 @@ describe('targetDistance', () => {
     });
   });
 
-  it('meldet genau den Richtwert und eine Minute davor und danach', () => {
+  it('meldet genau die Ablesezeit und eine Minute davor und danach', () => {
     expect(targetDistance(17 * 60, '17:00')).toEqual({
       key: 'targetExact',
       values: { target: '17 Uhr' },
@@ -60,7 +60,7 @@ describe('targetDistance', () => {
     expect(targetDistance(17 * 60 + 1, '17:00').key).toBe('targetAfter');
   });
 
-  it('nutzt einen geänderten Richtwert', () => {
+  it('nutzt eine geänderte Ablesezeit', () => {
     expect(targetDistance(16 * 60, '16:30')).toEqual({
       key: 'targetBefore',
       values: { duration: '30 Min.', target: '16:30 Uhr' },

@@ -22,15 +22,15 @@ describe('TargetTimeCard', () => {
     vi.mocked(saveTargetTime).mockReset().mockResolvedValue({ target_time: '16:30' });
   });
 
-  it('zeigt den Richtwert mit Erklärung', async () => {
+  it('zeigt die Ablesezeit mit Erklärung', async () => {
     const wrapper = await render();
 
-    expect(wrapper.text()).toContain('Richtwert für die Ablesung');
+    expect(wrapper.text()).toContain('Richtzeit für die Ablesung');
     expect(wrapper.text()).toContain('17:00 Uhr');
     expect(wrapper.text()).toContain('Gespeichert wird immer die echte Zeit.');
   });
 
-  it('ändert den Richtwert', async () => {
+  it('ändert die Ablesezeit', async () => {
     const wrapper = await render();
 
     await buttonWithText(wrapper, 'Ändern').trigger('click');
@@ -42,7 +42,7 @@ describe('TargetTimeCard', () => {
 
     expect(saveTargetTime).toHaveBeenCalledWith(expect.anything(), '16:30');
     expect(wrapper.text()).toContain('16:30 Uhr');
-    expect(wrapper.get('[role="status"]').text()).toBe('Richtwert gespeichert.');
+    expect(wrapper.get('[role="status"]').text()).toBe('Richtzeit gespeichert.');
     expect(wrapper.find('form').exists()).toBe(false);
   });
 
@@ -82,7 +82,7 @@ describe('TargetTimeCard', () => {
     expect(wrapper.get('[role="alert"]').text()).toBe('Bitte eine Uhrzeit wählen.');
   });
 
-  it('meldet, wenn der Richtwert nicht lädt', async () => {
+  it('meldet, wenn die Ablesezeit nicht lädt', async () => {
     vi.mocked(fetchSettings).mockRejectedValue(new Error('offline'));
 
     const wrapper = await render();
@@ -93,7 +93,7 @@ describe('TargetTimeCard', () => {
 });
 
 describe('Einstellungs-Schnittstelle', () => {
-  it('liest und speichert den Richtwert', async () => {
+  it('liest und speichert die Ablesezeit', async () => {
     const actual =
       await vi.importActual<typeof import('../src/api/settings')>('../src/api/settings');
     const full = settingsData({ target_time: '16:30' });

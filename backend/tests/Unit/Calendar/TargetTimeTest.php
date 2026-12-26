@@ -41,7 +41,7 @@ final class TargetTimeTest extends TestCase
     public function testInvalidTimesAreRejected(string $time): void
     {
         $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessage('Ungültiger Richtwert: ' . $time);
+        $this->expectExceptionMessage('Ungültige Ablesezeit: ' . $time);
 
         TargetTime::fromString($time);
     }

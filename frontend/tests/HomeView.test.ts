@@ -157,7 +157,7 @@ describe('HomeView', () => {
     expect(wrapper.text()).not.toContain('nicht erreichbar');
   });
 
-  it('zeigt am Ablesetag Uhrzeit und Abstand zum Richtwert', async () => {
+  it('zeigt am Ablesetag Uhrzeit und Abstand zur Ablesezeit', async () => {
     const wrapper = await render({
       open: { reading_date: '2026-12-20', state: 'today', window_end: '2026-12-22' },
     });

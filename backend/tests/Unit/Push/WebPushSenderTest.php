@@ -108,12 +108,15 @@ final class WebPushSenderTest extends TestCase
         self::assertSame([], $this->client->requests);
     }
 
-    public function testPayloadCarriesKindAndDate(): void
+    public function testPayloadCarriesKindDateAndLead(): void
     {
         self::assertSame(
-            '{"kind":"before","reading_date":"2027-03-15"}',
-            (new PushMessage('before', '2027-03-15', 1))->payload(),
+            '{"kind":"before","reading_date":"2027-03-15","lead_minutes":15}',
+            (new PushMessage('before', '2027-03-15', 1, 15))->payload(),
         );
-        self::assertSame('{"kind":"test","reading_date":null}', (new PushMessage('test', null, 1))->payload());
+        self::assertSame(
+            '{"kind":"test","reading_date":null,"lead_minutes":null}',
+            (new PushMessage('test', null, 1))->payload(),
+        );
     }
 }

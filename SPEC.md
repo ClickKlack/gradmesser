@@ -175,8 +175,8 @@ Beim Öffnen erscheint sofort der Zustand, ohne Menü davor:
 - Maßgeblich ist der Stichtag, in dessen Zeitfenster heute liegt (Kapitel 4).
 - Offene Stichtage der letzten 30 Tage, deren Fenster vorbei ist, stehen klein unter „Ohne Wert“ mit dem Knopf **Vom Zettel nachtragen**. Der älteste kommt zuerst.
 - Über allem steht das heutige Datum, darunter die zuletzt eingetragene Ablesung.
-- **Abstand zum Richtwert:** An einem offenen Ablesetag zeigt die Startseite die aktuelle Uhrzeit und den Abstand zu 17:00 Uhr: „Noch 1 Std. 5 Min. bis 17 Uhr“, „Genau 17 Uhr“ oder „20 Min. nach 17 Uhr“. Die Anzeige läuft mit, ist neutral gestaltet und sperrt nichts: Eintragen geht jederzeit.
-- Der Richtwert ist in den Einstellungen änderbar, Standard 17:00.
+- **Abstand zur Ablesezeit:** An einem offenen Ablesetag zeigt die Startseite die aktuelle Uhrzeit und den Abstand zu 17:00 Uhr: „Noch 1 Std. 5 Min. bis 17 Uhr“, „Genau 17 Uhr“ oder „20 Min. nach 17 Uhr“. Die Anzeige läuft mit, ist neutral gestaltet und sperrt nichts: Eintragen geht jederzeit.
+- Die Ablesezeit ist in den Einstellungen änderbar, Standard 17:00.
 - Oben rechts steht der Knopf **Einstellungen** (Erinnerung, weiteres Gerät, meine Geräte, Über Gradmesser).
 - Darunter zwei weitere große Knöpfe: **Frühere Werte** und **Auswertung**
 
@@ -199,12 +199,12 @@ Ein Wert pro Bildschirm, immer in dieser Reihenfolge:
 - „Weiter“ ist erst aktiv, wenn ein gültiger Wert eingegeben ist.
 - Knopf **Wert fehlt** erlaubt eine Lücke. Mindestens ein Wert ist nötig.
 
-**Zeitpunkt:** Gespeichert werden immer **echtes Datum und echte Uhrzeit** der Ablesung, minutengenau. 17:00 Uhr ist nur ein Richtwert und wird nie als Messzeit eingesetzt.
+**Zeitpunkt:** Gespeichert werden immer **echtes Datum und echte Uhrzeit** der Ablesung, minutengenau. 17:00 Uhr ist nur die übliche Ablesezeit und wird nie als Messzeit eingesetzt.
 
 - Datum und Uhrzeit sind mit dem Moment vorbelegt, in dem „Werte eintragen“ angetippt wird, nicht mit dem Zeitpunkt des Speicherns oder Übertragens.
 - Auf der Kontrollseite sind beide änderbar, die Uhrzeit auch in 5-Minuten-Schritten. Wählbar sind nur Tage im Zeitfenster des Stichtags und nicht in der Zukunft.
 - Beim Nachtragen vom Zettel, also außerhalb des Fensters, fragt die App „Wann hast du abgelesen?“ ohne Vorbelegung. Der Knopf „Weiß ich nicht“ speichert für Datum und Uhrzeit `NULL`.
-- Abweichungen vom Richtwert lösen keine Rückfrage aus.
+- Abweichungen von der Ablesezeit lösen keine Rückfrage aus.
 
 **Abbruch:** Ein angefangener Eintrag bleibt auf dem Gerät erhalten. Beim nächsten Öffnen geht es an derselben Stelle weiter.
 
@@ -249,15 +249,15 @@ Kurze Einordnung als Belohnung, höchstens drei Zeilen:
 
 | Art | Zeitpunkt (Ortszeit) | Text | Bedingung |
 |---|---|---|---|
-| `before` | 15 Minuten vor dem Richtwert, also 16:45 | „In 15 Minuten ist Ablesezeit“ | Ablesetag, noch nichts eingetragen |
+| `before` | 15 Minuten vor der Ablesezeit, also 16:45 | „In 15 Minuten ist Ablesezeit“ | Ablesetag, noch nichts eingetragen |
 | `after` | ab 19:00 | „Die Werte von heute fehlen noch“ | Ablesetag, noch nichts eingetragen |
 
 - Antippen öffnet direkt die Eingabe für diesen Stichtag.
-- Beide Erinnerungen sind einzeln abschaltbar. Vorlauf und Uhrzeit der zweiten sind einstellbar.
+- Beide Erinnerungen sind einzeln abschaltbar. Vorlauf und Uhrzeit der zweiten sind einstellbar. Der Vorlauf folgt dem Takt des Crons: 15, 30, 45 oder 60 Minuten. Der Text nennt die echte Restzeit bis zur Ablesezeit, falls diese zwischen zwei Cronläufen liegt.
 - Die Erlaubnis wird erst nach Antippen von **Erinnerung einschalten** abgefragt, nie automatisch beim Start. Der Knopf steht in den Einstellungen und einmalig nach der Kopplung. Danach folgt eine Testnachricht.
 - Gesendet wird nur an gekoppelte, nicht gesperrte Geräte mit Rolle `recorder`.
-- Versand mit hoher Dringlichkeit (`Urgency: high`). Die Lebensdauer (TTL) endet bei `before` zum Richtwert, damit keine veraltete Nachricht ankommt. Bei `after` endet sie um 21:00 Uhr.
-- Verpasste Erinnerungen werden nicht nachgeholt: `before` nur bis zum Richtwert, `after` nur bis 21:00 Uhr.
+- Versand mit hoher Dringlichkeit (`Urgency: high`). Die Lebensdauer (TTL) endet bei `before` zur Ablesezeit, damit keine veraltete Nachricht ankommt. Bei `after` endet sie um 21:00 Uhr.
+- Verpasste Erinnerungen werden nicht nachgeholt: `before` nur bis zur Ablesezeit, `after` nur bis 21:00 Uhr.
 - Liegt der Eintrag schon auf dem Handy, ist aber noch nicht übertragen, zeigt der Service Worker stattdessen: „Werte sind eingetragen und werden noch übertragen“.
 - Antwortet der Push-Dienst mit 404 oder 410, wird die Anmeldung gelöscht. Die App bietet das Einschalten beim nächsten Öffnen wieder an.
 - Ist die Erlaubnis verweigert, funktioniert die App ohne Einschränkung weiter.
@@ -781,14 +781,14 @@ JSON unter `/api/v1`. Temperaturen als ganze Zehntel, Datumswerte im ISO-Format.
 | GET, PATCH, DELETE | `/devices`, `/devices/{id}` | eigene Geräte anzeigen, umbenennen, entfernen |
 | POST, DELETE | `/session` | Admin an- und abmelden |
 | GET | `/status` | Version und Stand des Servers, ohne Anmeldung |
-| GET | `/due` | fällige und überfällige Stichtage, nächste Ablesung, Richtwert, letzte Ablesung, erfasste Stichtage der letzten 30 Tage (für die Rechnung ohne Netz) |
+| GET | `/due` | fällige und überfällige Stichtage, nächste Ablesung, Ablesezeit, letzte Ablesung, erfasste Stichtage der letzten 30 Tage (für die Rechnung ohne Netz) |
 | GET | `/readings?from=&to=` | Liste |
 | GET | `/readings/ranges` | bisherige Spanne je Stichtag (Monat und Slot) für die Plausibilität ohne Netz |
 | GET | `/readings/{date}` | ein Stichtag mit Vergleichswerten |
 | PUT | `/readings/{date}` | anlegen oder ändern, mit `client_uuid` und `version` |
 | DELETE | `/readings/{date}` | nur Admin |
-| GET | `/settings` | Einstellungen, etwa der Richtwert |
-| PUT | `/settings/target-time` | Richtwert ändern |
+| GET | `/settings` | Einstellungen, etwa die Ablesezeit |
+| PUT | `/settings/target-time` | Ablesezeit ändern |
 | POST, DELETE | `/push/subscription` | Erinnerung ein- und ausschalten |
 | GET | `/statistics/{view}` | Auswertungen A1–A15 |
 | GET | `/tables/{view}?metric=&statistic=&from=&to=` | Zahlentabellen T1–T3 |
@@ -933,9 +933,9 @@ Die Coding-KI kann Produktionsdaten lesen und nach ausdrücklicher Freigabe korr
 - Die Monatsmail enthält nur die gewohnte Liste und geht nur an den Vater.
 - Der Vater nutzt ein Android-Handy.
 - Um 1996 wurde das Thermometer gewechselt.
-- Gespeichert werden echtes Datum und echte Uhrzeit der Ablesung, getrennt vom Stichtag. Eine Ablesung gehört zum nächstgelegenen Stichtag; die Mitte zählt zum früheren. 17:00 Uhr ist Richtwert, die Startseite zeigt den Abstand dazu.
+- Gespeichert werden echtes Datum und echte Uhrzeit der Ablesung, getrennt vom Stichtag. Eine Ablesung gehört zum nächstgelegenen Stichtag; die Mitte zählt zum früheren. 17:00 Uhr ist die übliche Ablesezeit, die Startseite zeigt den Abstand dazu.
 - Die Werte des Vaters werden nicht hinterfragt.
-- Erinnerung per Push 15 Minuten vor dem Richtwert, zweite ab 19:00 Uhr, falls die Werte fehlen.
+- Erinnerung per Push 15 Minuten vor der Ablesezeit, zweite ab 19:00 Uhr, falls die Werte fehlen.
 - Alle geplanten Aufgaben laufen über einen einzigen Cron-Eintrag.
 - App-Symbol ist das Thermometer. Gestaltung nach Styleguide in 6.2.
 - Weitere Geräte fügt der Vater selbst mit einem Code hinzu.

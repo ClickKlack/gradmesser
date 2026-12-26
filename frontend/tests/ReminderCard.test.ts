@@ -169,6 +169,8 @@ describe('ReminderCard', () => {
     vi.mocked(saveReminderPreferences).mockResolvedValue(saved);
     const wrapper = await render();
 
+    const options = wrapper.findAll('[data-test="lead-minutes"] option').map((o) => o.text());
+    expect(options).toEqual(['15 Minuten', '30 Minuten', '45 Minuten', '60 Minuten']);
     await wrapper.get('[data-test="lead-minutes"]').setValue('30');
     await wrapper.get('[data-test="after-time"]').setValue('19:30');
     await wrapper.get('[data-test="reminder-times"]').trigger('submit');

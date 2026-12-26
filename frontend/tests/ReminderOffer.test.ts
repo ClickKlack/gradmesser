@@ -2,14 +2,20 @@ import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fetchSettings } from '../src/api/settings';
 import ReminderOffer from '../src/components/ReminderOffer.vue';
-import { enablePush, pushSupport } from '../src/push-device';
+import { enablePush, pushSupport, pushSynced, syncPush } from '../src/push-device';
 import { offerReminder, reminderOffered } from '../src/reminder-offer';
 import { resetSession, setSession } from '../src/session';
 import { buttonWithText } from './support/buttons';
 import { settingsData } from './support/settings-data';
 
 vi.mock('../src/api/settings', () => ({ fetchSettings: vi.fn() }));
-vi.mock('../src/push-device', () => ({ pushSupport: vi.fn(), enablePush: vi.fn() }));
+vi.mock('../src/push-device', () => ({
+  pushSupport: vi.fn(),
+  enablePush: vi.fn(),
+  syncPush: vi.fn(),
+  pushSynced: vi.fn(),
+  markPushSynced: vi.fn(),
+}));
 
 async function render() {
   const wrapper = mount(ReminderOffer);
@@ -30,6 +36,8 @@ describe('ReminderOffer', () => {
     vi.mocked(fetchSettings).mockReset().mockResolvedValue(settingsData());
     vi.mocked(pushSupport).mockReset().mockReturnValue('default');
     vi.mocked(enablePush).mockReset().mockResolvedValue({ kind: 'enabled', test: 'sent' });
+    vi.mocked(syncPush).mockReset().mockResolvedValue('refreshed');
+    vi.mocked(pushSynced).mockReset().mockReturnValue(false);
   });
 
   afterEach(() => resetSession());
@@ -121,5 +129,52 @@ describe('ReminderOffer', () => {
 
     expect((await render()).html()).not.toContain('reminder-offer');
     expect(reminderOffered()).toBe(true);
+  });
+
+  describe('Abgleich bei erlaubtem Push', () => {
+    beforeEach(() => {
+      localStorage.clear();
+      vi.mocked(pushSupport).mockReturnValue('granted');
+      vi.mocked(fetchSettings).mockResolvedValue(
+        settingsData({ push: { public_key: 'BPublicKeyExample', subscribed: true } }),
+      );
+    });
+
+    it('frischt die Anmeldung beim ersten Öffnen auf, ohne etwas anzuzeigen', async () => {
+      const wrapper = await render();
+
+      expect(syncPush).toHaveBeenCalledWith(true);
+      expect(wrapper.html()).not.toContain('reminder-offer');
+      expect(reminderOffered()).toBe(false);
+    });
+
+    it('bietet das Einschalten wieder an, wenn die Anmeldung abgelaufen ist', async () => {
+      vi.mocked(syncPush).mockResolvedValue('lost');
+      const wrapper = await render();
+
+      expect(wrapper.find('[data-test="reminder-offer"]').exists()).toBe(true);
+      expect(reminderOffered()).toBe(true);
+    });
+
+    it('gleicht je Öffnen nur einmal ab', async () => {
+      vi.mocked(pushSynced).mockReturnValue(true);
+
+      await render();
+
+      expect(fetchSettings).not.toHaveBeenCalled();
+      expect(syncPush).not.toHaveBeenCalled();
+    });
+
+    it('bleibt still, wenn der Abgleich scheitert', async () => {
+      vi.mocked(syncPush).mockRejectedValue(new Error('offline'));
+
+      expect((await render()).html()).not.toContain('reminder-offer');
+    });
+  });
+
+  it('gleicht ohne Erlaubnis nicht ab', async () => {
+    await render();
+
+    expect(syncPush).not.toHaveBeenCalled();
   });
 });

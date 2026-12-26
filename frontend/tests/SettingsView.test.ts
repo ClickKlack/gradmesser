@@ -16,7 +16,7 @@ vi.mock('../src/api/settings', async () => {
 describe('SettingsView', () => {
   afterEach(() => resetSession());
 
-  it('zeigt Titel, Zurück, Richtwert und Über Gradmesser', async () => {
+  it('zeigt Titel, Zurück, Ablesezeit und Über Gradmesser', async () => {
     const { wrapper } = await mountWithRouter(SettingsView, '/settings');
     await flushPromises();
 

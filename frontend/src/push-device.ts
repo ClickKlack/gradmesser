@@ -108,3 +108,44 @@ export async function disablePush(
   const subscription = await (await environment.registration())?.getSubscription();
   await subscription?.unsubscribe();
 }
+
+export type SyncResult = 'refreshed' | 'lost' | 'none';
+
+/**
+ * Abgleich beim Öffnen der App, wenn Push erlaubt ist. Hat der Browser seine
+ * Anmeldung erneuert, bekommt der Server die neue ohne Testnachricht. Fehlt
+ * sie auf einer Seite, etwa weil der Server sie nach 404 oder 410 gelöscht
+ * hat, wird auch der Rest entfernt, damit das Einschalten sauber neu beginnt.
+ */
+export async function syncPush(
+  serverSubscribed: boolean,
+  environment: PushEnvironment = browserEnvironment(),
+  client: ApiClient = api,
+): Promise<SyncResult> {
+  const registration = await environment.registration();
+  const subscription = await registration?.getSubscription();
+  if (subscription === undefined || subscription === null) {
+    if (!serverSubscribed) {
+      return 'none';
+    }
+    await unsubscribePush(client);
+    return 'lost';
+  }
+  if (!serverSubscribed) {
+    await subscription.unsubscribe();
+    return 'lost';
+  }
+  await subscribePush(client, subscriptionData(subscription), false);
+  return 'refreshed';
+}
+
+const SYNCED_KEY = 'gradmesser-push-synced';
+
+/** Einmal je Öffnen der App abgleichen, nicht bei jedem Wechsel auf die Startseite. */
+export function pushSynced(storage: Storage = sessionStorage): boolean {
+  return storage.getItem(SYNCED_KEY) === '1';
+}
+
+export function markPushSynced(storage: Storage = sessionStorage): void {
+  storage.setItem(SYNCED_KEY, '1');
+}

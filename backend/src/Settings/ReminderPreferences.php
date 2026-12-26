@@ -14,8 +14,10 @@ final readonly class ReminderPreferences
 {
     public const DEFAULT_LEAD_MINUTES = 15;
     public const DEFAULT_AFTER_TIME = '19:00';
-    public const MIN_LEAD_MINUTES = 5;
+    public const MIN_LEAD_MINUTES = 15;
     public const MAX_LEAD_MINUTES = 60;
+    /** Takt des Crons (SPEC 9a): Nur so liegt immer ein Lauf im Fenster vor der Ablesezeit. */
+    public const LEAD_STEP_MINUTES = 15;
     /** Die zweite Erinnerung braucht vor 21:00 Uhr noch etwas Zeit (SPEC 5.7). */
     public const EARLIEST_AFTER_TIME = '12:00';
     public const LATEST_AFTER_TIME = '20:45';
@@ -26,11 +28,7 @@ final readonly class ReminderPreferences
         public int $leadMinutes,
         public string $afterTime,
     ) {
-        if (
-            $leadMinutes < self::MIN_LEAD_MINUTES
-            || $leadMinutes > self::MAX_LEAD_MINUTES
-            || $leadMinutes % 5 !== 0
-        ) {
+        if (!self::isValidLead($leadMinutes)) {
             throw new InvalidArgumentException('reminder_lead_invalid');
         }
         if (
@@ -40,6 +38,13 @@ final readonly class ReminderPreferences
         ) {
             throw new InvalidArgumentException('reminder_after_time_invalid');
         }
+    }
+
+    public static function isValidLead(int $leadMinutes): bool
+    {
+        return $leadMinutes >= self::MIN_LEAD_MINUTES
+            && $leadMinutes <= self::MAX_LEAD_MINUTES
+            && $leadMinutes % self::LEAD_STEP_MINUTES === 0;
     }
 
     public static function defaults(): self

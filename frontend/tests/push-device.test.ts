@@ -5,7 +5,10 @@ import {
   disablePush,
   enablePush,
   keyBytes,
+  markPushSynced,
   pushSupport,
+  pushSynced,
+  syncPush,
   type BrowserSubscription,
   type PushEnvironment,
   type PushRegistration,
@@ -169,5 +172,48 @@ describe('Anbindung an den Browser', () => {
     } finally {
       Reflect.deleteProperty(navigator, 'serviceWorker');
     }
+  });
+
+  describe('Abgleich beim Öffnen', () => {
+    it('gibt eine bestehende Anmeldung ohne Testnachricht an den Server', async () => {
+      const { environment, request, client } = setup({ existing: browserSubscription(FULL) });
+      request.mockResolvedValue({ subscribed: true, test: null });
+
+      await expect(syncPush(true, environment, client)).resolves.toBe('refreshed');
+      expect(request).toHaveBeenCalledWith('POST', '/push/subscription', { ...FULL, test: false });
+    });
+
+    it('entfernt die Anmeldung im Browser, wenn der Server sie gelöscht hat', async () => {
+      const existing = browserSubscription(FULL);
+      const { environment, request, client } = setup({ existing });
+
+      await expect(syncPush(false, environment, client)).resolves.toBe('lost');
+      expect(existing.unsubscribe).toHaveBeenCalledOnce();
+      expect(request).not.toHaveBeenCalled();
+    });
+
+    it('meldet ab, wenn der Browser seine Anmeldung verloren hat', async () => {
+      const { environment, request, client } = setup({});
+
+      await expect(syncPush(true, environment, client)).resolves.toBe('lost');
+      expect(request).toHaveBeenCalledWith('DELETE', '/push/subscription');
+    });
+
+    it('lässt ausgeschaltete Erinnerungen und fehlenden Service Worker in Ruhe', async () => {
+      const off = setup({});
+      await expect(syncPush(false, off.environment, off.client)).resolves.toBe('none');
+      expect(off.request).not.toHaveBeenCalled();
+
+      const noWorker = setup({ registration: false });
+      await expect(syncPush(false, noWorker.environment, noWorker.client)).resolves.toBe('none');
+    });
+
+    it('merkt sich den Abgleich für dieses Öffnen', () => {
+      sessionStorage.clear();
+      expect(pushSynced()).toBe(false);
+      markPushSynced();
+      expect(pushSynced()).toBe(true);
+      sessionStorage.clear();
+    });
   });
 });

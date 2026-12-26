@@ -14,7 +14,7 @@ use Gradmesser\Repository\StoredReading;
 use Gradmesser\Settings\TargetTimeSetting;
 
 /**
- * Stand für den Startbildschirm: offene Stichtage, Richtwert, letzte Ablesung (SPEC 5.1).
+ * Stand für den Startbildschirm: offene Stichtage, Ablesezeit, letzte Ablesung (SPEC 5.1).
  */
 final class DueStatusService
 {
