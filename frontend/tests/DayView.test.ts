@@ -20,7 +20,13 @@ vi.mock('../src/api/history', async (original) => ({
   fetchReadingDetail: vi.fn(),
   deleteReading: vi.fn(),
 }));
-const chart = { setOption: vi.fn(), resize: vi.fn(), dispose: vi.fn() };
+const pointHandlers: ((event: unknown) => void)[] = [];
+const chart = {
+  setOption: vi.fn(),
+  resize: vi.fn(),
+  dispose: vi.fn(),
+  on: (_name: string, handler: (event: unknown) => void) => pointHandlers.push(handler),
+};
 vi.mock('../src/charts/echarts', () => ({ init: () => chart }));
 
 const figure: Figure = {
@@ -91,6 +97,7 @@ describe('DayView', () => {
     vi.mocked(fetchReadingDetail).mockReset().mockResolvedValue(detail);
     vi.mocked(deleteReading).mockReset();
     chart.setOption.mockReset();
+    pointHandlers.length = 0;
     // jsdom rechnet mit 1024 px Breite; hier gilt die Handy-Ansicht.
     wideListeners = [];
     wideMatches = false;
@@ -226,6 +233,19 @@ describe('DayView', () => {
     expect(wrapper.get('[role="img"]').attributes('aria-label')).toBe(
       'Verlauf „Abgelesen“ am 20. Dezember über alle Jahre',
     );
+  });
+
+  it('zeigt das angetippte Jahr unter dem Diagramm und führt zu Monat und Jahr', async () => {
+    const { wrapper } = await render();
+
+    expect(wrapper.get('[data-test="point"]').text()).toBe(
+      'Auf das Diagramm tippen, um einzelne Werte zu sehen.',
+    );
+    pointHandlers.forEach((handler) => handler({ axesInfo: [{ axisDim: 'x', value: 1996 }] }));
+    await flushPromises();
+    expect(wrapper.get('[data-test="point"]').text()).toBe('1996: \u22123,0 °C');
+    expect(wrapper.get('[data-test="open-month"]').attributes('href')).toBe('/month/2025-12');
+    expect(wrapper.get('[data-test="open-year"]').attributes('href')).toBe('/year/2025');
   });
 
   it('schaltet das Diagramm auf eine andere Messgröße um', async () => {

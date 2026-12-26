@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { init } from '../src/charts/echarts';
+import { yearChartOption } from '../src/charts/year-chart';
 import { yearsChartOption } from '../src/charts/years-chart';
 
 describe('ECharts mit den geladenen Teilen', () => {
@@ -37,6 +38,7 @@ describe('ECharts mit den geladenen Teilen', () => {
         meanTenths: 11.5,
         meanLabel: 'Mittel 1996–2025',
         seriesName: 'Abgelesen',
+        thermometerLabel: 'neues Thermometer',
       }),
     );
 
@@ -46,3 +48,50 @@ describe('ECharts mit den geladenen Teilen', () => {
     chart.dispose();
   });
 });
+
+describe('Band im Jahresverlauf mit echtem ECharts', () => {
+  it('stapelt die Breite auf ein negatives P10, nicht auf die Nulllinie', () => {
+    const element = document.createElement('div');
+    const chart = init(element, undefined, { renderer: 'svg', width: 600, height: 300 });
+    const band = { p10: -61, median: -17, p90: 6 };
+    chart.setOption(
+      yearChartOption({
+        slots: [
+          {
+            reading_date: '2017-02-20',
+            month: 2,
+            slot: 4,
+            current_tenths: -17,
+            min_tenths: -17,
+            max_tenths: 40,
+            band_current: band,
+            band_min: band,
+            band_max: band,
+          },
+        ],
+        field: 'min',
+        monthLabels: ['Feb'],
+        seriesName: '2017',
+        medianName: 'Median',
+        bandName: 'Üblicher Bereich',
+      }),
+    );
+
+    // Interne Sicht von ECharts: Oberkante der gestapelten Breite.
+    const model = (chart as unknown as { getModel(): StackModel }).getModel();
+    const data = model.getSeriesByIndex(1).getData();
+    const top = data.get(data.getCalculationInfo('stackResultDimension'), 0);
+
+    expect(top).toBeCloseTo(0.6);
+    chart.dispose();
+  });
+});
+
+interface StackModel {
+  getSeriesByIndex(index: number): {
+    getData(): {
+      get(dimension: string, index: number): number;
+      getCalculationInfo(key: string): string;
+    };
+  };
+}

@@ -22,6 +22,7 @@ use Gradmesser\Http\Action\DueStatusAction;
 use Gradmesser\Http\Action\PutReadingAction;
 use Gradmesser\Http\Action\ReadingRangesAction;
 use Gradmesser\Http\Action\ReadingsAction;
+use Gradmesser\Http\Action\StatisticsAction;
 use Gradmesser\Http\Action\SettingsAction;
 use Gradmesser\Http\Action\ShowSessionAction;
 use Gradmesser\Http\Action\StatusAction;
@@ -113,6 +114,7 @@ final class AppFactory
                 $signedIn->get('/readings/ranges', ReadingRangesAction::class);
                 $signedIn->get('/readings', ReadingsAction::class . ':list');
                 $signedIn->get('/readings/{date}', ReadingsAction::class . ':show');
+                $signedIn->get('/statistics/{view}', StatisticsAction::class);
                 $signedIn->put('/readings/{date}', PutReadingAction::class);
                 $signedIn->delete('/readings/{date}', ReadingsAction::class . ':delete')
                     ->add(AdminMiddleware::class);

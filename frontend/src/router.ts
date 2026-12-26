@@ -17,8 +17,10 @@ import DevicesView from './views/DevicesView.vue';
 import HistoryView from './views/HistoryView.vue';
 import HomeView from './views/HomeView.vue';
 import LoginView from './views/LoginView.vue';
+import MonthView from './views/MonthView.vue';
 import PairView from './views/PairView.vue';
 import SettingsView from './views/SettingsView.vue';
+import YearView from './views/YearView.vue';
 
 declare module 'vue-router' {
   interface RouteMeta {
@@ -47,6 +49,13 @@ export const routes: RouteRecordRaw[] = [
     component: DayView,
     props: true,
   },
+  {
+    path: '/month/:month(\\d{4}-\\d{2})',
+    name: 'month',
+    component: MonthView,
+    props: true,
+  },
+  { path: '/year/:year(\\d{4})', name: 'year', component: YearView, props: true },
   { path: '/devices/add', name: 'add-device', component: AddDeviceView },
   { path: '/pair', name: 'pair', component: PairView, meta: { public: true } },
   { path: '/login', name: 'login', component: LoginView, meta: { public: true } },

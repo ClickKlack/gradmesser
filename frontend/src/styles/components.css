@@ -234,3 +234,80 @@
   border: 2px solid var(--color-key-edge);
   border-radius: var(--radius-small);
 }
+
+/* Feste Zeile unter einem Diagramm für den angetippten Punkt (SPEC 7.4). */
+.chart-point {
+  min-height: 1.75rem;
+  margin-top: var(--space-8);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Lange Zeilenbeschriftungen in Kennzahltabellen dürfen umbrechen. */
+.data-table--wrap th[scope='row'] {
+  white-space: normal;
+}
+
+/* Auswertungen A2 und A3: Kennzahlen neben dem Verlauf, sobald Platz ist (SPEC 6.4). */
+.stats {
+  container: stats / inline-size;
+}
+
+.stats-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+  justify-content: space-between;
+}
+
+.stats-grid,
+.stats-course {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-24);
+}
+
+.stats-course {
+  --chart-height: 20rem;
+}
+
+.course {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-24);
+}
+
+.cell-detail {
+  display: block;
+  font-size: 1.125rem;
+}
+
+/* Kursiv statt grau: Grau erreicht den Pflichtkontrast für Text nicht (SPEC 6.2). */
+.data-table .unreliable {
+  font-style: italic;
+}
+
+.data-table .wide-only {
+  display: none;
+}
+
+@container stats (min-width: 64rem) {
+  .stats-grid {
+    display: grid;
+    grid-template-columns: minmax(30rem, 1fr) minmax(0, 2fr);
+    align-items: start;
+  }
+
+  .stats-course {
+    --chart-height: 26rem;
+  }
+
+  .course {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(22rem, 28rem);
+    align-items: start;
+  }
+
+  .data-table .wide-only {
+    display: table-cell;
+  }
+}

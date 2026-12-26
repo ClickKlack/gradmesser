@@ -1,4 +1,5 @@
 import { ApiError, type ApiClient } from './client';
+import { asFields, isDate, isInt, isNumberOrNull, isTenths } from './guards';
 import { isReading, type Reading } from './readings';
 
 export type ReadingField = 'current' | 'min' | 'max';
@@ -47,20 +48,6 @@ export interface ReadingDetail {
 }
 
 export type DeleteOutcome = { kind: 'deleted' } | { kind: 'conflict' } | { kind: 'notFound' };
-
-type Fields = { [key: string]: unknown };
-
-function asFields(value: unknown): Fields | null {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-    ? (value as Fields)
-    : null;
-}
-
-const isInt = (value: unknown): boolean => Number.isInteger(value);
-const isTenths = (value: unknown): boolean => value === null || isInt(value);
-const isNumberOrNull = (value: unknown): boolean => value === null || typeof value === 'number';
-const isDate = (value: unknown): boolean =>
-  typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value);
 
 export function isStoredReading(value: unknown): value is StoredReading {
   const fields = asFields(value);

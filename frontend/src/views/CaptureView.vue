@@ -12,7 +12,7 @@ import {
   type CaptureStep,
 } from '../capture-draft';
 import ValueEntry from '../components/ValueEntry.vue';
-import { formatDayMonth, formatTenths, formatWeekdayDayMonth } from '../format';
+import { formatDayMonth, formatTenths, formatWeekdayDayMonth, roundTenths } from '../format';
 import { t } from '../i18n';
 import type { TextKey } from '../locales/de';
 import { offlineStore, syncer } from '../offline';
@@ -316,7 +316,7 @@ function meanText(comparison: Comparison): string | null {
   return t('captureReferenceMean', {
     start: String(mean.start_year),
     end: String(mean.end_year),
-    value: formatTenths(Math.round(mean.mean_tenths)),
+    value: formatTenths(roundTenths(mean.mean_tenths)),
   });
 }
 </script>

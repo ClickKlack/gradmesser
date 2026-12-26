@@ -152,6 +152,15 @@ watch(month, () => void load(), { immediate: true });
           </label>
         </div>
 
+        <nav class="month-open">
+          <RouterLink :to="`/month/${month}`" class="button button--small" data-test="open-month">
+            {{ t('openMonth') }}
+          </RouterLink>
+          <RouterLink :to="`/year/${year}`" class="button button--small" data-test="open-year">
+            {{ t('openYear', { year: String(year) }) }}
+          </RouterLink>
+        </nav>
+
         <p v-if="failed" class="notice" role="alert">{{ t('connectionFailed') }}</p>
         <div v-else-if="readings" class="card">
           <table class="data-table">
@@ -231,6 +240,12 @@ watch(month, () => void load(), { immediate: true });
 }
 
 .month-jump {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-8);
+}
+
+.month-open {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: var(--space-8);

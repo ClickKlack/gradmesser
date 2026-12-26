@@ -13,12 +13,19 @@ import {
 } from '../api/history';
 import { nextReadingDate, previousReadingDate } from '../calendar';
 import { saveDraft } from '../capture-draft';
-import type { YearsChartInput } from '../charts/years-chart';
+import { yearsChartOption } from '../charts/years-chart';
 import PageHeader from '../components/PageHeader.vue';
-import YearsChart from '../components/YearsChart.vue';
-import { formatDayMonth, formatDegrees, formatLongDate, formatTenths } from '../format';
+import ChartView from '../components/ChartView.vue';
+import FieldChoice from '../components/FieldChoice.vue';
+import { FIELD_KEYS } from '../fields';
+import {
+  formatDayMonth,
+  formatDegrees,
+  formatLongDate,
+  formatMeanDegrees,
+  formatTenths,
+} from '../format';
 import { t } from '../i18n';
-import type { TextKey } from '../locales/de';
 import { currentSession } from '../session';
 import { berlinClock } from '../target-time';
 import { createUuid } from '../uuid';
@@ -50,11 +57,7 @@ watch(wide, (isWide) => {
   }
 });
 
-const COLUMN_KEYS: { [key in ReadingField]: TextKey } = {
-  current: 'columnCurrent',
-  min: 'columnMin',
-  max: 'columnMax',
-};
+const COLUMN_KEYS = FIELD_KEYS;
 
 const isAdmin = computed(() => currentSession.value?.user.role === 'admin');
 const previous = computed(() => previousReadingDate(props.date));
@@ -63,12 +66,14 @@ const year = computed(() => Number(props.date.slice(0, 4)));
 const reference = computed(() => detail.value?.figures.current.reference ?? null);
 const newestFirst = computed(() => [...(detail.value?.years ?? [])].reverse());
 
-const chartInput = computed<YearsChartInput | null>(() => {
+const point = ref<number | null>(null);
+
+const chartOption = computed(() => {
   if (detail.value === null || reference.value === null) {
     return null;
   }
   const figure = detail.value.figures[field.value];
-  return {
+  return yearsChartOption({
     years: detail.value.years,
     field: field.value,
     year: year.value,
@@ -78,7 +83,19 @@ const chartInput = computed<YearsChartInput | null>(() => {
       end: String(reference.value.end_year),
     }),
     seriesName: t(COLUMN_KEYS[field.value]),
-  };
+    thermometerLabel: t('chartThermometer'),
+  });
+});
+
+/** Feste Zeile unter dem Diagramm mit dem angetippten Jahr (SPEC 7.4). */
+const pointLine = computed(() => {
+  const row = detail.value?.years.find((candidate) => candidate.year === point.value);
+  return row === undefined
+    ? t('chartPointHint')
+    : t('dayPointLine', {
+        year: String(row.year),
+        value: formatTenths(row[`${field.value}_tenths`]),
+      });
 });
 
 /** In „Frühere Werte“ eingebettet bleibt die Liste daneben stehen. */
@@ -90,7 +107,7 @@ function dayTarget(date: string): RouteLocationRaw {
 
 /** Mittel und Median sind Kommazahlen; gerundet wird erst hier (CLAUDE.md, Kapitel 5). */
 function statistic(value: number | null): string {
-  return formatDegrees(value === null ? null : Math.round(value));
+  return formatMeanDegrees(value);
 }
 
 interface Cell {
@@ -225,6 +242,19 @@ watch(
       </RouterLink>
     </nav>
 
+    <nav class="day-nav">
+      <RouterLink
+        :to="`/month/${date.slice(0, 7)}`"
+        class="button button--small"
+        data-test="open-month"
+      >
+        {{ t('openMonth') }}
+      </RouterLink>
+      <RouterLink :to="`/year/${year}`" class="button button--small" data-test="open-year">
+        {{ t('openYear', { year: String(year) }) }}
+      </RouterLink>
+    </nav>
+
     <p v-if="notice" class="notice" role="status" data-test="notice">{{ t(notice) }}</p>
     <p v-if="failed" class="notice" role="alert">{{ t('connectionFailed') }}</p>
 
@@ -336,28 +366,19 @@ watch(
 
       <section v-if="detail.years.length > 0" class="card stack day-course" data-test="course">
         <h2 class="section-title">{{ t('dayCourseTitle') }}</h2>
-        <div class="field-choice" role="group" :aria-label="t('dayFieldChoice')">
-          <button
-            v-for="name in READING_FIELDS"
-            :key="name"
-            type="button"
-            class="button button--small"
-            :class="{ 'button--chosen': field === name }"
-            :aria-pressed="field === name"
-            :data-test="`field-${name}`"
-            @click="field = name"
-          >
-            {{ t(COLUMN_KEYS[name]) }}
-          </button>
-        </div>
+        <FieldChoice v-model="field" />
         <div class="course">
-          <YearsChart
-            v-if="chartInput"
-            :input="chartInput"
-            :label="
-              t('dayChartLabel', { field: t(COLUMN_KEYS[field]), date: formatDayMonth(date) })
-            "
-          />
+          <div>
+            <ChartView
+              v-if="chartOption"
+              :option="chartOption"
+              :label="
+                t('dayChartLabel', { field: t(COLUMN_KEYS[field]), date: formatDayMonth(date) })
+              "
+              @point="point = $event"
+            />
+            <p class="chart-point" aria-live="polite" data-test="point">{{ pointLine }}</p>
+          </div>
           <div class="years-scroll">
             <table class="data-table" data-test="years">
               <thead>
@@ -415,12 +436,6 @@ watch(
 .day-nav {
   display: flex;
   justify-content: space-between;
-  gap: var(--space-8);
-  flex-wrap: wrap;
-}
-
-.field-choice {
-  display: flex;
   gap: var(--space-8);
   flex-wrap: wrap;
 }
@@ -486,11 +501,6 @@ watch(
   font-size: 1.125rem;
 }
 
-.button--chosen {
-  background: var(--color-primary);
-  color: var(--color-surface);
-}
-
 .years-scroll {
   max-height: 28rem;
   overflow-y: auto;
@@ -528,8 +538,8 @@ watch(
     grid-column: 2;
   }
 
-  .course :deep(.years-chart) {
-    height: 26rem;
+  .course {
+    --chart-height: 26rem;
   }
 }
 </style>

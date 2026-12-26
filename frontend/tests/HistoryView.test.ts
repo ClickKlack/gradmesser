@@ -77,6 +77,8 @@ describe('HistoryView', () => {
     expect(rows[1]?.get('a').attributes('href')).toBe('/day/2026-12-10');
     expect(rows[0]?.text()).toContain('–');
     expect(buttonWithText(wrapper, 'Später ›').attributes('disabled')).toBeDefined();
+    expect(wrapper.get('[data-test="open-month"]').attributes('href')).toBe('/month/2026-12');
+    expect(wrapper.get('[data-test="open-year"]').text()).toBe('Jahr 2026 auswerten');
   });
 
   it('blättert über den Jahreswechsel und merkt sich den Monat in der Adresse', async () => {

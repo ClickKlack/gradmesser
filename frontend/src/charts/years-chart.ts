@@ -1,15 +1,19 @@
 import type { ReadingField, YearRow } from '../api/history';
-import { formatTenths } from '../format';
+import {
+  AXIS_TOOLTIP,
+  COMPARISON_LINE,
+  degreesAxis,
+  FIELD_COLORS,
+  MAIN_LINE,
+  SURFACE,
+  TEXT,
+  TEXT_STYLE,
+  toDegrees,
+  ZERO_LINE,
+} from './common';
 
-/** Farben aus SPEC 6.2; die Diagrammbibliothek kann keine CSS-Variablen lesen. */
-const FIELD_COLORS: { [field in ReadingField]: string } = {
-  current: '#0b4a6f',
-  min: '#184f94',
-  max: '#8a3600',
-};
-const TEXT = '#10222e';
-const LINE = '#d5e0e6';
-const COMPARISON = '#6b7f8b';
+/** Um 1996 wurde das Thermometer gewechselt (SPEC 7.1). */
+export const THERMOMETER_CHANGE_YEAR = 1996;
 
 export interface YearsChartInput {
   years: YearRow[];
@@ -19,96 +23,79 @@ export interface YearsChartInput {
   meanTenths: number | null;
   meanLabel: string;
   seriesName: string;
-}
-
-interface TooltipParam {
-  value: [number, number | null];
-}
-
-/** Gradzahl mit Komma für die Achse: „−5“, „2,5“. */
-function axisDegrees(value: number): string {
-  return String(value).replace('-', '\u2212').replace('.', ',');
-}
-
-function tooltip(params: TooltipParam[] | TooltipParam): string {
-  const first = Array.isArray(params) ? params[0] : params;
-  if (first === undefined) {
-    return '';
-  }
-  const [year, degrees] = first.value;
-  return `${year}: ${formatTenths(degrees === null ? null : Math.round(degrees * 10))}`;
+  thermometerLabel: string;
 }
 
 /**
- * Linien nach SPEC 6.2: Hauptlinie 4 px, Vergleich gepunktet 3 px.
- *
  * Verlauf eines Stichtags über alle Jahre (A1). Immer nur eine Messgröße, weil
  * Stichtagswert und NT farblich zu nah beieinander liegen (Prüfung der Farben).
  * Lücken bleiben Lücken: Ein fehlendes Jahr wird nicht überbrückt.
  */
 export function yearsChartOption(input: YearsChartInput) {
   const key = `${input.field}_tenths` as const;
-  const color = FIELD_COLORS[input.field];
   const data = input.years.map((row) => {
-    const tenths = row[key];
-    const point: [number, number | null] = [row.year, tenths === null ? null : tenths / 10];
+    const point: [number, number | null] = [row.year, toDegrees(row[key])];
     return row.year === input.year
-      ? { value: point, symbolSize: 14, itemStyle: { borderColor: '#ffffff', borderWidth: 2 } }
+      ? { value: point, symbolSize: 14, itemStyle: { borderColor: SURFACE, borderWidth: 2 } }
       : { value: point };
   });
   const years = input.years.map((row) => row.year);
+  const first = years.length > 0 ? Math.min(...years) : undefined;
+  const last = years.length > 0 ? Math.max(...years) : undefined;
+  const marks: object[] = [ZERO_LINE];
+  if (input.meanTenths !== null) {
+    marks.push({
+      yAxis: input.meanTenths / 10,
+      lineStyle: COMPARISON_LINE,
+      label: {
+        formatter: input.meanLabel,
+        color: TEXT,
+        fontSize: 16,
+        position: 'insideStartTop',
+        backgroundColor: SURFACE,
+        padding: [2, 4],
+      },
+    });
+  }
+  if (
+    first !== undefined &&
+    last !== undefined &&
+    first < THERMOMETER_CHANGE_YEAR &&
+    last >= THERMOMETER_CHANGE_YEAR
+  ) {
+    marks.push({
+      xAxis: THERMOMETER_CHANGE_YEAR,
+      lineStyle: { color: TEXT, type: 'solid', width: 1 },
+      label: { formatter: input.thermometerLabel, color: TEXT, fontSize: 14, position: 'end' },
+    });
+  }
 
   return {
     animation: false,
-    grid: { left: 56, right: 16, top: 32, bottom: 36 },
-    textStyle: { fontFamily: "'Source Sans 3', Verdana, sans-serif", color: TEXT, fontSize: 14 },
-    tooltip: { trigger: 'axis', formatter: tooltip },
+    grid: { left: 56, right: 16, top: 40, bottom: 36 },
+    textStyle: TEXT_STYLE,
+    tooltip: AXIS_TOOLTIP,
     xAxis: {
       type: 'value',
-      min: years.length > 0 ? Math.min(...years) : undefined,
-      max: years.length > 0 ? Math.max(...years) : undefined,
+      min: first,
+      max: last,
       minInterval: 1,
+      axisPointer: { snap: true },
       axisLabel: { color: TEXT, fontSize: 16, formatter: (value: number) => String(value) },
-      axisLine: { lineStyle: { color: COMPARISON } },
       splitLine: { show: false },
     },
-    yAxis: {
-      type: 'value',
-      scale: true,
-      axisLabel: {
-        color: TEXT,
-        fontSize: 16,
-        formatter: (value: number) => `${axisDegrees(value)} °`,
-      },
-      splitLine: { lineStyle: { color: LINE } },
-    },
+    yAxis: degreesAxis(),
     series: [
       {
         name: input.seriesName,
         type: 'line',
         data,
         connectNulls: false,
-        color,
-        lineStyle: { width: 4 },
+        color: FIELD_COLORS[input.field],
+        lineStyle: MAIN_LINE,
         symbol: 'circle',
         symbolSize: 8,
-        markLine:
-          input.meanTenths === null
-            ? undefined
-            : {
-                silent: true,
-                symbol: 'none',
-                lineStyle: { color: COMPARISON, type: 'dotted', width: 3 },
-                label: {
-                  formatter: input.meanLabel,
-                  color: TEXT,
-                  fontSize: 16,
-                  position: 'insideStartTop',
-                  backgroundColor: '#ffffff',
-                  padding: [2, 4],
-                },
-                data: [{ yAxis: input.meanTenths / 10 }],
-              },
+        markLine: { silent: true, symbol: 'none', data: marks },
       },
     ],
   };
