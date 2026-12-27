@@ -135,12 +135,12 @@ Ausgeliefert wird per rsync über SSH (SPEC 13.7). Auf dem Server braucht es SSH
 **Ausliefern:**
 
 ```sh
-bin/deploy-check              # prüft, baut und zeigt, was sich ändern würde
-bin/deploy <commit> --first   # nur beim allerersten Mal
-bin/deploy <commit>           # danach
+bin/deploy-check v<Version>          # prüft, baut und zeigt, was sich ändern würde
+bin/deploy v<Version> --first        # nur beim allerersten Mal
+bin/deploy v<Version>                # danach
 ```
 
-`bin/deploy` verlangt einen sauberen Stand auf `main`, einen Tag `v<Version>` auf dem Commit, eine höhere Version als auf dem Server und grüne Prüfungen. Dann setzt es den Aktualisierungsmodus, sichert per `bin/deploy-backup`, gleicht die Dateien ab, migriert, hebt den Modus auf und vergleicht `/api/v1/status` mit dem gebauten Stand. `local/` und `.deploy/` auf dem Server fasst es nie an.
+Ausgeliefert wird der Tag der Version. `bin/deploy` verlangt einen sauberen Stand auf `main` mit denselben Dateien wie der Tag (der Merge-Commit ändert keine), eine höhere Version als auf dem Server und grüne Prüfungen. Dann setzt es den Aktualisierungsmodus, sichert per `bin/deploy-backup`, gleicht die Dateien ab, migriert, hebt den Modus auf und vergleicht `/api/v1/status` mit dem gebauten Stand. `local/` und `.deploy/` auf dem Server fasst es nie an.
 
 Nach dem ersten Deployment auf dem Server die Benutzer anlegen:
 

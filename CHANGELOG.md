@@ -2,6 +2,10 @@
 
 Jeder Eintrag beschreibt in Alltagssprache, was sich für die Nutzer ändert. Die Über-Seite zeigt die letzten fünf Einträge.
 
+## 0.9.1 – 2026-12-27
+
+- Das Ausliefern erkennt den geprüften Stand jetzt auch direkt nach dem Zusammenführen richtig.
+
 ## 0.9.0 – 2026-12-27
 
 - Gradmesser lässt sich jetzt auf den eigenen Webspace bringen. Ein Skript prüft vorher alles, sichert die Datenbank und überträgt nur, was sich geändert hat. Notfalls geht es mit einem Befehl zurück zur vorigen Version.

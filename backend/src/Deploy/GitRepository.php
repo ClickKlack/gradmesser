@@ -33,6 +33,12 @@ final class GitRepository
         return $this->output(['git', 'rev-parse', '--verify', '--quiet', $revision . '^{commit}']);
     }
 
+    /** Dateibaum eines Commits; gleiche Bäume heißen gleiche Dateien. */
+    public function tree(string $revision): ?string
+    {
+        return $this->output(['git', 'rev-parse', '--verify', '--quiet', $revision . '^{tree}']);
+    }
+
     /**
      * Versions-Tags, aufsteigend.
      *

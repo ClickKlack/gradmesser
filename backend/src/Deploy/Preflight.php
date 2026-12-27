@@ -25,13 +25,18 @@ final class Preflight
     public function run(Release $release, ?SemanticVersion $serverVersion): array
     {
         $branch = $this->git->branch();
-        $head = $this->git->resolve('HEAD');
+        $headTree = $this->git->tree('HEAD');
         $tag = $this->git->resolve('refs/tags/v' . $release->version);
 
         return [
             new Check('Auf main', $branch === 'main', $branch === 'main' ? '' : 'aktuell ' . $branch),
             new Check('Arbeitsstand sauber', $this->git->isClean()),
-            new Check('Arbeitsstand ist der Commit ' . $release->commit, $head === $release->revision),
+            // Verglichen werden die Dateien, nicht die Commits: Auf main steht nach dem
+            // Merge ein Merge-Commit, der Tag aber auf dem Versionscommit (CLAUDE.md, Kapitel 6).
+            new Check(
+                'Arbeitsstand entspricht dem Commit ' . $release->commit,
+                $headTree !== null && $headTree === $this->git->tree($release->revision),
+            ),
             new Check(
                 'Tag v' . $release->version . ' zeigt auf diesen Commit',
                 $tag === $release->revision,
