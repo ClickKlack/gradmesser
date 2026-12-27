@@ -22,7 +22,15 @@ const reading = {
 const figure: Figure = {
   value: -37,
   previous_year: 12,
-  reference: { start_year: 1996, end_year: 2025, mean_tenths: 11.5, median_tenths: 10, n: 30 },
+  reference: {
+    start_year: 1996,
+    end_year: 2025,
+    mean_tenths: 11.5,
+    median_tenths: 10,
+    p10_tenths: -3,
+    p90_tenths: null,
+    n: 30,
+  },
   rank: { warm: 39, n: 41 },
   warmest: { tenths: 98, years: [2015] },
   coldest: { tenths: -120, years: [1996, 2010] },
@@ -96,6 +104,26 @@ describe('fetchReadingDetail', () => {
         figures: {
           ...detail.figures,
           min: { ...figure, reference: { ...figure.reference, mean_tenths: '1' } },
+        },
+      },
+    ],
+    [
+      'Quantil als Text',
+      {
+        ...detail,
+        figures: {
+          ...detail.figures,
+          max: { ...figure, reference: { ...figure.reference, p90_tenths: '4' } },
+        },
+      },
+    ],
+    [
+      'ohne Quantil',
+      {
+        ...detail,
+        figures: {
+          ...detail.figures,
+          current: { ...figure, reference: { ...figure.reference, p10_tenths: undefined } },
         },
       },
     ],

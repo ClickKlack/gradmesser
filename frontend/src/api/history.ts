@@ -24,6 +24,9 @@ export interface Figure {
     end_year: number;
     mean_tenths: number | null;
     median_tenths: number | null;
+    /** Bereich, in dem 8 von 10 Jahren lagen. */
+    p10_tenths: number | null;
+    p90_tenths: number | null;
     n: number;
   };
   rank: { warm: number; n: number } | null;
@@ -82,6 +85,8 @@ function isFigure(value: unknown): value is Figure {
     isInt(reference.end_year) &&
     isNumberOrNull(reference.mean_tenths) &&
     isNumberOrNull(reference.median_tenths) &&
+    isNumberOrNull(reference.p10_tenths) &&
+    isNumberOrNull(reference.p90_tenths) &&
     isInt(reference.n) &&
     (fields.rank === null || (rank !== null && isInt(rank.warm) && isInt(rank.n))) &&
     isRecord(fields.warmest) &&

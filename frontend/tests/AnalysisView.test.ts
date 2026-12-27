@@ -67,10 +67,19 @@ describe('AnalysisView', () => {
     expect(wrapper.get('[data-test="this-year"]').attributes('href')).toBe('/year/2027');
   });
 
-  it('listet unter „Mehr Auswertungen“ die Zahlentabellen', async () => {
+  it('listet unter „Mehr Auswertungen“ Zahlentabellen und Trend, am Handy ohne Vollständigkeit', async () => {
     const wrapper = await render(MoreAnalysisView);
 
     expect(wrapper.get('h1').text()).toBe('Mehr Auswertungen');
     expect(wrapper.get('[data-test="tables"]').attributes('href')).toBe('/tables');
+    expect(wrapper.get('[data-test="trend"]').attributes('href')).toBe('/trend');
+    expect(wrapper.find('[data-test="completeness"]').exists()).toBe(false);
+  });
+
+  it('bietet am Desktop auch die Vollständigkeit', async () => {
+    wide = true;
+    const wrapper = await render(MoreAnalysisView);
+
+    expect(wrapper.get('[data-test="completeness"]').attributes('href')).toBe('/completeness');
   });
 });

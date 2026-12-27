@@ -13,6 +13,7 @@ import AddDeviceView from './views/AddDeviceView.vue';
 import AdminView from './views/AdminView.vue';
 import AnalysisView from './views/AnalysisView.vue';
 import CaptureView from './views/CaptureView.vue';
+import CompletenessView from './views/CompletenessView.vue';
 import DayView from './views/DayView.vue';
 import DevicesView from './views/DevicesView.vue';
 import FrostView from './views/FrostView.vue';
@@ -25,6 +26,7 @@ import PairView from './views/PairView.vue';
 import RecordsView from './views/RecordsView.vue';
 import SettingsView from './views/SettingsView.vue';
 import TablesView from './views/TablesView.vue';
+import TrendView from './views/TrendView.vue';
 import YearView from './views/YearView.vue';
 
 declare module 'vue-router' {
@@ -69,6 +71,8 @@ export const routes: RouteRecordRaw[] = [
   { path: '/tables', name: 'tables', component: TablesView },
   { path: '/records', name: 'records', component: RecordsView },
   { path: '/frost', name: 'frost', component: FrostView },
+  { path: '/trend', name: 'trend', component: TrendView },
+  { path: '/completeness', name: 'completeness', component: CompletenessView },
   { path: '/devices/add', name: 'add-device', component: AddDeviceView },
   { path: '/pair', name: 'pair', component: PairView, meta: { public: true, bare: true } },
   { path: '/login', name: 'login', component: LoginView, meta: { public: true, bare: true } },

@@ -17,7 +17,7 @@ use Gradmesser\Repository\ReadingRepository;
 use Gradmesser\Repository\StoredReading;
 use Gradmesser\Repository\SyncOperationRepository;
 use Gradmesser\Repository\TransactionRunner;
-use Gradmesser\Statistics\ReferencePeriod;
+use Gradmesser\Settings\AnalysisSetting;
 use Gradmesser\Statistics\SlotComparison;
 use InvalidArgumentException;
 
@@ -36,6 +36,7 @@ final class SaveReadingService
         private readonly ReadingHistoryRepository $history,
         private readonly SyncOperationRepository $operations,
         private readonly TransactionRunner $transactions,
+        private readonly AnalysisSetting $analysis,
     ) {
     }
 
@@ -140,7 +141,7 @@ final class SaveReadingService
         return new SaveResult($existing === null ? SaveResult::CREATED : SaveResult::UPDATED, [
             'reading' => $stored->toArray(),
             'warnings' => array_map(static fn (Warning $warning): array => $warning->toArray(), $warnings),
-            'comparison' => SlotComparison::compute($date->year, $byYear, ReferencePeriod::default()),
+            'comparison' => SlotComparison::compute($date->year, $byYear, $this->analysis->referencePeriod()),
         ]);
     }
 

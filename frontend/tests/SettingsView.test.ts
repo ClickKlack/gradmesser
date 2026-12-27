@@ -11,6 +11,7 @@ vi.mock('../src/api/settings', async () => {
     saveTargetTime: vi.fn(),
     saveReminderPreferences: vi.fn(),
     saveReportRecipient: vi.fn(),
+    saveAnalysis: vi.fn(),
   };
 });
 
@@ -28,6 +29,7 @@ describe('SettingsView', () => {
     expect(wrapper.get('[data-test="report-recipient-card"]').text()).toContain(
       'Monatsliste per Mail',
     );
+    expect(wrapper.get('[data-test="analysis-period"]').text()).toContain('1996 bis 2025');
   });
 
   it('zeigt die Verwaltung nur dem Admin', async () => {

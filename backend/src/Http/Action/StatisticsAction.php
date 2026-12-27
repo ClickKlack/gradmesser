@@ -42,6 +42,12 @@ final class StatisticsAction
                 ? $this->responder->respond($response, ['code' => 'invalid_period'], 422)
                 : $this->responder->respond($response, $this->statistics->records($month));
         }
+        if ($args['view'] === 'trend') {
+            return $this->responder->respond($response, $this->statistics->trend());
+        }
+        if ($args['view'] === 'completeness') {
+            return $this->responder->respond($response, $this->statistics->completeness());
+        }
         if ($args['view'] === 'frost') {
             return $this->responder->respond($response, $this->statistics->frostAndHeat());
         }

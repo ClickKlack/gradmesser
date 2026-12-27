@@ -17,7 +17,9 @@ final class SlotDetail
     /**
      * @param ReadingSeries $slot alle Jahre desselben (month, slot)
      * @return array<string, array{value: ?int, previous_year: ?int,
-     *     reference: array{start_year: int, end_year: int, mean_tenths: ?float, median_tenths: ?float, n: int},
+     *     reference: array{start_year: int, end_year: int, mean_tenths: ?float, median_tenths: ?float,
+     *         p10_tenths: ?float, p25_tenths: ?float, p75_tenths: ?float, p90_tenths: ?float,
+     *         standard_deviation_tenths: ?float, n: int},
      *     rank: ?array{warm: int, n: int}, warmest: ?array{tenths: int, years: list<int>},
      *     coldest: ?array{tenths: int, years: list<int>}}>
      */
@@ -39,6 +41,11 @@ final class SlotDetail
                     'end_year' => $period->endYear,
                     'mean_tenths' => Descriptive::mean($referenceValues),
                     'median_tenths' => Descriptive::median($referenceValues),
+                    'p10_tenths' => Descriptive::quantile($referenceValues, 0.1),
+                    'p25_tenths' => Descriptive::quantile($referenceValues, 0.25),
+                    'p75_tenths' => Descriptive::quantile($referenceValues, 0.75),
+                    'p90_tenths' => Descriptive::quantile($referenceValues, 0.9),
+                    'standard_deviation_tenths' => Descriptive::standardDeviation($referenceValues),
                     'n' => count($referenceValues),
                 ],
                 'rank' => $value === null ? null : ['warm' => Descriptive::warmRank($value, $all), 'n' => count($all)],

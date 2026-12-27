@@ -111,6 +111,7 @@ final class AppFactory
                 $signedIn->put('/settings/target-time', SettingsAction::class . ':updateTargetTime');
                 $signedIn->put('/settings/reminders', SettingsAction::class . ':updateReminders');
                 $signedIn->put('/settings/report-recipient', SettingsAction::class . ':updateReportRecipient');
+                $signedIn->put('/settings/analysis', SettingsAction::class . ':updateAnalysis');
                 $signedIn->post('/push/subscription', PushSubscriptionAction::class . ':subscribe');
                 $signedIn->delete('/push/subscription', PushSubscriptionAction::class . ':unsubscribe');
                 $signedIn->delete('/session', LogoutAction::class);

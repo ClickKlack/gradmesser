@@ -36,11 +36,26 @@ final class SlotDetailTest extends TestCase
 
         self::assertSame(-10, $current['value']);
         self::assertSame(50, $current['previous_year']);
-        // Referenz 1996 bis 2024: 20, 50, 50.
+        // Referenz 1996 bis 2024: 20, 50, 50. P10 liegt an Position 0,2: 20 + 0,2 · 30 = 26.
+        $reference = $current['reference'];
+        $deviation = $reference['standard_deviation_tenths'];
+        unset($reference['standard_deviation_tenths']);
         self::assertSame(
-            ['start_year' => 1996, 'end_year' => 2024, 'mean_tenths' => 40.0, 'median_tenths' => 50.0, 'n' => 3],
-            $current['reference'],
+            [
+                'start_year' => 1996,
+                'end_year' => 2024,
+                'mean_tenths' => 40.0,
+                'median_tenths' => 50.0,
+                'p10_tenths' => 26.0,
+                'p25_tenths' => 35.0,
+                'p75_tenths' => 50.0,
+                'p90_tenths' => 50.0,
+                'n' => 3,
+            ],
+            $reference,
         );
+        // Abweichungen −20, 10, 10: (400 + 100 + 100) / 2 = 300.
+        self::assertEqualsWithDelta(sqrt(300), $deviation, 1e-9);
         self::assertSame(['warm' => 5, 'n' => 5], $current['rank']);
         self::assertSame(['tenths' => 80, 'years' => [1995]], $current['warmest']);
         self::assertSame(['tenths' => -10, 'years' => [2025]], $current['coldest']);

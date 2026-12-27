@@ -7,12 +7,24 @@ export interface ReminderPreferences {
   after_time: string;
 }
 
+/** Referenzzeitraum und Schwellwert, gelten für alle Auswertungen (SPEC 7.1). */
+export interface AnalysisPreferences {
+  reference_period: { start_year: number; end_year: number };
+  year_threshold: number;
+}
+
+/** Wie gespeichert, dazu das letzte Jahr, das als Ende erlaubt ist. */
+export interface AnalysisSettings extends AnalysisPreferences {
+  last_year: number;
+}
+
 /** Antwort von GET /settings. */
 export interface Settings {
   target_time: string;
   reminders: ReminderPreferences;
   /** Mailadresse für die Monatsliste, null ohne Versand. */
   report_recipient: string | null;
+  analysis: AnalysisSettings;
   /** Öffentlicher VAPID-Schlüssel, null ohne Push; dazu der Stand dieses Geräts. */
   push: { public_key: string | null; subscribed: boolean };
 }
@@ -34,6 +46,19 @@ function isReminderPreferences(value: unknown): value is ReminderPreferences {
   );
 }
 
+function isAnalysisSettings(value: unknown): value is AnalysisSettings {
+  if (!isRecord(value) || !isRecord(value.reference_period)) {
+    return false;
+  }
+  const period = value.reference_period;
+  return (
+    Number.isInteger(period.start_year) &&
+    Number.isInteger(period.end_year) &&
+    Number.isInteger(value.year_threshold) &&
+    Number.isInteger(value.last_year)
+  );
+}
+
 function isSettings(value: unknown): value is Settings {
   if (!isRecord(value) || typeof value.target_time !== 'string' || !TIME.test(value.target_time)) {
     return false;
@@ -42,6 +67,7 @@ function isSettings(value: unknown): value is Settings {
   return (
     isReminderPreferences(value.reminders) &&
     (value.report_recipient === null || typeof value.report_recipient === 'string') &&
+    isAnalysisSettings(value.analysis) &&
     isRecord(push) &&
     (push.public_key === null || typeof push.public_key === 'string') &&
     typeof push.subscribed === 'boolean'
@@ -85,5 +111,18 @@ export async function saveReportRecipient(
 ): Promise<Settings> {
   return parse(
     await client.request('PUT', '/settings/report-recipient', { report_recipient: recipient }),
+  );
+}
+
+/** Ungültige Werte werfen ApiError mit reference_period_invalid oder year_threshold_invalid. */
+export async function saveAnalysis(
+  client: ApiClient,
+  preferences: AnalysisPreferences,
+): Promise<Settings> {
+  return parse(
+    await client.request('PUT', '/settings/analysis', {
+      reference_period: { ...preferences.reference_period },
+      year_threshold: preferences.year_threshold,
+    }),
   );
 }

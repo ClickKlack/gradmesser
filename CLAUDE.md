@@ -52,6 +52,9 @@ Ist doch etwas Vertrauliches ins Git geraten: sofort stoppen und melden. Das Sec
 | Durchschnitt, Median | `mean`, `median` |
 | Referenzzeitraum, „Üblich“ | `referencePeriod` |
 | Abweichung | `anomaly` |
+| Trend (Theil-Sen-Steigung) | `trend` |
+| Vollständigkeit | `completeness` |
+| Schwellwert für belastbare Jahre | `yearThreshold` |
 | Ablesezeit (Uhrzeit, Standard 17:00) | `targetTime` |
 | Kopplung, Kopplungscode | `pairing`, `pairingCode` |
 | Erinnerung | `reminder` |

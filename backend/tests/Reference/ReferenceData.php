@@ -58,11 +58,9 @@ final class ReferenceData
     }
 
     /**
-     * Zeilen der Tabelle unter der Überschrift, deren Kopfzeile mit $firstHeader beginnt.
-     *
-     * @return list<list<string>> Zellen je Zeile ohne Kopfzeile
+     * Text eines Abschnitts, etwa für Angaben unter einer Tabelle.
      */
-    public static function table(string $section, string $firstHeader): array
+    public static function section(string $section): string
     {
         self::requireFiles();
         self::$text ??= (string) file_get_contents(self::root() . '/local/reference-values.md');
@@ -72,9 +70,19 @@ final class ReferenceData
         ));
         Assert::assertCount(1, $parts, 'Abschnitt ' . $section . ' nicht gefunden.');
 
+        return $parts[0];
+    }
+
+    /**
+     * Zeilen der Tabelle unter der Überschrift, deren Kopfzeile mit $firstHeader beginnt.
+     *
+     * @return list<list<string>> Zellen je Zeile ohne Kopfzeile
+     */
+    public static function table(string $section, string $firstHeader): array
+    {
         $rows = [];
         $inTable = false;
-        foreach (explode("\n", $parts[0]) as $line) {
+        foreach (explode("\n", self::section($section)) as $line) {
             if (!str_starts_with(trim($line), '|')) {
                 $inTable = false;
                 continue;
@@ -92,13 +100,13 @@ final class ReferenceData
     }
 
     /**
-     * Gradzahl wie „−2,3775“ und die Zahl ihrer Nachkommastellen.
+     * Gradzahl wie „−2,3775“ oder „+0,41“ und die Zahl ihrer Nachkommastellen.
      *
      * @return array{float, int}
      */
     public static function degrees(string $value): array
     {
-        $normalized = str_replace(['−', ','], ['-', '.'], trim($value));
+        $normalized = ltrim(str_replace(['−', ','], ['-', '.'], trim($value)), '+');
         Assert::assertMatchesRegularExpression('/^-?\d+(\.\d+)?$/', $normalized, 'Keine Gradzahl: ' . $value);
         $dot = strpos($normalized, '.');
 

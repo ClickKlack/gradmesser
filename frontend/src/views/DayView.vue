@@ -132,6 +132,12 @@ function rank(figure: Figure): string {
     : t('dayRankValue', { rank: String(figure.rank.warm), n: String(figure.rank.n) });
 }
 
+function usualRange(p10: number | null, p90: number | null): string {
+  return p10 === null || p90 === null
+    ? '–'
+    : t('dayUsualRange', { p10: formatMeanDegrees(p10), p90: formatMeanDegrees(p90) });
+}
+
 const compareRows = computed(() => {
   const figures = detail.value?.figures;
   const span = reference.value;
@@ -151,6 +157,9 @@ const compareRows = computed(() => {
     row(t('dayRowPrevious'), (figure) => formatDegrees(figure.previous_year)),
     row(t('dayRowMean', range), (figure) => statistic(figure.reference.mean_tenths)),
     row(t('dayRowMedian', range), (figure) => statistic(figure.reference.median_tenths)),
+    row(t('dayRowUsualRange', range), (figure) =>
+      usualRange(figure.reference.p10_tenths, figure.reference.p90_tenths),
+    ),
     row(t('dayRowReferenceN'), (figure) => String(figure.reference.n)),
     row(t('dayRowRank'), rank),
     row(t('dayRowWarmest'), (figure) => record(figure.warmest)),

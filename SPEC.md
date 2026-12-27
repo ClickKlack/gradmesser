@@ -791,6 +791,7 @@ JSON unter `/api/v1`. Temperaturen als ganze Zehntel, Datumswerte im ISO-Format.
 | DELETE | `/readings/{date}` | nur Admin |
 | GET | `/settings` | Einstellungen, etwa die Ablesezeit |
 | PUT | `/settings/target-time` | Ablesezeit ändern |
+| PUT | `/settings/analysis` | Referenzzeitraum und Schwellwert ändern |
 | POST, DELETE | `/push/subscription` | Erinnerung ein- und ausschalten |
 | GET | `/statistics/{view}` | Auswertungen A1–A15 |
 | GET | `/tables/{view}?metric=&statistic=&from=&to=` | Zahlentabellen T1–T3 |
@@ -944,6 +945,7 @@ Die Coding-KI kann Produktionsdaten lesen und nach ausdrücklicher Freigabe korr
 - Desktop-Zielauflösung ist 2560 × 1080 px, volle Breite nach 6.4.
 - Vergleichsstation ist die nächstgelegene DWD-Station, festgelegt in den Einstellungen.
 - Beide Mittelwertspalten der Excel-Liste umfassen alle Jahre.
+- Referenzzeitraum und Schwellwert für belastbare Jahre stehen in den Einstellungen und gelten für alle Geräte und Auswertungen. Vater und Admin dürfen sie ändern. Der Zeitraum liegt zwischen 1979 und dem letzten abgeschlossenen Jahr und umfasst mindestens 10 Jahre.
 - Zahlentabellen mit Jahren als Spalten sind eine eigene Hauptansicht. Monatswert ist standardmäßig der Durchschnitt.
 - Code, Datenbank und Schnittstelle sind englisch, Kommentare und Oberfläche deutsch.
 - Entwickelt wird in gebündelten Branches. Jeder Commit braucht grüne Tests und einen Smoke-Test durch den Menschen. Eine eigene Versionsnummer gibt es je Auslieferung, nicht je Commit.
