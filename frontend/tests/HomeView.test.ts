@@ -88,6 +88,14 @@ describe('HomeView', () => {
 
   afterEach(() => vi.useRealTimers());
 
+  it('zeigt Symbole vor „Frühere Werte“ und „Auswertung“', async () => {
+    const wrapper = await render();
+
+    expect(wrapper.get('[data-test="history"] svg').attributes('data-icon')).toBe('history');
+    expect(wrapper.get('[data-test="analysis"] svg').attributes('data-icon')).toBe('analysis');
+    expect(wrapper.get('[data-test="history"]').text()).toBe('Frühere Werte');
+  });
+
   it('legt die letzten 24 Monate für unterwegs ab', async () => {
     vi.mocked(fetchReadings).mockResolvedValue([
       {

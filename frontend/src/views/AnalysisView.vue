@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import NavIcon from '../components/NavIcon.vue';
 import PageHeader from '../components/PageHeader.vue';
 import { t } from '../i18n';
 import { berlinClock } from '../target-time';
@@ -14,6 +15,7 @@ const wide = useWideScreen();
     <!-- Fünf große Knöpfe, darunter „Mehr Auswertungen“ (SPEC 7.3). -->
     <nav class="analysis-links">
       <RouterLink to="/history" class="button button--secondary" data-test="day">
+        <NavIcon name="day" />
         {{ t('analysisDay') }}
       </RouterLink>
       <RouterLink
@@ -21,6 +23,7 @@ const wide = useWideScreen();
         class="button button--secondary"
         data-test="this-month"
       >
+        <NavIcon name="month" />
         {{ t('analysisThisMonth') }}
       </RouterLink>
       <RouterLink
@@ -28,20 +31,25 @@ const wide = useWideScreen();
         class="button button--secondary"
         data-test="this-year"
       >
+        <NavIcon name="year" />
         {{ t('analysisThisYear') }}
       </RouterLink>
       <RouterLink to="/records" class="button button--secondary" data-test="records">
+        <NavIcon name="records" />
         {{ t('analysisRecords') }}
       </RouterLink>
       <RouterLink to="/frost" class="button button--secondary" data-test="frost">
+        <NavIcon name="frost" />
         {{ t('analysisFrost') }}
       </RouterLink>
       <!-- Am Desktop sind die Tabellen eine Hauptansicht (SPEC 7.6). -->
       <RouterLink v-if="wide" to="/tables" class="button button--secondary" data-test="tables">
+        <NavIcon name="tables" />
         {{ t('analysisTables') }}
       </RouterLink>
     </nav>
     <RouterLink to="/analysis/more" class="button button--small more" data-test="more">
+      <NavIcon name="more" />
       {{ t('analysisMore') }}
     </RouterLink>
   </div>

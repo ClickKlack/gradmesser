@@ -97,6 +97,9 @@ export const de = {
   serverUnreachable: 'Der Server ist gerade nicht erreichbar. Bitte später noch einmal öffnen.',
   back: 'Zurück',
   settingsTitle: 'Einstellungen',
+  navLabel: 'Ansichten',
+  navOverview: 'Übersicht',
+  navVersion: 'Version {version}',
   targetTimeTitle: 'Richtzeit für die Ablesung',
   targetTimeValue: '{time} Uhr',
   targetTimeHint:

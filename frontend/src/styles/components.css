@@ -13,6 +13,17 @@
   min-height: 0;
 }
 
+/* Desktop: Navigation links, die Seite nimmt die restliche Breite. */
+.app-shell--nav {
+  flex-direction: row;
+  align-items: flex-start;
+}
+
+.app-shell--nav > .page {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
 .page {
   display: flex;
   flex-direction: column;
@@ -59,6 +70,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  /* Abstand zwischen Symbol und Text; Knöpfe nur mit Text betrifft das nicht. */
+  gap: var(--space-12);
   border: 2px solid var(--color-primary);
   border-radius: var(--radius-small);
   background: var(--color-surface);
@@ -78,6 +91,11 @@
 .button--small {
   min-height: 4rem;
   padding: var(--space-8) var(--space-16);
+}
+
+.button--secondary .nav-icon {
+  width: 2rem;
+  height: 2rem;
 }
 
 .button--secondary {

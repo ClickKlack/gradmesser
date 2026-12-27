@@ -56,6 +56,7 @@ describe('HeatmapView', () => {
     expect(lastOption().series[0]?.data[0]).toEqual([0, 0, -3.05]);
     expect(wrapper.get('[data-test="color-hint"]').text()).toContain('(1996–2025)');
     expect(wrapper.get('[data-test="tables"]').attributes('href')).toBe('/tables');
+    expect(wrapper.get('[data-test="tables"] svg').attributes('data-icon')).toBe('tables');
   });
 
   it('wechselt zu Werten und zu einer anderen Messgröße', async () => {

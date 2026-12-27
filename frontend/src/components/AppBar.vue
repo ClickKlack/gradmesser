@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { appSubtitle } from '../app-subtitle';
+import AppLogo from './AppLogo.vue';
+import NavIcon from './NavIcon.vue';
 import { t } from '../i18n';
 import { currentSession } from '../session';
 
@@ -10,30 +12,21 @@ const subtitle = computed(() => appSubtitle(currentSession.value));
 <template>
   <header class="app-bar">
     <RouterLink to="/" class="app-home" data-test="app-home">
-      <!-- Eingebettet statt als Datei, damit das Symbol auch offline sofort da ist. -->
-      <svg class="app-logo" viewBox="0 0 512 512" aria-hidden="true" focusable="false">
-        <rect width="512" height="512" rx="96" fill="#0b4a6f" />
-        <g transform="translate(-26 -8)">
-          <rect x="206" y="90" width="100" height="260" rx="50" fill="#ffffff" />
-          <circle cx="256" cy="366" r="76" fill="#ffffff" />
-          <rect x="237" y="186" width="38" height="180" rx="19" fill="#e0552b" />
-          <circle cx="256" cy="366" r="48" fill="#e0552b" />
-          <path
-            d="M336 140H384M336 192H366M336 244H384M336 296H366"
-            stroke="#ffffff"
-            stroke-width="16"
-            stroke-linecap="round"
-            fill="none"
-          />
-        </g>
-      </svg>
+      <AppLogo class="app-logo" />
       <span class="app-text">
         <span class="app-name">{{ t('appName') }}</span>
         <span class="app-subtitle">{{ subtitle }}</span>
       </span>
     </RouterLink>
-    <RouterLink to="/settings" class="button button--small" data-test="app-settings">
-      {{ t('settingsTitle') }}
+    <!-- Nur Symbol, damit der Knopf neben dem Namen nicht zu präsent ist (SPEC 14). -->
+    <RouterLink
+      to="/settings"
+      class="button button--small settings-button"
+      :aria-label="t('settingsTitle')"
+      :title="t('settingsTitle')"
+      data-test="app-settings"
+    >
+      <NavIcon name="settings" />
     </RouterLink>
   </header>
 </template>
@@ -79,6 +72,12 @@ const subtitle = computed(() => appSubtitle(currentSession.value));
   font-weight: 700;
   line-height: 1.1;
   color: var(--color-primary);
+}
+
+.settings-button {
+  flex: none;
+  width: 4rem;
+  padding: 0;
 }
 
 .app-subtitle {

@@ -5,6 +5,7 @@ import { fetchDueStatus, type DueStatus } from '../api/due';
 import { fetchRanges } from '../api/ranges';
 import { fetchStatus, type ServerStatus } from '../api/status';
 import ReminderOffer from '../components/ReminderOffer.vue';
+import NavIcon from '../components/NavIcon.vue';
 import { deriveDue, type HomeStatus } from '../due-local';
 import { formatDayMonth, formatLongDate, formatTenths, formatWeekdayDayMonth } from '../format';
 import { t } from '../i18n';
@@ -285,9 +286,11 @@ onUnmounted(() => {
       </section>
 
       <RouterLink to="/history" class="button button--secondary" data-test="history">
+        <NavIcon name="history" />
         {{ t('homeHistory') }}
       </RouterLink>
       <RouterLink to="/analysis" class="button button--secondary" data-test="analysis">
+        <NavIcon name="analysis" />
         {{ t('homeAnalysis') }}
       </RouterLink>
       <ReminderOffer />

@@ -13,6 +13,7 @@ import {
 import ChartView from '../components/ChartView.vue';
 import ChoiceGroup from '../components/ChoiceGroup.vue';
 import FieldChoice from '../components/FieldChoice.vue';
+import NavIcon from '../components/NavIcon.vue';
 import PageHeader from '../components/PageHeader.vue';
 import { FIELD_KEYS } from '../fields';
 import {
@@ -126,6 +127,7 @@ onMounted(async () => {
       />
       <p class="chart-point" aria-live="polite" data-test="point">{{ pointLine }}</p>
       <RouterLink to="/tables" class="button button--secondary" data-test="tables">
+        <NavIcon name="tables" />
         {{ t('heatmapTables') }}
       </RouterLink>
     </section>

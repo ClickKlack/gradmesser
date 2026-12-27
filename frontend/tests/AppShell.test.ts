@@ -1,5 +1,5 @@
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { defineComponent } from 'vue';
 import { createMemoryHistory, createRouter } from 'vue-router';
 import App from '../src/App.vue';
@@ -23,6 +23,17 @@ async function render(path: string) {
 
 enableAutoUnmount(afterEach);
 
+let wide = false;
+beforeEach(() => {
+  wide = false;
+  vi.stubGlobal('matchMedia', () => ({
+    matches: wide,
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+  }));
+});
+afterEach(() => vi.unstubAllGlobals());
+
 describe('App-Kopf', () => {
   it('zeigt auf jeder Seite Symbol, Name und Einstellungen', async () => {
     const { wrapper } = await render('/tables');
@@ -33,6 +44,11 @@ describe('App-Kopf', () => {
     expect(home.get('.app-subtitle').text()).toBe('Temperaturen seit 1979');
     expect(home.find('svg[aria-hidden="true"]').exists()).toBe(true);
     expect(wrapper.get('[data-test="app-settings"]').attributes('href')).toBe('/settings');
+    const settings = wrapper.get('[data-test="app-settings"]');
+    expect(settings.get('svg').attributes('data-icon')).toBe('settings');
+    expect(settings.text()).toBe('');
+    expect(settings.attributes('aria-label')).toBe('Einstellungen');
+    expect(settings.attributes('title')).toBe('Einstellungen');
     expect(wrapper.text()).toContain('Seite');
   });
 
@@ -74,5 +90,87 @@ describe('App-Kopf mit Untertitel', () => {
     expect(wrapper.get('.app-subtitle').text()).toBe('Ein Temperaturarchiv');
     resetSession();
     localStorage.clear();
+  });
+});
+
+describe('Navigation am Desktop', () => {
+  beforeEach(() => {
+    wide = true;
+  });
+
+  it('ersetzt den Kopf durch beschriftete Knöpfe links', async () => {
+    const { wrapper } = await render('/tables');
+    const nav = wrapper.get('nav.side-nav');
+
+    expect(wrapper.find('[data-test="app-home"]').exists()).toBe(false);
+    expect(wrapper.classes()).toContain('app-shell--nav');
+    expect(nav.attributes('aria-label')).toBe('Ansichten');
+    expect(nav.findAll('.nav-link').map((link) => link.text())).toEqual([
+      'Übersicht',
+      'Zahlentabellen',
+      'Ein Tag',
+      'Dieser Monat',
+      'Dieses Jahr',
+      'Rekorde',
+      'Frost und Hitze',
+      'Mehr Auswertungen',
+      'Einstellungen',
+      'Über Gradmesser',
+    ]);
+    expect(nav.get('.nav-name').text()).toBe('Gradmesser');
+    expect(nav.get('.nav-subtitle').text()).toBe('Temperaturen seit 1979');
+    expect(wrapper.text()).toContain('Seite');
+  });
+
+  it('setzt vor jeden Text ein passendes Symbol, das Bildschirmleser übergehen', async () => {
+    const { wrapper } = await render('/tables');
+    const icons = wrapper.findAll('.nav-link').map((link) => link.get('svg'));
+
+    expect(icons.map((icon) => icon.attributes('data-icon'))).toEqual([
+      'overview',
+      'tables',
+      'day',
+      'month',
+      'year',
+      'records',
+      'frost',
+      'more',
+      'settings',
+      'about',
+    ]);
+    expect(icons.every((icon) => icon.attributes('aria-hidden') === 'true')).toBe(true);
+    expect(icons.every((icon) => icon.element.childElementCount > 0)).toBe(true);
+  });
+
+  it('hebt die gewählte Ansicht hervor', async () => {
+    const { wrapper } = await render('/tables');
+
+    expect(wrapper.get('[data-test="nav-tables"]').classes()).toContain('router-link-active');
+    expect(wrapper.get('[data-test="nav-overview"]').classes()).not.toContain('router-link-active');
+  });
+
+  it('nennt die Version unter „Über Gradmesser“', async () => {
+    const { wrapper } = await render('/');
+
+    expect(wrapper.get('[data-test="nav-about"]').attributes('href')).toBe('/about');
+    expect(wrapper.get('[data-test="nav-version"]').text()).toBe('Version dev');
+  });
+
+  it('führt zu Monat und Jahr von heute', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-31T23:30:00Z'));
+    const { wrapper } = await render('/');
+    vi.useRealTimers();
+
+    // In Berlin ist es schon der 1. Januar 2027.
+    expect(wrapper.get('[data-test="nav-this-month"]').attributes('href')).toBe('/month/2027-01');
+    expect(wrapper.get('[data-test="nav-this-year"]').attributes('href')).toBe('/year/2027');
+  });
+
+  it('fehlt auch am Desktop bei der Erfassung', async () => {
+    const { wrapper } = await render('/capture');
+
+    expect(wrapper.find('nav.side-nav').exists()).toBe(false);
+    expect(wrapper.classes()).not.toContain('app-shell--nav');
   });
 });

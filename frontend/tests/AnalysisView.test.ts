@@ -51,6 +51,36 @@ describe('AnalysisView', () => {
     expect(wrapper.get('[data-test="more"]').attributes('href')).toBe('/analysis/more');
   });
 
+  it('setzt vor jeden Knopf ein passendes Symbol', async () => {
+    wide = true;
+    vi.setSystemTime(new Date('2026-12-26T09:00:00Z'));
+    const wrapper = await render();
+    const icons = wrapper.findAll('a.button svg').map((icon) => icon.attributes('data-icon'));
+
+    expect(icons).toEqual(['day', 'month', 'year', 'records', 'frost', 'tables', 'more']);
+  });
+
+  it('setzt auch unter „Mehr Auswertungen“ vor jeden Knopf ein Symbol', async () => {
+    wide = true;
+    vi.setSystemTime(new Date('2026-12-26T09:00:00Z'));
+    const wrapper = await render(MoreAnalysisView);
+    const links = wrapper.findAll('.more-links a');
+
+    expect(links.map((link) => link.get('svg').attributes('data-icon'))).toEqual([
+      'tables',
+      'months',
+      'compare-years',
+      'compare-periods',
+      'seasons',
+      'decades',
+      'trend',
+      'completeness',
+      'heatmap',
+      'distribution',
+    ]);
+    expect(links.every((link) => link.get('svg').element.childElementCount > 0)).toBe(true);
+  });
+
   it('führt am Desktop auch direkt zu den Zahlentabellen', async () => {
     wide = true;
     vi.setSystemTime(new Date('2026-12-26T09:00:00Z'));

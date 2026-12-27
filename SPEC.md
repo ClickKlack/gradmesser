@@ -277,7 +277,7 @@ Diese Regeln gelten für alle Ansichten, die der Vater nutzt.
 | Knöpfe | mindestens 64 px hoch, Zifferntasten mindestens 72 × 64 px, Abstand mindestens 8 px |
 | Kontrast | Text mindestens 7:1 |
 | Hauptaktion | genau eine je Bildschirm, unten, volle Breite |
-| Navigation | sichtbare, beschriftete Knöpfe; kein Hamburger-Menü, keine Symbole ohne Text |
+| Navigation | sichtbare, beschriftete Knöpfe mit einem schlichten Symbol vor dem Text; kein Hamburger-Menü, keine Symbole ohne Text |
 | Gesten | keine Funktion nur per Wischen, langem Drücken oder Doppeltipp |
 | Meldungen | bleiben stehen, bis sie bestätigt werden; keine verschwindenden Hinweise |
 | Sprache | deutsch, Alltagsworte: „Übertragen“ statt „Synchronisieren“ |
@@ -393,7 +393,7 @@ Der Monitor des Vaters hat **2560 × 1080 px**. Die Oberfläche nutzt die **voll
 
 | Spalte | Breite | Inhalt |
 |---|---|---|
-| 1 Navigation | etwa 240 px | Symbol, Name, alle Ansichten als beschriftete Knöpfe, immer sichtbar |
+| 1 Navigation | etwa 240 px | Symbol, Name, die Hauptansichten als beschriftete Knöpfe mit Symbol vor dem Text, immer sichtbar: Übersicht, Zahlentabellen, Ein Tag, Dieser Monat, Dieses Jahr, Rekorde, Frost und Hitze, Mehr Auswertungen, Einstellungen; ganz unten Über Gradmesser mit der Version |
 | 2 Hauptbereich | restliche Breite | oben Jahresverlauf mit Umschaltern, darunter „Alle Monate seit 1979“ |
 | 3 Aktuelles | etwa 380 px | letzte Ablesung, laufender Monat, Jahresmittel bisher |
 | 4 Überblick | etwa 380 px | Rekorde, Frost und Hitze je Jahr |
@@ -947,6 +947,8 @@ Die Coding-KI kann Produktionsdaten lesen und nach ausdrücklicher Freigabe korr
 - Beide Mittelwertspalten der Excel-Liste umfassen alle Jahre.
 - Referenzzeitraum und Schwellwert für belastbare Jahre stehen in den Einstellungen und gelten für alle Geräte und Auswertungen. Vater und Admin dürfen sie ändern. Der Zeitraum liegt zwischen 1979 und dem letzten abgeschlossenen Jahr und umfasst mindestens 10 Jahre.
 - Eine Jahreszeit zählt für Ranglisten mit demselben Anteil an Stichtagen wie ein Jahr, aufgerundet: bei 58 von 72 also ab 15 von 18. Ein Monat über die Jahre (A6) zählt wie in den Zahlentabellen ab 3 Werten.
+- Einzige Ausnahme von „keine Symbole ohne Text“ (6.1): Der Knopf „Einstellungen“ oben rechts im Kopf der Handy-Ansicht zeigt nur das Symbol, damit er nicht zu präsent ist. Er bleibt 64 × 64 px groß und heißt für Bildschirmleser „Einstellungen“.
+- Die Navigation am Desktop zeigt nur die Hauptansichten, damit sie mit Knöpfen nach 6.1 ohne Scrollen passt. Die übrigen Auswertungen stehen unter „Mehr Auswertungen“.
 - Heatmap (A9): Die Farbe reicht wie in 6.4 von Blau über Grau zu Rostbraun, bei der Abweichung begrenzt auf ±6 °C, beim Wert auf ±25 °C um 0 °C. Lücken sind schraffiert, Stichtage, die noch kommen, bleiben leer.
 - Verteilung (A13) umfasst alle Jahre. Der Boxplot zeigt den Kasten vom unteren bis zum oberen Viertel mit dem Median und Antennen bis zum tiefsten und höchsten Wert, ohne eigene Ausreißer. Das Histogramm hat Klassen zu 1 °C.
 - Zahlentabellen mit Jahren als Spalten sind eine eigene Hauptansicht. Monatswert ist standardmäßig der Durchschnitt.
