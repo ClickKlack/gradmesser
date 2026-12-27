@@ -322,4 +322,96 @@ final class DeployerTest extends TestCase
 
         $this->fixture->deployer()->rollback(false);
     }
+
+    public function testResumesAnInterruptedDeploymentOfTheSameCommit(): void
+    {
+        $this->fixture->statuses = [
+            self::server('0.10.0', DeployFixture::COMMIT, updating: true),
+            self::server('0.10.0', DeployFixture::COMMIT),
+        ];
+
+        self::assertSame(0, $this->fixture->deployer()->deploy('HEAD', false));
+
+        self::assertSame(['lock', 'backup', 'upload', 'migrate', 'unlock'], $this->fixture->serverChanges());
+        self::assertStringContainsString(
+            '✓ Version 0.10.0: abgebrochenes Deployment wird fortgesetzt',
+            $this->fixture->output,
+        );
+    }
+
+    public function testSameVersionOfAnotherCommitIsNoResumption(): void
+    {
+        $this->fixture->statuses = [self::server('0.10.0', 'ccccccc', updating: true)];
+
+        self::assertSame(1, $this->fixture->deployer()->deploy('HEAD', false));
+
+        self::assertSame([], $this->fixture->serverChanges());
+        self::assertStringContainsString('✗ Version 0.10.0 höher als auf dem Server', $this->fixture->output);
+    }
+
+    public function testCheckShowsAResumption(): void
+    {
+        $this->fixture->statuses = [self::server('0.10.0', DeployFixture::COMMIT, updating: true)];
+
+        self::assertSame(0, $this->fixture->deployer()->check('HEAD'));
+
+        self::assertStringContainsString(
+            '✓ Version 0.10.0: abgebrochenes Deployment wird fortgesetzt',
+            $this->fixture->output,
+        );
+    }
+
+    public function testFirstDeploymentResumesWhileTheDatabaseIsStillEmpty(): void
+    {
+        $this->fixture->statuses = [
+            self::server('0.10.0', DeployFixture::COMMIT, updating: true),
+            self::server('0.10.0', DeployFixture::COMMIT),
+        ];
+        $this->fixture->runner->captures[DeployFixture::PHP . "'bin/migrate' '--status'"] = new CommandResult(
+            0,
+            "Ausstehend:\n  0001_a\n  0002_b\n",
+        );
+
+        self::assertSame(0, $this->fixture->deployer()->deploy('HEAD', true));
+
+        self::assertSame(['lock', 'upload', 'migrate', 'unlock'], $this->fixture->serverChanges());
+    }
+
+    public function testFirstDeploymentRefusesADatabaseWithMigrations(): void
+    {
+        $this->fixture->statuses = [self::server('0.10.0', DeployFixture::COMMIT, updating: true)];
+        $this->fixture->runner->captures[DeployFixture::PHP . "'bin/migrate' '--status'"] = new CommandResult(
+            0,
+            "Ausstehend:\n  0002_b\n",
+        );
+
+        try {
+            $this->fixture->deployer()->deploy('HEAD', true);
+            self::fail('Keine Ausnahme');
+        } catch (DeployException $exception) {
+            self::assertStringContainsString('--first gilt nur beim ersten Deployment', $exception->getMessage());
+        }
+        self::assertSame([], $this->fixture->serverChanges());
+    }
+
+    public function testUnreadableServerConfigStopsBeforeTheServerChanges(): void
+    {
+        $this->fixture->statuses = [self::server('0.9.1')];
+        $this->fixture->runner->captures[DeployFixture::PHP . "'bin/migrate' '--status'"] = new CommandResult(
+            1,
+            'Der Mailversand ist unvollständig oder ungültig eingerichtet: mail_encryption',
+        );
+
+        try {
+            $this->fixture->deployer()->deploy('HEAD', false);
+            self::fail('Keine Ausnahme');
+        } catch (DeployException $exception) {
+            self::assertSame(
+                'Stand der Migrationen ließ sich nicht lesen: Der Mailversand ist unvollständig oder ungültig'
+                . ' eingerichtet: mail_encryption' . "\nAuf dem Server hat sich nichts geändert.",
+                $exception->getMessage(),
+            );
+        }
+        self::assertSame([], $this->fixture->serverChanges());
+    }
 }

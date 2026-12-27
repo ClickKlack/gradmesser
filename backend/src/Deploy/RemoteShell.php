@@ -73,6 +73,19 @@ final class RemoteShell
     }
 
     /**
+     * @return list<string> Namen der ausstehenden Migrationen aus bin/migrate --status
+     */
+    public function pendingMigrations(): array
+    {
+        $lines = explode("\n", $this->migrationStatus());
+
+        return array_values(array_map('trim', array_filter(
+            $lines,
+            static fn (string $line): bool => str_starts_with($line, '  '),
+        )));
+    }
+
+    /**
      * Führt ein PHP-Skript der App im Basisordner aus. Fehlermeldungen gehen mit
      * in die Ausgabe, damit sie hier ankommen.
      *

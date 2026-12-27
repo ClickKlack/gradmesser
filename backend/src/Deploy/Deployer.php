@@ -42,7 +42,7 @@ final class Deployer
         $status = $this->status->read();
         $this->say($status === null ? 'Server: noch keine App erreichbar' : 'Server: ' . self::describe($status));
         $release = $this->builder->build($revision);
-        $checks = $this->preflight->run($release, self::versionOf($status));
+        $checks = $this->preflight->run($release, self::versionOf($status), self::resumes($status, $release));
 
         if ($status !== null) {
             $this->showChanges($status['commit'], $release);
@@ -62,10 +62,17 @@ final class Deployer
         $status = $this->status->read();
         $this->assertServerFits($status, $first);
         $release = $this->builder->build($revision);
-        if ($this->report($this->preflight->run($release, self::versionOf($status)), '') !== 0) {
+        $resuming = self::resumes($status, $release);
+        if ($first && $status !== null) {
+            $this->assertDatabaseEmpty($status, $release);
+        }
+        if ($this->report($this->preflight->run($release, self::versionOf($status), $resuming), '') !== 0) {
             $this->say('Abgebrochen, auf dem Server hat sich nichts geändert.');
 
             return 1;
+        }
+        if ($status !== null) {
+            $this->assertServerReadable();
         }
         if ($status !== null && $status['updating']) {
             $this->say('Hinweis: Der Aktualisierungsmodus war noch gesetzt, ein früheres Deployment brach ab.');
@@ -123,10 +130,8 @@ final class Deployer
      */
     private function assertServerFits(?array $status, bool $first): void
     {
-        if ($first && $status !== null) {
-            throw new DeployException(
-                'Auf dem Server läuft schon ' . self::describe($status) . '. --first gilt nur beim ersten Deployment.',
-            );
+        if ($first && $status !== null && !$status['updating']) {
+            throw self::notFirst($status);
         }
         if (!$first && $status === null) {
             throw new DeployException(
@@ -136,6 +141,53 @@ final class Deployer
         if ($first && !$this->remote->hasServerConfig()) {
             throw new DeployException('Auf dem Server fehlt local/config.php. Erst einrichten, siehe README.');
         }
+    }
+
+    /**
+     * Brach das erste Deployment nach dem Hochladen ab, meldet der Server schon
+     * einen Stand. --first gilt dann weiter, solange keine Migration gelaufen ist.
+     *
+     * @param array{version: string, commit: string, updating: bool} $status
+     */
+    private function assertDatabaseEmpty(array $status, Release $release): void
+    {
+        if (array_diff($release->migrations, $this->remote->pendingMigrations()) !== []) {
+            throw self::notFirst($status);
+        }
+    }
+
+    /**
+     * Liest der Server Konfiguration und Datenbank nicht, scheitert sonst erst die
+     * Migration nach dem Hochladen. So bricht es ab, bevor sich etwas ändert.
+     */
+    private function assertServerReadable(): void
+    {
+        try {
+            $this->remote->migrationStatus();
+        } catch (DeployException $exception) {
+            throw new DeployException($exception->getMessage() . "\nAuf dem Server hat sich nichts geändert.");
+        }
+    }
+
+    /**
+     * @param array{version: string, commit: string, updating: bool} $status
+     */
+    private static function notFirst(array $status): DeployException
+    {
+        return new DeployException(
+            'Auf dem Server läuft schon ' . self::describe($status) . '. --first gilt nur beim ersten Deployment.',
+        );
+    }
+
+    /**
+     * Ein abgebrochenes Deployment desselben Commits darf wiederholt werden, obwohl
+     * die Version nicht höher ist; sonst käme der Server nie aus dem Aktualisierungsmodus.
+     *
+     * @param array{version: string, commit: string, updating: bool}|null $status
+     */
+    private static function resumes(?array $status, Release $release): bool
+    {
+        return $status !== null && $status['updating'] && $status['commit'] === $release->commit;
     }
 
     private function previousVersion(SemanticVersion $current): SemanticVersion

@@ -158,7 +158,7 @@ bin/deploy --rollback                # nur die Programmversion
 bin/deploy --rollback --restore-db   # zusätzlich die Datenbank vom letzten Deployment, nach Eingabe von „ja“
 ```
 
-Bleibt ein Deployment hängen, steht die App im Aktualisierungsmodus: Die Erfassung läuft am Handy weiter und wird später übertragen. Ursache beheben und `bin/deploy` erneut ausführen oder zurückrollen.
+Bleibt ein Deployment hängen, steht die App im Aktualisierungsmodus: Die Erfassung läuft am Handy weiter und wird später übertragen. Ursache beheben und `bin/deploy` mit demselben Stand erneut ausführen (beim ersten Mal wieder mit `--first`) oder zurückrollen.
 
 ## Versionen
 

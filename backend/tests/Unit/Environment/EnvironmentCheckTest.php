@@ -36,8 +36,8 @@ final class EnvironmentCheckTest extends TestCase
                 '✓ Datenbank aktuell',
                 '✓ Verbindung zu opendata.dwd.de',
                 '– HTTPS: nur im Browser prüfbar, kommt mit der Admin-Seite',
-                '– Letzter Cronlauf: Cron kommt in Etappe 4',
-                '– Mailversand: Testmail kommt in Etappe 4',
+                '– Letzter Cronlauf: steht auf der Admin-Seite',
+                '– Mailversand: Testmail über die Admin-Seite',
             ],
             array_map(static fn (CheckResult $result): string => $result->line(), $results)
         );

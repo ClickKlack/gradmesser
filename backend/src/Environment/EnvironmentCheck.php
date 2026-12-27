@@ -48,8 +48,8 @@ final class EnvironmentCheck
             $this->migrations(),
             $this->dwd(),
             CheckResult::skipped('HTTPS', 'nur im Browser prüfbar, kommt mit der Admin-Seite'),
-            CheckResult::skipped('Letzter Cronlauf', 'Cron kommt in Etappe 4'),
-            CheckResult::skipped('Mailversand', 'Testmail kommt in Etappe 4'),
+            CheckResult::skipped('Letzter Cronlauf', 'steht auf der Admin-Seite'),
+            CheckResult::skipped('Mailversand', 'Testmail über die Admin-Seite'),
         ];
     }
 
