@@ -73,7 +73,16 @@ describe('AnalysisView', () => {
     expect(wrapper.get('h1').text()).toBe('Mehr Auswertungen');
     expect(wrapper.get('[data-test="tables"]').attributes('href')).toBe('/tables');
     expect(wrapper.get('[data-test="trend"]').attributes('href')).toBe('/trend');
+    expect(wrapper.get('[data-test="seasons"]').attributes('href')).toBe('/seasons');
+    expect(wrapper.get('[data-test="decades"]').attributes('href')).toBe('/decades');
     expect(wrapper.find('[data-test="completeness"]').exists()).toBe(false);
+  });
+
+  it('führt zum laufenden Monat über die Jahre', async () => {
+    vi.setSystemTime(new Date('2026-07-31T22:30:00Z'));
+    const wrapper = await render(MoreAnalysisView);
+
+    expect(wrapper.get('[data-test="months"]').attributes('href')).toBe('/months/8');
   });
 
   it('bietet am Desktop auch die Vollständigkeit', async () => {

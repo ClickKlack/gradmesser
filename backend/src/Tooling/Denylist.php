@@ -17,6 +17,11 @@ final class Denylist
     /** Einzige erlaubte Stelle für den Namen des Autors (CLAUDE.md, Kapitel 1, Regel 3). */
     private const EXEMPT_FILE = 'LICENSE';
     private const EXEMPT_LINE_PREFIX = 'Copyright ';
+    /**
+     * Widmung auf der Über-Seite (SPEC 6.5), vom Menschen als Ausnahme freigegeben.
+     * Nur dieser Satz mit genau einem Wort als Name ist ausgenommen, der Rest der Zeile nicht.
+     */
+    private const DEDICATION = '/Made with ❤️ für [\p{L}-]+\./u';
 
     /**
      * @param list<string> $terms
@@ -73,7 +78,8 @@ final class Denylist
             if ($path === self::EXEMPT_FILE && str_starts_with(ltrim($line), self::EXEMPT_LINE_PREFIX)) {
                 continue;
             }
-            array_push($findings, ...$this->scanText($line, $path, $index + 1));
+            $withoutDedication = preg_replace(self::DEDICATION, '', $line) ?? $line;
+            array_push($findings, ...$this->scanText($withoutDedication, $path, $index + 1));
         }
 
         return $findings;

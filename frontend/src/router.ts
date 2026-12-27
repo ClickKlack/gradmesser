@@ -15,15 +15,18 @@ import AnalysisView from './views/AnalysisView.vue';
 import CaptureView from './views/CaptureView.vue';
 import CompletenessView from './views/CompletenessView.vue';
 import DayView from './views/DayView.vue';
+import DecadesView from './views/DecadesView.vue';
 import DevicesView from './views/DevicesView.vue';
 import FrostView from './views/FrostView.vue';
 import HistoryView from './views/HistoryView.vue';
 import HomeView from './views/HomeView.vue';
 import LoginView from './views/LoginView.vue';
 import MonthView from './views/MonthView.vue';
+import MonthsView from './views/MonthsView.vue';
 import MoreAnalysisView from './views/MoreAnalysisView.vue';
 import PairView from './views/PairView.vue';
 import RecordsView from './views/RecordsView.vue';
+import SeasonsView from './views/SeasonsView.vue';
 import SettingsView from './views/SettingsView.vue';
 import TablesView from './views/TablesView.vue';
 import TrendView from './views/TrendView.vue';
@@ -71,6 +74,14 @@ export const routes: RouteRecordRaw[] = [
   { path: '/tables', name: 'tables', component: TablesView },
   { path: '/records', name: 'records', component: RecordsView },
   { path: '/frost', name: 'frost', component: FrostView },
+  {
+    path: '/months/:month([1-9]|1[0-2])',
+    name: 'months',
+    component: MonthsView,
+    props: true,
+  },
+  { path: '/seasons', name: 'seasons', component: SeasonsView },
+  { path: '/decades', name: 'decades', component: DecadesView },
   { path: '/trend', name: 'trend', component: TrendView },
   { path: '/completeness', name: 'completeness', component: CompletenessView },
   { path: '/devices/add', name: 'add-device', component: AddDeviceView },

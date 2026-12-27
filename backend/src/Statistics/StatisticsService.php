@@ -10,7 +10,7 @@ use Gradmesser\Repository\ReadingRepository;
 use Gradmesser\Settings\AnalysisSetting;
 
 /**
- * Auswertungen A2, A3, A10 bis A12 und A14 (SPEC 7.3). Rechnet immer über die ganze Reihe, weil
+ * Auswertungen A2, A3, A6 bis A8, A10 bis A12 und A14 (SPEC 7.3). Rechnet immer über die ganze Reihe, weil
  * Referenz und Vorjahr außerhalb des gewählten Zeitraums liegen.
  */
 final class StatisticsService
@@ -88,6 +88,52 @@ final class StatisticsService
     public function trend(): array
     {
         return TrendStatistics::build(
+            $this->readings->findSeries(),
+            $this->analysis->referencePeriod(),
+            $this->analysis->completeness(),
+            $this->today(),
+        );
+    }
+
+    /**
+     * Ein Monat über alle Jahre, A6.
+     *
+     * @return array<string, mixed>
+     */
+    public function monthOverYears(int $month): array
+    {
+        return MonthOverYears::build(
+            $month,
+            $this->readings->findSeries(),
+            $this->analysis->referencePeriod(),
+            $this->analysis->completeness(),
+            $this->today(),
+        );
+    }
+
+    /**
+     * Jahreszeiten A7.
+     *
+     * @return array<string, mixed>
+     */
+    public function seasons(): array
+    {
+        return SeasonStatistics::build(
+            $this->readings->findSeries(),
+            $this->analysis->referencePeriod(),
+            $this->analysis->completeness(),
+            $this->today(),
+        );
+    }
+
+    /**
+     * Jahrzehnte A8.
+     *
+     * @return array<string, mixed>
+     */
+    public function decades(): array
+    {
+        return DecadeStatistics::build(
             $this->readings->findSeries(),
             $this->analysis->referencePeriod(),
             $this->analysis->completeness(),

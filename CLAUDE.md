@@ -8,7 +8,7 @@ Verbindliche Regeln für die Entwicklung von **Gradmesser**. Was gebaut wird, st
 
 1. **Keine Secrets im Git.** Keine Passwörter, Tokens, Schlüssel oder Zugangsdaten, auch nicht in Tests, Beispielen, Kommentaren oder alten Commits.
 2. **Keine Angaben zur Zielumgebung im Git.** Keine Hostnamen, Domains, Anbieter, Serverpfade, Benutzernamen, Mailadressen oder echten Parameter.
-3. **Keine persönlichen Namen im Git.** Weder in Code, Kommentaren, Tests und Beispieldaten noch in Dokumentation, Dateieigenschaften oder Commit-Texten. In Beispielen Rollen verwenden: `recorder`, `admin`, `user@example.org`. **Einzige Ausnahme:** Name und Mailadresse des Autors als Autor und Committer der Commits sowie sein Name in der Copyright-Zeile von `LICENSE`.
+3. **Keine persönlichen Namen im Git.** Weder in Code, Kommentaren, Tests und Beispieldaten noch in Dokumentation, Dateieigenschaften oder Commit-Texten. In Beispielen Rollen verwenden: `recorder`, `admin`, `user@example.org`. **Ausnahmen:** Name und Mailadresse des Autors als Autor und Committer der Commits sowie sein Name in der Copyright-Zeile von `LICENSE`. Außerdem der Vorname des Ablesers im Widmungssatz „Made with ❤️ für …“ der Über-Seite (SPEC 6.5), nirgends sonst, auch nicht in Commit-Texten.
 4. **Keine echten Messdaten im Git.** Originaldatei und Referenzwerte liegen nur in `local/`.
 5. **Jeder Code wird per Unittest geprüft.** Ohne Test ist eine Aufgabe nicht fertig.
 6. **Entwickelt wird nur auf Branches, nie auf `main`.**
@@ -182,7 +182,7 @@ Smoke-Test: bestanden
 
 ### Automatische Kontrolle
 
-- **Hook vor dem Commit:** bricht auf `main` ab. Prüft Secrets (gitleaks), `local/denylist.txt`, Formatierung, Linter und Unittests. Fehlt die Denylist, bricht er mit einem Hinweis ab. Von der Denylist ausgenommen ist nur die Copyright-Zeile in `LICENSE`.
+- **Hook vor dem Commit:** bricht auf `main` ab. Prüft Secrets (gitleaks), `local/denylist.txt`, Formatierung, Linter und Unittests. Fehlt die Denylist, bricht er mit einem Hinweis ab. Von der Denylist ausgenommen sind nur die Copyright-Zeile in `LICENSE` und der Widmungssatz der Über-Seite.
 - **Hook für den Commit-Text:** verlangt immer beide Zeilen `Tests:` und `Smoke-Test:`. Ist `VERSION` erhöht, zusätzlich die Nummer am Anfang und den passenden Eintrag im `CHANGELOG.md`. Ist sie unverändert, darf keine Nummer am Anfang stehen.
 - **Hook nach dem Commit:** setzt den Versions-Tag, wenn die Version neu ist.
 - **CI in GitHub Actions:** Secret-Scan über die Historie, Linter, statische Analyse, alle Tests mit Abdeckung, Build, Versionsprüfung. Die CI braucht keine Zugangsdaten, deployt nicht und hat keinen Zugriff auf die Produktion.

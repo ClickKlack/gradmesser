@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import PageHeader from '../components/PageHeader.vue';
 import { t } from '../i18n';
+import { berlinClock } from '../target-time';
 import { useWideScreen } from '../wide-screen';
 
 const wide = useWideScreen();
+const thisMonth = Number(berlinClock(new Date()).date.slice(5, 7));
 </script>
 
 <template>
@@ -12,6 +14,15 @@ const wide = useWideScreen();
     <nav class="more-links">
       <RouterLink to="/tables" class="button button--secondary" data-test="tables">
         {{ t('analysisTables') }}
+      </RouterLink>
+      <RouterLink :to="`/months/${thisMonth}`" class="button button--secondary" data-test="months">
+        {{ t('analysisMonths') }}
+      </RouterLink>
+      <RouterLink to="/seasons" class="button button--secondary" data-test="seasons">
+        {{ t('analysisSeasons') }}
+      </RouterLink>
+      <RouterLink to="/decades" class="button button--secondary" data-test="decades">
+        {{ t('analysisDecades') }}
       </RouterLink>
       <RouterLink to="/trend" class="button button--secondary" data-test="trend">
         {{ t('analysisTrend') }}

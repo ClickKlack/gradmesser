@@ -42,6 +42,19 @@ final class StatisticsAction
                 ? $this->responder->respond($response, ['code' => 'invalid_period'], 422)
                 : $this->responder->respond($response, $this->statistics->records($month));
         }
+        if ($args['view'] === 'months') {
+            $month = self::number($query['month'] ?? null, 1, 12);
+
+            return $month === null
+                ? $this->responder->respond($response, ['code' => 'invalid_period'], 422)
+                : $this->responder->respond($response, $this->statistics->monthOverYears($month));
+        }
+        if ($args['view'] === 'seasons') {
+            return $this->responder->respond($response, $this->statistics->seasons());
+        }
+        if ($args['view'] === 'decades') {
+            return $this->responder->respond($response, $this->statistics->decades());
+        }
         if ($args['view'] === 'trend') {
             return $this->responder->respond($response, $this->statistics->trend());
         }

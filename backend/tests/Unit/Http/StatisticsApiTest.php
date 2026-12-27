@@ -160,6 +160,54 @@ final class StatisticsApiTest extends TestCase
         self::assertSame('invalid_period', AppHarness::json($response)['code']);
     }
 
+    public function testMonthOverYears(): void
+    {
+        $response = $this->app->request('GET', '/api/v1/statistics/months?month=3');
+
+        self::assertSame(200, $response->getStatusCode());
+        $months = AppHarness::json($response);
+        self::assertSame(3, $months['month']);
+        // 1979 bis 2027, der März 2027 läuft noch.
+        self::assertCount(49, $months['current']['years']);
+        self::assertTrue($months['current']['years'][48]['running']);
+        self::assertSame(4, $months['current']['summary']['n']);
+    }
+
+    public function testMonthOverYearsNeedsValidMonth(): void
+    {
+        foreach (['', '?month=13', '?month=x'] as $query) {
+            $response = $this->app->request('GET', '/api/v1/statistics/months' . $query);
+            self::assertSame(422, $response->getStatusCode(), $query);
+            self::assertSame(['code' => 'invalid_period'], AppHarness::json($response));
+        }
+    }
+
+    public function testSeasons(): void
+    {
+        $response = $this->app->request('GET', '/api/v1/statistics/seasons');
+
+        self::assertSame(200, $response->getStatusCode());
+        $seasons = AppHarness::json($response);
+        self::assertSame(15, $seasons['season_threshold']);
+        self::assertSame(['winter', 'spring', 'summer', 'autumn'], array_keys($seasons['seasons']));
+        // Der Frühling 2027 hat am 1. März begonnen und läuft noch.
+        $spring = $seasons['seasons']['spring']['current']['years'];
+        self::assertSame(2027, $spring[48]['year']);
+        self::assertTrue($spring[48]['running']);
+        self::assertSame(2, $spring[48]['n']);
+    }
+
+    public function testDecades(): void
+    {
+        $response = $this->app->request('GET', '/api/v1/statistics/decades');
+
+        self::assertSame(200, $response->getStatusCode());
+        $decades = AppHarness::json($response)['decades'];
+        self::assertSame([1970, 1980, 1990, 2000, 2010, 2020], array_column($decades, 'decade'));
+        self::assertSame(1, $decades[3]['current']['n']);
+        self::assertSame(3, $decades[5]['current']['n']);
+    }
+
     public function testTrend(): void
     {
         $response = $this->app->request('GET', '/api/v1/statistics/trend');

@@ -420,7 +420,7 @@ Der Monitor des Vaters hat **2560 × 1080 px**. Die Oberfläche nutzt die **voll
 
 1. Symbol, Name und Version: „Version 1.9.0 vom 14. März 2027“, darunter klein das Commit-Kürzel
 2. **Was ist das?** „Gradmesser sammelt Temperaturen, die seit 1979 an festen Tagen von Hand abgelesen werden: sechsmal im Monat, immer der aktuelle, der tiefste und der höchste Wert. Die App ersetzt den Zettel und macht die Reihe über alle Jahre vergleichbar.“
-3. Genau dieser Satz: **„Made with ❤️ für Papa.“**
+3. Genau dieser Satz: **„Made with ❤️ für Wolfgang.“**
 4. **Was ist neu?** Die letzten fünf Einträge aus `CHANGELOG.md` in Alltagssprache
 5. **Quellen**
 6. **Quellcode:** Verweis zum Git-Repository, bezogen auf die laufende Version
@@ -848,7 +848,7 @@ Die Sollwerte stehen in `local/reference-values.md`: 13.1 Import, 13.2 Grundkenn
 - [ ] Eine kopierte Tabelle landet in Excel als Zahlen in den richtigen Zellen.
 - [ ] Mit dem Leseschlüssel ist kein Schreiben möglich. Kein Lesebefehl liefert Token, Hashes oder vollständige Mailadressen.
 - [ ] Ein abgelaufener, bereits ausgeführter oder veränderter Plan wird abgelehnt. Schlägt eine Änderung fehl, bleibt der ganze Plan ohne Wirkung.
-- [ ] Die Über-Seite enthält Erklärung, den Satz „Made with ❤️ für Papa.“, alle Quellen und den Verweis zum Git.
+- [ ] Die Über-Seite enthält Erklärung, den Satz „Made with ❤️ für Wolfgang.“, alle Quellen und den Verweis zum Git.
 - [ ] Version in App, `/status`, `VERSION` und Git-Tag sind identisch.
 - [ ] Jede ausgelieferte Bibliothek steht mit Lizenz auf der Über-Seite.
 - [ ] Bei 1920, 1366 und 1100 px Breite ist nichts abgeschnitten und nichts überlappt.
@@ -946,6 +946,7 @@ Die Coding-KI kann Produktionsdaten lesen und nach ausdrücklicher Freigabe korr
 - Vergleichsstation ist die nächstgelegene DWD-Station, festgelegt in den Einstellungen.
 - Beide Mittelwertspalten der Excel-Liste umfassen alle Jahre.
 - Referenzzeitraum und Schwellwert für belastbare Jahre stehen in den Einstellungen und gelten für alle Geräte und Auswertungen. Vater und Admin dürfen sie ändern. Der Zeitraum liegt zwischen 1979 und dem letzten abgeschlossenen Jahr und umfasst mindestens 10 Jahre.
+- Eine Jahreszeit zählt für Ranglisten mit demselben Anteil an Stichtagen wie ein Jahr, aufgerundet: bei 58 von 72 also ab 15 von 18. Ein Monat über die Jahre (A6) zählt wie in den Zahlentabellen ab 3 Werten.
 - Zahlentabellen mit Jahren als Spalten sind eine eigene Hauptansicht. Monatswert ist standardmäßig der Durchschnitt.
 - Code, Datenbank und Schnittstelle sind englisch, Kommentare und Oberfläche deutsch.
 - Entwickelt wird in gebündelten Branches. Jeder Commit braucht grüne Tests und einen Smoke-Test durch den Menschen. Eine eigene Versionsnummer gibt es je Auslieferung, nicht je Commit.
