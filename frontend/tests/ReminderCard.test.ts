@@ -1,5 +1,6 @@
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { updating } from '../src/updating';
 import { ApiError } from '../src/api/client';
 import { fetchSettings, saveReminderPreferences } from '../src/api/settings';
 import ReminderCard from '../src/components/ReminderCard.vue';
@@ -193,6 +194,7 @@ describe('ReminderCard', () => {
   it.each([
     [new ApiError(422, 'reminder_after_time_invalid'), 'zwischen 12:00 und 20:45'],
     [new Error('offline'), 'Keine Verbindung'],
+    [new ApiError(503, 'updating', { code: 'updating' }), 'in einer Minute noch einmal'],
   ])('meldet Fehler beim Speichern', async (error, text) => {
     vi.mocked(saveReminderPreferences).mockRejectedValue(error);
     const wrapper = await render();
@@ -208,5 +210,40 @@ describe('ReminderCard', () => {
     const wrapper = await render();
 
     expect(wrapper.get('[role="alert"]').text()).toContain('Keine Verbindung');
+  });
+  describe('Erinnerung während einer Aktualisierung', () => {
+    afterEach(() => {
+      updating.value = false;
+    });
+
+    it('meldet einen Ladefehler nicht zusätzlich zum Hinweis der App', async () => {
+      vi.mocked(fetchSettings).mockRejectedValue(new Error('offline'));
+      updating.value = true;
+
+      const wrapper = await render();
+
+      expect(wrapper.find('[role="alert"]').exists()).toBe(false);
+    });
+
+    it('sagt beim Ein- und Ausschalten, dass gleich ein neuer Versuch klappt', async () => {
+      vi.mocked(enablePush).mockRejectedValue(new ApiError(503, 'updating', { code: 'updating' }));
+      const wrapper = await render();
+      await buttonWithText(wrapper, 'Erinnerung einschalten').trigger('click');
+      await flushPromises();
+      expect(wrapper.get('[role="alert"]').text()).toBe(
+        'Gradmesser wird gerade aktualisiert. Bitte in einer Minute noch einmal versuchen.',
+      );
+
+      vi.mocked(fetchSettings).mockResolvedValue(
+        settingsData({ push: { public_key: 'BPublicKeyExample', subscribed: true } }),
+      );
+      vi.mocked(disablePush).mockRejectedValue(new ApiError(503, 'updating', { code: 'updating' }));
+      const enabled = await render();
+      await buttonWithText(enabled, 'Erinnerung ausschalten').trigger('click');
+      await flushPromises();
+      expect(enabled.get('[role="alert"]').text()).toBe(
+        'Gradmesser wird gerade aktualisiert. Bitte in einer Minute noch einmal versuchen.',
+      );
+    });
   });
 });

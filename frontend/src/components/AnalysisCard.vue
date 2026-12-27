@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { failureKey, hiddenWhileUpdating } from '../updating';
 import { computed, onMounted, ref, watch } from 'vue';
 import { ApiError, api } from '../api/client';
 import { fetchSettings, saveAnalysis, type AnalysisSettings } from '../api/settings';
@@ -91,7 +92,7 @@ async function save(): Promise<void> {
     const invalid =
       error instanceof ApiError &&
       (error.code === 'reference_period_invalid' || error.code === 'year_threshold_invalid');
-    message.value = { key: invalid ? 'analysisSettingsInvalid' : 'connectionFailed', alert: true };
+    message.value = { key: invalid ? 'analysisSettingsInvalid' : failureKey(error), alert: true };
   } finally {
     busy.value = false;
   }
@@ -171,7 +172,11 @@ async function save(): Promise<void> {
         </button>
       </div>
     </form>
-    <p v-if="message" :class="{ notice: message.alert }" :role="message.alert ? 'alert' : 'status'">
+    <p
+      v-if="message && !hiddenWhileUpdating(message.key)"
+      :class="{ notice: message.alert }"
+      :role="message.alert ? 'alert' : 'status'"
+    >
       {{ t(message.key) }}
     </p>
   </section>

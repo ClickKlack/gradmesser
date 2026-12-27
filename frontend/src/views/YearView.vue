@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ConnectionFailed from '../components/ConnectionFailed.vue';
 import { computed, ref, watch } from 'vue';
 import { api } from '../api/client';
 import { READING_FIELDS, type ReadingField } from '../api/history';
@@ -163,7 +164,7 @@ watch(
       </RouterLink>
     </nav>
 
-    <p v-if="failed" class="notice" role="alert">{{ t('connectionFailed') }}</p>
+    <ConnectionFailed v-if="failed" />
 
     <div v-if="statistics" class="stats-grid">
       <div class="stack stats-side">

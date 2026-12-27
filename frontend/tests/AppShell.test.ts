@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { defineComponent } from 'vue';
 import { createMemoryHistory, createRouter } from 'vue-router';
 import App from '../src/App.vue';
+import { updating } from '../src/updating';
 
 const Blank = defineComponent({ template: '<main class="page">Seite</main>' });
 
@@ -172,5 +173,25 @@ describe('Navigation am Desktop', () => {
 
     expect(wrapper.find('nav.side-nav').exists()).toBe(false);
     expect(wrapper.classes()).not.toContain('app-shell--nav');
+  });
+});
+
+describe('Hinweis während eines Deployments', () => {
+  afterEach(() => {
+    updating.value = false;
+  });
+
+  it('erscheint auf jeder Seite, solange der Server aktualisiert wird', async () => {
+    const { wrapper } = await render('/capture');
+    expect(wrapper.find('[data-test="updating"]').exists()).toBe(false);
+
+    updating.value = true;
+    await flushPromises();
+
+    const notice = wrapper.get('[data-test="updating"]');
+    expect(notice.attributes('role')).toBe('status');
+    expect(notice.text()).toBe(
+      'Gradmesser wird gerade aktualisiert. Eintragen geht weiter, die Werte werden danach übertragen.',
+    );
   });
 });

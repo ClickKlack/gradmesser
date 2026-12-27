@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import type { TextKey } from '../locales/de';
+import { failureKey } from '../updating';
+import ConnectionFailed from './ConnectionFailed.vue';
 import { computed, onMounted, ref, watch } from 'vue';
 import {
   fetchReportStatus,
@@ -36,7 +39,7 @@ const status = ref<ReportStatus | null>(null);
 const loadFailed = ref(false);
 const sending = ref(false);
 const result = ref<SendReportResult | null>(null);
-const sendFailed = ref(false);
+const sendFailed = ref<TextKey | null>(null);
 
 const delivery = computed<ReportDelivery | null>(
   () =>
@@ -70,7 +73,7 @@ onMounted(load);
 
 async function send(): Promise<void> {
   sending.value = true;
-  sendFailed.value = false;
+  sendFailed.value = null;
   result.value = null;
   try {
     const outcome = await sendReport(api, reportMonthValue(chosen.value));
@@ -78,8 +81,8 @@ async function send(): Promise<void> {
     if (outcome.kind === 'sent' || outcome.kind === 'failed') {
       status.value = outcome.status;
     }
-  } catch {
-    sendFailed.value = true;
+  } catch (error) {
+    sendFailed.value = failureKey(error);
   } finally {
     sending.value = false;
   }
@@ -177,7 +180,8 @@ function monthLabel(d: { year: number; month: number }): string {
     <p v-else-if="result?.kind === 'failed'" class="notice" role="alert">
       {{ t('adminReportSendFailed', { detail: result.detail }) }}
     </p>
-    <p v-if="loadFailed || sendFailed" class="notice" role="alert">{{ t('connectionFailed') }}</p>
+    <p v-if="sendFailed" class="notice" role="alert">{{ t(sendFailed) }}</p>
+    <ConnectionFailed v-else-if="loadFailed" />
   </section>
 </template>
 

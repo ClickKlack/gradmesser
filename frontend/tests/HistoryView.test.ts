@@ -2,6 +2,7 @@ import { enableAutoUnmount, flushPromises } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fetchReadings, type StoredReading } from '../src/api/history';
 import { offlineStore } from '../src/offline';
+import { updating } from '../src/updating';
 import DayView from '../src/views/DayView.vue';
 import HistoryView from '../src/views/HistoryView.vue';
 import { buttonWithText } from './support/buttons';
@@ -229,6 +230,19 @@ describe('HistoryView', () => {
       );
       expect(wrapper.find('table').exists()).toBe(false);
       expect(wrapper.find('[role="alert"]').exists()).toBe(false);
+    });
+
+    it('sagt während einer Aktualisierung nicht „Kein Internet“', async () => {
+      updating.value = true;
+      const { wrapper } = await render();
+      await settle();
+      const outside = await render('/history?month=2024-12');
+      await settle();
+
+      expect(wrapper.find('[data-test="offline"]').exists()).toBe(false);
+      expect(wrapper.findAll('[data-test="history-row"]').length).toBeGreaterThan(0);
+      expect(outside.wrapper.find('[data-test="offline"]').exists()).toBe(false);
+      updating.value = false;
     });
 
     it('meldet einen Fehler, wenn der Speicher des Geräts nicht lesbar ist', async () => {

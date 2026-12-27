@@ -7,6 +7,7 @@ import { fetchRanges } from '../src/api/ranges';
 import { fetchStatus } from '../src/api/status';
 import { offlineStore, syncer } from '../src/offline';
 import type { QueuedReading, QueueState } from '../src/offline/store';
+import { updating } from '../src/updating';
 import HomeView from '../src/views/HomeView.vue';
 import { mountWithRouter } from './support/mountWithRouter';
 import { settle } from './support/settle';
@@ -89,6 +90,7 @@ describe('HomeView', () => {
       build_date: '2026-12-26',
       commit: 'abc1234',
       repository_url: null,
+      updating: false,
     });
   });
 
@@ -173,6 +175,34 @@ describe('HomeView', () => {
 
     expect(wrapper.find('[data-test="offline"]').exists()).toBe(true);
     expect(wrapper.text()).not.toContain('nicht erreichbar');
+  });
+
+  it('überlässt während einer Aktualisierung die Meldung dem Hinweis der App', async () => {
+    await offlineStore.writeCache('due', base);
+    const updatingError = new ApiError(503, 'updating', { code: 'updating' });
+    vi.mocked(fetchStatus).mockRejectedValue(updatingError);
+    vi.mocked(fetchDueStatus).mockRejectedValue(updatingError);
+    updating.value = true;
+
+    const { wrapper } = await mountWithRouter(HomeView);
+    await settle();
+
+    expect(wrapper.find('[data-test="today"]').exists()).toBe(true);
+    expect(wrapper.find('[data-test="offline"]').exists()).toBe(false);
+    expect(wrapper.findAll('[role="alert"]')).toHaveLength(0);
+    updating.value = false;
+  });
+
+  it('meldet während einer Aktualisierung auch ohne gespeicherten Stand keinen Fehler', async () => {
+    vi.mocked(fetchStatus).mockRejectedValue(new Error('offline'));
+    vi.mocked(fetchDueStatus).mockRejectedValue(new ApiError(503, 'updating'));
+    updating.value = true;
+
+    const { wrapper } = await mountWithRouter(HomeView);
+    await settle();
+
+    expect(wrapper.findAll('[role="alert"]')).toHaveLength(0);
+    updating.value = false;
   });
 
   it('zeigt am Ablesetag Uhrzeit und Abstand zur Ablesezeit', async () => {

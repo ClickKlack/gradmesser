@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ConnectionFailed from './ConnectionFailed.vue';
 import { computed, onMounted, ref } from 'vue';
 import { api } from '../api/client';
 import { READING_FIELDS, type ReadingField } from '../api/history';
@@ -166,9 +167,7 @@ onMounted(() => {
 <template>
   <div class="overview-grid">
     <div class="overview-main stack">
-      <p v-if="failed" class="notice" role="alert" data-test="overview-failed">
-        {{ t('connectionFailed') }}
-      </p>
+      <ConnectionFailed v-if="failed" data-test="overview-failed" />
       <section class="card stack overview-card">
         <div class="card-head">
           <h2 class="section-title">{{ t('overviewYearTitle', { year: String(year) }) }}</h2>

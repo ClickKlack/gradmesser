@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace Gradmesser\Tests\Unit\Cli;
 
 use Gradmesser\Cli\CronCommand;
+use Gradmesser\Deploy\UpdateLock;
 use Gradmesser\Repository\ScheduledTaskRepository;
 use Gradmesser\Scheduling\ScheduledTask;
 use Gradmesser\Scheduling\Scheduler;
 use Gradmesser\Tests\Support\FixedClock;
+use Gradmesser\Tests\Support\TemporaryDirectory;
 use Gradmesser\Tests\Support\TestDatabase;
 use Gradmesser\Tests\Unit\Scheduling\FakeTask;
 use PHPUnit\Framework\TestCase;
@@ -29,13 +31,17 @@ final class CronCommandTest extends TestCase
     /**
      * @param list<ScheduledTask> $tasks
      */
-    private function execute(array $tasks): int
+    private function execute(array $tasks, ?UpdateLock $lock = null): int
     {
         $scheduler = new Scheduler($tasks, $this->states, $this->clock, new NullLogger());
 
-        return (new CronCommand($scheduler, function (string $text): void {
-            $this->output .= $text;
-        }))->run();
+        return (new CronCommand(
+            $scheduler,
+            function (string $text): void {
+                $this->output .= $text;
+            },
+            $lock ?? new UpdateLock(sys_get_temp_dir() . '/gradmesser-keine-sperre/updating'),
+        ))->run();
     }
 
     public function testNothingDuePrintsNothing(): void
@@ -68,5 +74,20 @@ final class CronCommandTest extends TestCase
 
         self::assertSame(0, $this->execute([new FakeTask('cleanup', false, true, null)]));
         self::assertStringContainsString('Übersprungen', $this->output);
+    }
+
+    public function testSkipsWhileUpdating(): void
+    {
+        $directory = new TemporaryDirectory();
+        try {
+            touch($directory->path . '/updating');
+            $task = new FakeTask('cleanup', false, true, null);
+
+            self::assertSame(0, $this->execute([$task], new UpdateLock($directory->path . '/updating')));
+            self::assertSame("Übersprungen: Gradmesser wird gerade aktualisiert.\n", $this->output);
+            self::assertSame(0, $task->runs);
+        } finally {
+            $directory->remove();
+        }
     }
 }

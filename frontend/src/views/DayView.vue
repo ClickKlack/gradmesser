@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { updating } from '../updating';
+import ConnectionFailed from '../components/ConnectionFailed.vue';
 import { computed, ref, watch } from 'vue';
 import { useRouter, type RouteLocationRaw } from 'vue-router';
 import { api } from '../api/client';
@@ -291,10 +293,10 @@ watch(
     </nav>
 
     <p v-if="notice" class="notice" role="status" data-test="notice">{{ t(notice) }}</p>
-    <p v-if="failed" class="notice" role="alert">{{ t('connectionFailed') }}</p>
+    <ConnectionFailed v-if="failed" />
 
     <section v-if="offlineReading" class="card stack" data-test="offline">
-      <p class="notice" role="status">{{ t('dayOffline') }}</p>
+      <p v-if="!updating" class="notice" role="status">{{ t('dayOffline') }}</p>
       <template v-if="offlineReading.reading">
         <dl class="values">
           <div v-for="name in READING_FIELDS" :key="name">

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ConnectionFailed from '../components/ConnectionFailed.vue';
 import { computed, onMounted, ref } from 'vue';
 import { api } from '../api/client';
 import type { ReadingField } from '../api/history';
@@ -94,7 +95,7 @@ onMounted(async () => {
   <div class="page page--wide stats">
     <PageHeader :title="t('trendTitle')" back-to="/analysis/more" follow-history />
 
-    <p v-if="failed" class="notice" role="alert">{{ t('connectionFailed') }}</p>
+    <ConnectionFailed v-if="failed" />
 
     <div v-if="statistics && data" class="stats-grid">
       <div class="stack stats-side">

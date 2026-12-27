@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ConnectionFailed from '../components/ConnectionFailed.vue';
 import { computed, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { api } from '../api/client';
@@ -114,7 +115,7 @@ watch(month, () => void load(), { immediate: true });
       <FieldChoice v-model="field" />
     </div>
 
-    <p v-if="failed" class="notice" role="alert">{{ t('connectionFailed') }}</p>
+    <ConnectionFailed v-if="failed" />
 
     <template v-else-if="records && fieldRecords">
       <section class="card stack">

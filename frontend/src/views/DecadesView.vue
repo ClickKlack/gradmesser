@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ConnectionFailed from '../components/ConnectionFailed.vue';
 import { onMounted, ref } from 'vue';
 import { api } from '../api/client';
 import type { ReadingField } from '../api/history';
@@ -54,7 +55,7 @@ onMounted(async () => {
     <PageHeader :title="t('decadesTitle')" back-to="/analysis/more" follow-history />
     <FieldChoice v-model="field" />
 
-    <p v-if="failed" class="notice" role="alert">{{ t('connectionFailed') }}</p>
+    <ConnectionFailed v-if="failed" />
 
     <section v-if="statistics" class="card stack">
       <table class="data-table data-table--wrap" data-test="decades">

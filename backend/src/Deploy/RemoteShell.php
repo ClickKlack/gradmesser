@@ -1,0 +1,114 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Gradmesser\Deploy;
+
+use Gradmesser\Tooling\CommandRunner;
+
+/**
+ * Alles, was das Deployskript per SSH auf dem Server tut: Aktualisierungsmodus
+ * setzen und aufheben, sichern, migrieren und beim Rollback zurückspielen. Die
+ * PHP-Befehle laufen mit demselben PHP wie der Cron-Eintrag.
+ */
+final class RemoteShell
+{
+    public function __construct(
+        private readonly CommandRunner $runner,
+        private readonly DeployEnvironment $environment,
+    ) {
+    }
+
+    public function lock(): void
+    {
+        $this->run(
+            'mkdir -p ' . $this->path(UpdateLock::DIRECTORY)
+                . ' && touch ' . $this->path(UpdateLock::DIRECTORY . '/' . UpdateLock::FILE),
+            'Aktualisierungsmodus ließ sich nicht setzen.',
+        );
+    }
+
+    public function unlock(): void
+    {
+        $this->run(
+            'rm -f ' . $this->path(UpdateLock::DIRECTORY . '/' . UpdateLock::FILE),
+            'Aktualisierungsmodus ließ sich nicht aufheben.',
+        );
+    }
+
+    public function hasServerConfig(): bool
+    {
+        return $this->runner->capture($this->ssh('test -f ' . $this->path('local/config.php')))->succeeded();
+    }
+
+    /** Legt die Sicherung vor dem Deployment an und liefert ihren Dateinamen. */
+    public function backup(): string
+    {
+        return $this->php(['bin/deploy-backup'], 'Sicherung auf dem Server schlug fehl');
+    }
+
+    /**
+     * @return list<string> Sicherungen vor Deployments, neueste zuerst
+     */
+    public function deployBackups(): array
+    {
+        $output = $this->php(['bin/deploy-backup', '--list'], 'Sicherungen ließen sich nicht auflisten');
+
+        return array_values(array_filter(explode("\n", $output)));
+    }
+
+    public function restore(string $file): string
+    {
+        return $this->php(['bin/deploy-backup', '--restore', $file], 'Zurückspielen schlug fehl');
+    }
+
+    public function migrate(): string
+    {
+        return $this->php(['bin/migrate'], 'Migration schlug fehl');
+    }
+
+    public function migrationStatus(): string
+    {
+        return $this->php(['bin/migrate', '--status'], 'Stand der Migrationen ließ sich nicht lesen');
+    }
+
+    /**
+     * Führt ein PHP-Skript der App im Basisordner aus. Fehlermeldungen gehen mit
+     * in die Ausgabe, damit sie hier ankommen.
+     *
+     * @param list<string> $arguments
+     */
+    private function php(array $arguments, string $failure): string
+    {
+        $command = 'cd ' . escapeshellarg($this->environment->remoteDirectory)
+            . ' && ' . escapeshellarg($this->environment->php)
+            . ' ' . implode(' ', array_map('escapeshellarg', $arguments)) . ' 2>&1';
+        $result = $this->runner->capture($this->ssh($command));
+        $output = trim($result->output);
+        if (!$result->succeeded()) {
+            throw new DeployException($failure . ($output === '' ? '.' : ': ' . $output));
+        }
+
+        return $output;
+    }
+
+    private function run(string $command, string $failure): void
+    {
+        if (!$this->runner->capture($this->ssh($command))->succeeded()) {
+            throw new DeployException($failure);
+        }
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function ssh(string $command): array
+    {
+        return ['ssh', '-o', 'BatchMode=yes', $this->environment->sshHost, $command];
+    }
+
+    private function path(string $relative): string
+    {
+        return escapeshellarg($this->environment->remoteDirectory . '/' . $relative);
+    }
+}

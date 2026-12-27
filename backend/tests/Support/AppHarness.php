@@ -11,6 +11,7 @@ use Gradmesser\Auth\UserAdministration;
 use Gradmesser\Build\BuildInfo;
 use Gradmesser\Clock\Clock;
 use Gradmesser\Config\Config;
+use Gradmesser\Deploy\UpdateLock;
 use Gradmesser\Http\AppFactory;
 use Gradmesser\Http\Csrf\ArrayCsrfStorage;
 use Gradmesser\Http\Csrf\CsrfStorage;
@@ -43,6 +44,9 @@ final class AppHarness
     /** @var list<array{level: string, message: string, context: array<mixed>}> */
     public array $logged = [];
 
+    /** Datei des Aktualisierungsmodus in einem eigenen Ordner, nie im Projekt. */
+    public readonly string $updateLockPath;
+
     /** @var App<Container> */
     private readonly App $app;
     /** @var array<string, string> */
@@ -52,14 +56,16 @@ final class AppHarness
 
     /**
      * @param array<string, mixed> $config
+     * @param array<string, mixed> $overrides weitere Dienste für den Container, etwa ein Migrator
      */
-    public function __construct(array $config = [], string $now = '2027-03-14T15:00:00Z')
+    public function __construct(array $config = [], string $now = '2027-03-14T15:00:00Z', array $overrides = [])
     {
         $this->pdo = TestDatabase::create();
         $this->clock = FixedClock::at($now);
         $this->random = new SequenceRandomSource();
         $this->mailer = new FakeMailer();
         $this->push = new FakePushSender();
+        $this->updateLockPath = sys_get_temp_dir() . '/gradmesser-lock-' . bin2hex(random_bytes(6)) . '/updating';
         $logged = &$this->logged;
         $logger = new class ($logged) extends AbstractLogger {
             /** @param list<array{level: string, message: string, context: array<mixed>}> $logged */
@@ -89,8 +95,28 @@ final class AppHarness
                 PasswordHasher::class => self::fastHasher(),
                 Mailer::class => $this->mailer,
                 PushSender::class => $this->push,
+                UpdateLock::class => new UpdateLock($this->updateLockPath),
+                ...$overrides,
             ],
         );
+    }
+
+    /** Simuliert das Deployskript, das die Sperrdatei per SFTP anlegt oder entfernt. */
+    public function setUpdating(bool $updating): void
+    {
+        $directory = dirname($this->updateLockPath);
+        if ($updating) {
+            if (!is_dir($directory)) {
+                mkdir($directory, 0700, true);
+            }
+            touch($this->updateLockPath);
+
+            return;
+        }
+        if (is_file($this->updateLockPath)) {
+            unlink($this->updateLockPath);
+            rmdir($directory);
+        }
     }
 
     /**
@@ -112,6 +138,7 @@ final class AppHarness
 
     /**
      * @param array<string, mixed>|null $body
+     * @param array<string, string> $headers zusätzliche Kopfzeilen, etwa Authorization
      */
     public function request(
         string $method,
@@ -119,6 +146,7 @@ final class AppHarness
         ?array $body = null,
         bool $withCsrf = true,
         string $ip = self::IP,
+        array $headers = [],
     ): ResponseInterface {
         if ($withCsrf && !in_array($method, ['GET', 'HEAD'], true)) {
             $body = [...($body ?? []), ...$this->csrfToken()];
@@ -127,6 +155,9 @@ final class AppHarness
             ->createServerRequest($method, $path, ['REMOTE_ADDR' => $ip])
             ->withHeader('Accept', 'application/json')
             ->withCookieParams($this->cookies);
+        foreach ($headers as $name => $value) {
+            $request = $request->withHeader($name, $value);
+        }
         if ($body !== null) {
             $request = $request
                 ->withHeader('Content-Type', 'application/json')

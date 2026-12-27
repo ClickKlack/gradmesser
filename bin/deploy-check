@@ -1,0 +1,37 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+// Prüft und baut wie bin/deploy und zeigt, was sich ändern würde (SPEC 13.7).
+// Ändert nichts auf dem Server.
+
+use Gradmesser\Cli\DeployCommand;
+use Gradmesser\Clock\SystemClock;
+use Gradmesser\Deploy\DeployerFactory;
+use Symfony\Component\HttpClient\HttpClient;
+
+$projectRoot = dirname(__DIR__);
+require $projectRoot . '/vendor/autoload.php';
+
+$write = static function (string $text): void {
+    fwrite(STDOUT, $text);
+};
+$confirm = static function (string $question): bool {
+    fwrite(STDOUT, $question);
+    $answer = fgets(STDIN);
+
+    return $answer !== false && trim($answer) === 'ja';
+};
+
+$command = new DeployCommand(
+    static fn () => DeployerFactory::create(
+        $projectRoot,
+        HttpClient::create(['timeout' => 30]),
+        new SystemClock(),
+        $write,
+        $confirm,
+    ),
+    $write,
+);
+exit($command->check(array_values(array_slice($argv, 1))));

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { failureKey, hiddenWhileUpdating } from '../updating';
 import { computed, onMounted, ref } from 'vue';
 import { ApiError, api } from '../api/client';
 import {
@@ -68,8 +69,8 @@ async function enable(): Promise<void> {
         alert: true,
       };
     }
-  } catch {
-    message.value = { key: 'connectionFailed', alert: true };
+  } catch (error) {
+    message.value = { key: failureKey(error), alert: true };
   } finally {
     busy.value = false;
   }
@@ -82,8 +83,8 @@ async function disable(): Promise<void> {
     await disablePush();
     setSubscribed(false);
     message.value = { key: 'reminderDisabled', alert: false };
-  } catch {
-    message.value = { key: 'connectionFailed', alert: true };
+  } catch (error) {
+    message.value = { key: failureKey(error), alert: true };
   } finally {
     busy.value = false;
   }
@@ -103,7 +104,7 @@ async function save(): Promise<void> {
     failed.value =
       exception instanceof ApiError && exception.code === 'reminder_after_time_invalid'
         ? 'reminderAfterTimeInvalid'
-        : 'connectionFailed';
+        : failureKey(exception);
   }
 }
 </script>
@@ -129,7 +130,7 @@ async function save(): Promise<void> {
         {{ t('reminderEnable') }}
       </button>
       <p
-        v-if="message"
+        v-if="message && !hiddenWhileUpdating(message.key)"
         :class="{ notice: message.alert }"
         :role="message.alert ? 'alert' : 'status'"
       >
@@ -170,6 +171,6 @@ async function save(): Promise<void> {
         <p v-if="saved" role="status">{{ t('reminderSaved') }}</p>
       </form>
     </template>
-    <p v-if="failed" class="notice" role="alert">{{ t(failed) }}</p>
+    <p v-if="failed && !hiddenWhileUpdating(failed)" class="notice" role="alert">{{ t(failed) }}</p>
   </section>
 </template>

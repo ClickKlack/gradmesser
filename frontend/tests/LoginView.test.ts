@@ -38,6 +38,7 @@ describe('LoginView', () => {
     ['password_invalid', 'Das Passwort stimmt nicht.'],
     ['too_many_attempts', 'Zu viele Versuche.'],
     [null, 'Keine Verbindung'],
+    ['updating', 'in einer Minute noch einmal'],
   ])('zeigt bei %s einen Text', async (code, text) => {
     vi.mocked(loginAdmin).mockRejectedValue(new ApiError(401, code));
     const { wrapper } = await mountWithRouter(LoginView, '/login');

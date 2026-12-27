@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Gradmesser\Cli;
 
 use Closure;
+use Gradmesser\Deploy\UpdateLock;
 use Gradmesser\Scheduling\Scheduler;
 
 /**
@@ -19,11 +20,18 @@ final class CronCommand
     public function __construct(
         private readonly Scheduler $scheduler,
         private readonly Closure $write,
+        private readonly UpdateLock $lock,
     ) {
     }
 
     public function run(): int
     {
+        // Während eines Deployments passen Code und Datenbank kurz nicht zusammen.
+        if ($this->lock->isActive()) {
+            ($this->write)("Übersprungen: Gradmesser wird gerade aktualisiert.\n");
+
+            return 0;
+        }
         $result = $this->scheduler->run();
         if ($result->skipped) {
             ($this->write)("Übersprungen: Ein anderer Lauf ist aktiv.\n");

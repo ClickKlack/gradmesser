@@ -1,0 +1,37 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+// Echtes Deployment nach SPEC 13.7, nur nach ausdrücklicher Freigabe durch den
+// Menschen (CLAUDE.md, Kapitel 7). Liest local/deploy.env, gibt nie Zugangsdaten aus.
+
+use Gradmesser\Cli\DeployCommand;
+use Gradmesser\Clock\SystemClock;
+use Gradmesser\Deploy\DeployerFactory;
+use Symfony\Component\HttpClient\HttpClient;
+
+$projectRoot = dirname(__DIR__);
+require $projectRoot . '/vendor/autoload.php';
+
+$write = static function (string $text): void {
+    fwrite(STDOUT, $text);
+};
+$confirm = static function (string $question): bool {
+    fwrite(STDOUT, $question);
+    $answer = fgets(STDIN);
+
+    return $answer !== false && trim($answer) === 'ja';
+};
+
+$command = new DeployCommand(
+    static fn () => DeployerFactory::create(
+        $projectRoot,
+        HttpClient::create(['timeout' => 30]),
+        new SystemClock(),
+        $write,
+        $confirm,
+    ),
+    $write,
+);
+exit($command->deploy(array_values(array_slice($argv, 1))));

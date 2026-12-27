@@ -2,6 +2,11 @@
 
 Jeder Eintrag beschreibt in Alltagssprache, was sich für die Nutzer ändert. Die Über-Seite zeigt die letzten fünf Einträge.
 
+## 0.9.0 – 2026-12-27
+
+- Gradmesser lässt sich jetzt auf den eigenen Webspace bringen. Ein Skript prüft vorher alles, sichert die Datenbank und überträgt nur, was sich geändert hat. Notfalls geht es mit einem Befehl zurück zur vorigen Version.
+- Während eines Updates zeigt die App unten einen Hinweis. Eintragen geht weiter, die Werte werden danach übertragen. Andere Fehlermeldungen bleiben in dieser Zeit aus, beim Speichern von Einstellungen steht, dass es gleich wieder klappt.
+
 ## 0.8.0 – 2026-12-27
 
 - Neue Auswertungen unter „Mehr Auswertungen“: ein Monat über alle Jahre, Jahreszeiten, Jahrzehnte, Trend seit 1979, Vergleich zweier Jahre oder Zeiträume und die Vollständigkeit der Reihe. Am PC zusätzlich Heatmap und Verteilung.

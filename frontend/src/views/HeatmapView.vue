@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ConnectionFailed from '../components/ConnectionFailed.vue';
 import { computed, onMounted, ref } from 'vue';
 import { api } from '../api/client';
 import { fetchHeatmap, type Heatmap } from '../api/heatmap';
@@ -115,7 +116,7 @@ onMounted(async () => {
       <ChoiceGroup v-model="mode" :label="t('heatmapModeChoice')" :options="modes" name="mode" />
     </div>
 
-    <p v-if="failed" class="notice" role="alert">{{ t('connectionFailed') }}</p>
+    <ConnectionFailed v-if="failed" />
 
     <section v-if="heatmap && chartOption" class="card stack">
       <p data-test="color-hint">{{ colorHint }}</p>

@@ -38,6 +38,7 @@ use Gradmesser\Http\Middleware\AdminMiddleware;
 use Gradmesser\Http\Middleware\AuthenticationMiddleware;
 use Gradmesser\Http\Middleware\CsrfMiddleware;
 use Gradmesser\Http\Middleware\SecurityHeadersMiddleware;
+use Gradmesser\Http\Middleware\UpdatingMiddleware;
 use PDO;
 use Psr\Log\LoggerInterface;
 use Slim\App;
@@ -85,10 +86,10 @@ final class AppFactory
      */
     private static function addRoutes(App $app): void
     {
-        // Ohne Session und ohne Anmeldung: Deployskript und Über-Seite fragen hier die Version ab.
+        // Ohne Session und ohne Anmeldung: Deployskript und Über-Seite lesen hier Version und Aktualisierungsmodus.
         $app->get('/api/v1/status', StatusAction::class);
         // Ersatz für den Cron-Eintrag per Kommandozeile, nur mit geheimem Token (SPEC 9a).
-        $app->get('/api/v1/cron', CronAction::class);
+        $app->get('/api/v1/cron', CronAction::class)->add(UpdatingMiddleware::class);
 
         $app->group('/api/v1', function (RouteCollectorProxy $api): void {
             // Ohne Anmeldung erreichbar: CSRF-Token und die beiden Wege zur Anmeldung.
@@ -142,6 +143,6 @@ final class AppFactory
                     $admin->delete('/devices/{id}', AdminDevicesAction::class . ':revoke');
                 })->add(AdminMiddleware::class);
             })->add(AuthenticationMiddleware::class);
-        })->add(CsrfMiddleware::class);
+        })->add(CsrfMiddleware::class)->add(UpdatingMiddleware::class);
     }
 }

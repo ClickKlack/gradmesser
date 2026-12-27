@@ -59,7 +59,7 @@ Alle Seiten sind nur nach Anmeldung erreichbar. Suchmaschinen werden ausgeschlos
 Einfaches Shared Webhosting. Die App MUSS ohne Anpassung am Code auf verschiedenen Anbietern laufen. Konkrete Angaben zur Zielumgebung stehen nur in `local/environment.md`, das nicht ins Git kommt. Daraus folgt:
 
 - kein Docker, keine dauerhaft laufenden Prozesse, keine Queue-Worker, kein Root
-- **kein SSH voraussetzen**: Auslieferung per SFTP über das Deployskript (Kapitel 13.7), inklusive `vendor/` und gebautem Frontend
+- **Auslieferung per rsync über SSH** durch das Deployskript (Kapitel 13.7), inklusive `vendor/` und gebautem Frontend. Auf dem Server braucht es dafür nur SSH-Zugang und rsync, keine Kommandozeilenbefehle der App
 - **genau ein Cron-Eintrag für alle Funktionen** (Cronjobs sind beim Hoster knapp): ein Skript verteilt alle geplanten Aufgaben, siehe Kapitel 9a
 - Speicherbedarf je Anfrage unter 128 MB, Laufzeit unter 30 s
 - Node.js nur lokal zum Bauen
@@ -69,7 +69,7 @@ Einfaches Shared Webhosting. Die App MUSS ohne Anpassung am Code auf verschieden
 | Bereich | Festlegung |
 |---|---|
 | Backend | PHP ab 8.2, **Slim 4** als schlankes Framework, PDO, keine ORM-Schicht |
-| Backend-Bausteine | `php-di/php-di` (Abhängigkeiten), `slim/csrf`, `symfony/rate-limiter`, `monolog/monolog`, `phpseclib/phpseclib` (nur Deployment) |
+| Backend-Bausteine | `php-di/php-di` (Abhängigkeiten), `slim/csrf`, `symfony/rate-limiter`, `monolog/monolog`; für das Deployment `rsync` und `ssh` des Systems mit einem Host-Eintrag aus der SSH-Konfiguration |
 | Datenbank | **SQLite** |
 | Frontend | **Vue 3**, Vite, TypeScript, Vue Router; eigenes CSS nach Styleguide, kein CSS-Framework |
 | PWA | Web App Manifest (`name` und `short_name`: „Gradmesser“), Service Worker (Workbox), IndexedDB |
@@ -79,7 +79,7 @@ Einfaches Shared Webhosting. Die App MUSS ohne Anpassung am Code auf verschieden
 | Push | Web Push mit VAPID, PHP-Bibliothek `minishlink/web-push` |
 | Tests | PHPUnit oder Pest, Vitest, Playwright |
 
-**Warum Slim und nicht Laravel:** Das Backend besteht aus einer überschaubaren JSON-Schnittstelle, die Oberfläche ist eine eigenständige PWA. Slim lädt wenige Dateien per SFTP hoch, braucht keine Kommandozeile auf dem Server und muss selten aktualisiert werden. Fachlogik und Statistik bleiben frei von Framework-Klassen.
+**Warum Slim und nicht Laravel:** Das Backend besteht aus einer überschaubaren JSON-Schnittstelle, die Oberfläche ist eine eigenständige PWA. Slim bringt wenige Dateien mit, braucht keine Kommandozeile auf dem Server und muss selten aktualisiert werden. Fachlogik und Statistik bleiben frei von Framework-Klassen.
 
 **Warum SQLite:** Es gibt faktisch einen Schreiber und rund 10.000 Werte, dazu kommen 216 pro Jahr. Eine Datei lässt sich einfach sichern und zwischen den Hostern umziehen. MariaDB und PostgreSQL brächten hier nur zusätzlichen Betriebsaufwand.
 
@@ -789,7 +789,7 @@ JSON unter `/api/v1`. Temperaturen als ganze Zehntel, Datumswerte im ISO-Format.
 | POST, DELETE | `/pairing/code` | Code für weiteres Gerät erzeugen oder verwerfen |
 | GET, PATCH, DELETE | `/devices`, `/devices/{id}` | eigene Geräte anzeigen, umbenennen, entfernen |
 | POST, DELETE | `/session` | Admin an- und abmelden |
-| GET | `/status` | Version und Stand des Servers, ohne Anmeldung |
+| GET | `/status` | Version, Stand des Servers und laufende Aktualisierung (`updating`), ohne Anmeldung |
 | GET | `/due` | fällige und überfällige Stichtage, nächste Ablesung, Ablesezeit, letzte Ablesung, erfasste Stichtage der letzten 30 Tage (für die Rechnung ohne Netz) |
 | GET | `/readings?from=&to=` | Liste |
 | GET | `/readings/ranges` | bisherige Spanne je Stichtag (Monat und Slot) für die Plausibilität ohne Netz |
@@ -892,21 +892,30 @@ Die Sollwerte stehen in `local/reference-values.md`: 13.1 Import, 13.2 Grundkenn
 
 ### 13.7 Deployskript
 
-`bin/deploy` liegt im Git, seine Zugangsdaten nicht. Die Coding-KI darf es nach ausdrücklicher Freigabe selbst ausführen (Regeln in `CLAUDE.md`, Kapitel 7). Es liest die Zugangsdaten aus `local/deploy.env` und bricht mit klarer Meldung ab, wenn etwas fehlt.
+`bin/deploy` liegt im Git, seine Umgebungsangaben nicht. Die Coding-KI darf es nach ausdrücklicher Freigabe selbst ausführen (Regeln in `CLAUDE.md`, Kapitel 7). Es liest Host-Eintrag, Basisordner, Adresse und PHP-Befehl aus `local/deploy.env` und bricht mit klarer Meldung ab, wenn etwas fehlt. Zugangsdaten braucht es keine: Die Anmeldung regelt SSH.
 
 1. **Prüfen:** sauberer Arbeitsstand auf `main`, Version mit passendem Git-Tag, höher als auf dem Server, alle Tests grün, Konfiguration vollständig
 2. **Bauen:** Frontend und `vendor/` ohne Entwicklungspakete in einen frischen Ordner
-3. **Sichern:** Datenbanksicherung auf dem Server auslösen und deren Erfolg abwarten
-4. **Hochladen:** per SFTP nur geänderte Dateien, zuletzt die Startdateien; Hostschlüssel wird geprüft
-5. **Migrieren:** Datenbankmigrationen über einen geschützten Aufruf
-6. **Kontrollieren:** Statusseite abrufen, Version vergleichen, Ergebnis melden
+3. **Sichern:** Aktualisierungsmodus setzen, dann per SSH `bin/deploy-backup` auf dem Server ausführen und dessen Erfolg abwarten
+4. **Hochladen:** per rsync über SSH nur geänderte Dateien, alle erst am Ende auf einmal ersetzt; Hostschlüssel wird geprüft
+5. **Migrieren:** per SSH `bin/migrate` auf dem Server, danach Aktualisierungsmodus aufheben
+6. **Kontrollieren:** Statusseite abrufen, Version und Commit vergleichen, Ergebnis melden
 
 - `bin/deploy-check` ist ein eigener Befehl für Schritt 1 und 2. Er zeigt Version, Änderungen seit dem letzten Deployment, anstehende Migrationen und die Dateiliste, ohne auf dem Server etwas zu ändern.
-- `bin/deploy <commit>` verlangt den geprüften Commit als Argument und bricht ab, wenn der Arbeitsstand davon abweicht.
-- `--rollback` stellt die vorige Programmversion wieder her. Die Datenbank wird dabei nur nach ausdrücklicher Bestätigung zurückgesetzt.
+- `bin/deploy <commit>` verlangt den geprüften Commit als Argument und bricht ab, wenn der Arbeitsstand davon abweicht. Beim ersten Deployment kommt `--first` dazu: Dann gibt es noch keine Sicherung, und `local/config.php` muss auf dem Server schon liegen.
+- `--rollback` stellt die vorige Programmversion wieder her, frühestens 0.9.0. Mit `--restore-db` spielt es nach Eingabe von „ja“ auch die Sicherung vom letzten Deployment zurück; ohne bleibt die Datenbank, wie sie ist.
+- Bis zum Setzen des Aktualisierungsmodus ändert das Skript nichts auf dem Server. Scheitert die Sicherung, hebt es den Modus wieder auf. Scheitern Hochladen oder Migration, bleibt er stehen, damit niemand einen halben Stand benutzt.
 - Konfiguration, Datenbank und Sicherungen auf dem Server werden nie überschrieben oder gelöscht.
 - Während Hochladen und Migration zeigt die App einen Wartungshinweis. Die Erfassung läuft offline weiter.
 - Zugangsdaten erscheinen nie in der Ausgabe.
+
+**Aufbau auf dem Server.** Der Webroot zeigt auf `public/`. Daneben liegen `backend/`, `vendor/`, `bin/` und `build-info.json`, die das Skript pflegt. `.deploy/` gehört dem Skript: Dort liegt während eines Deployments die Datei `updating`. `local/` mit `config.php`, Datenbank, Sicherungen und Logs legt der Mensch an; das Skript fasst es nie an.
+
+**Aktualisierungsmodus.** Solange `.deploy/updating` existiert, antworten die Schnittstelle und der Cron-Aufruf mit `503` und `code: "updating"` samt `Retry-After`, `bin/cron.php` überspringt seinen Lauf und `/status` meldet `updating: true`. Die App zeigt dann einen Hinweis, sammelt Ablesungen in der Warteschlange und fragt alle 30 Sekunden nach, bis der Server wieder bereit ist.
+
+**Sicherung vor dem Deployment.** `bin/deploy-backup` legt `gradmesser-deploy-JJJJ-MM-TT-HHMMSS.sqlite` im Ordner der Sicherungen an; das Aufräumen der Tagessicherungen lässt diese Dateien stehen. Mit `--list` zeigt es sie, neueste zuerst, mit `--restore <datei>` spielt es eine davon zurück. Zurückspielen geht nur im Aktualisierungsmodus und nur mit diesen Dateien; der Stand davor landet als `before-restore-….sqlite` daneben.
+
+**Hochladen.** Das Skript nutzt `rsync` und `ssh` des Systems mit einem Host-Eintrag aus der SSH-Konfiguration; das `openrsync` von macOS genügt, denn das Ersetzen am Ende übernimmt das rsync auf dem Server als Empfänger. Hostschlüssel und Anmeldung prüft SSH selbst, ein Passwort steht nirgends. rsync vergleicht selbst, welche Dateien sich geändert haben, legt neue Fassungen zunächst als Zwischendateien ab und ersetzt sie erst am Ende alle auf einmal (`--delay-updates`). Dateien, die es nicht mehr gibt, löscht es nur in `public/`, `backend/`, `vendor/` und `bin/`; `local/` und `.deploy/` sind ausgeschlossen. Über SSH setzt und entfernt das Skript `.deploy/updating` und ruft `bin/deploy-backup` und `bin/migrate` auf, mit demselben PHP wie der Cron-Eintrag. Ein Rollback baut den vorigen Tag neu und gleicht ihn genauso ab.
 
 ### 13.8 Zugriff auf Produktionsdaten
 
@@ -967,6 +976,7 @@ Die Coding-KI kann Produktionsdaten lesen und nach ausdrücklicher Freigabe korr
 - Entwickelt wird in gebündelten Branches. Jeder Commit braucht grüne Tests und einen Smoke-Test durch den Menschen. Eine eigene Versionsnummer gibt es je Auslieferung, nicht je Commit.
 - Framework ist Slim 4 mit Vue 3, nicht Laravel.
 - Die Coding-KI darf nach ausdrücklicher Freigabe deployen und Produktionsdaten korrigieren. Lesen darf sie ohne Freigabe.
+- Deployt wird per rsync über SSH statt per SFTP mit `phpseclib`: rsync gleicht Änderungen selbst ab und ersetzt alle Dateien fast gleichzeitig, SSH-Konfiguration und `known_hosts` regeln Host und Schlüssel, und kein Passwort muss gespeichert werden. Die Anforderung „kein SSH voraussetzen“ ist damit aufgegeben. Sicherung und Migration laufen per SSH mit dem PHP der Kommandozeile, weil der Cron-Eintrag ohnehin darauf angewiesen ist; eigene HTTP-Aufrufe mit Deployschlüssel sind dadurch überflüssig.
 - Das Repository ist öffentlich. Messdaten und Referenzwerte liegen nur lokal.
 - Umgebungsangaben, Zugangsdaten, Namen und Messdatei kommen nicht ins Git.
 

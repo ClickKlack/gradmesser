@@ -70,6 +70,7 @@ final class Config
             );
         }
 
+
         /** @var array<string, mixed> $values */
         $config = new self($values);
         $config->mailSettings = self::parseMailSettings($values);

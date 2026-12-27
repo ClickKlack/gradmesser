@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ConnectionFailed from '../components/ConnectionFailed.vue';
 import { computed, onMounted, ref } from 'vue';
 import { api } from '../api/client';
 import {
@@ -39,7 +40,7 @@ onMounted(async () => {
   <div class="page page--wide">
     <PageHeader :title="t('completenessTitle')" back-to="/analysis/more" follow-history />
 
-    <p v-if="failed" class="notice" role="alert">{{ t('connectionFailed') }}</p>
+    <ConnectionFailed v-if="failed" />
 
     <section v-if="statistics" class="card stack">
       <p data-test="hint">{{ t('completenessHint', { n: threshold }) }}</p>

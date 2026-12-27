@@ -206,6 +206,7 @@ describe('PairView', () => {
     ['too_many_attempts', 'Zu viele Versuche.'],
     ['irgendwas', 'Keine Verbindung zum Server.'],
     [null, 'Keine Verbindung zum Server.'],
+    ['updating', 'in einer Minute noch einmal'],
   ])('zeigt bei %s einen verständlichen Text', async (code, text) => {
     vi.mocked(redeemPairingCode).mockRejectedValue(new ApiError(422, code));
     const { wrapper } = await render();

@@ -32,6 +32,7 @@ final class AppTest extends TestCase
                 'build_date' => '2027-03-14',
                 'commit' => 'abc1234',
                 'repository_url' => 'https://example.org/gradmesser',
+                'updating' => false,
             ],
             json_decode((string) $response->getBody(), true)
         );

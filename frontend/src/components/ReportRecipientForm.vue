@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { failureKey, hiddenWhileUpdating } from '../updating';
 import { onMounted, ref } from 'vue';
 import { ApiError, api } from '../api/client';
 import { fetchSettings, saveReportRecipient } from '../api/settings';
@@ -37,7 +38,7 @@ async function save(): Promise<void> {
     emit('saved', recipient);
   } catch (error) {
     const invalid = error instanceof ApiError && error.code === 'report_recipient_invalid';
-    message.value = { key: invalid ? 'reportRecipientInvalid' : 'connectionFailed', alert: true };
+    message.value = { key: invalid ? 'reportRecipientInvalid' : failureKey(error), alert: true };
   } finally {
     busy.value = false;
   }
@@ -60,7 +61,11 @@ async function save(): Promise<void> {
     <button type="submit" class="button button--secondary" :disabled="!loaded || busy">
       {{ t('reportRecipientSave') }}
     </button>
-    <p v-if="message" :class="{ notice: message.alert }" :role="message.alert ? 'alert' : 'status'">
+    <p
+      v-if="message && !hiddenWhileUpdating(message.key)"
+      :class="{ notice: message.alert }"
+      :role="message.alert ? 'alert' : 'status'"
+    >
       {{ t(message.key) }}
     </p>
   </form>

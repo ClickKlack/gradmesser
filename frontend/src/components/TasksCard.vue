@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ConnectionFailed from './ConnectionFailed.vue';
 import { onMounted, ref } from 'vue';
 import { fetchTasks, type TaskStatus, type TasksOverview } from '../api/admin';
 import { api } from '../api/client';
@@ -49,7 +50,7 @@ onMounted(async () => {
 <template>
   <section class="card stack" data-test="tasks">
     <h2 class="section-title">{{ t('adminTasksTitle') }}</h2>
-    <p v-if="failed" class="notice" role="alert">{{ t('connectionFailed') }}</p>
+    <ConnectionFailed v-if="failed" />
     <template v-if="overview">
       <p v-if="overview.cron.last_run_at === null" class="notice" role="alert">
         {{ t('adminCronNever') }}

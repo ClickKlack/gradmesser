@@ -70,4 +70,13 @@ final class SemanticVersionTest extends TestCase
             SemanticVersion::parse($current)->isIncrementOf(SemanticVersion::parse($previous))
         );
     }
+
+    public function testComparesVersionsNumerically(): void
+    {
+        self::assertTrue(SemanticVersion::parse('0.10.0')->isNewerThan(SemanticVersion::parse('0.9.9')));
+        self::assertTrue(SemanticVersion::parse('1.0.0')->isNewerThan(SemanticVersion::parse('0.99.99')));
+        self::assertTrue(SemanticVersion::parse('0.9.1')->isNewerThan(SemanticVersion::parse('0.9.0')));
+        self::assertFalse(SemanticVersion::parse('0.9.0')->isNewerThan(SemanticVersion::parse('0.9.0')));
+        self::assertFalse(SemanticVersion::parse('0.8.9')->isNewerThan(SemanticVersion::parse('0.9.0')));
+    }
 }

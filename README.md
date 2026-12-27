@@ -121,11 +121,48 @@ Die gewohnte Excel-Liste (Blätter `Sichtag`, `nT`, `hT`) wird im Code nachgebau
 
 Am Anfang jedes Monats verschickt der Cron die Liste des Vormonats per Mail (ab 07:00 Uhr, sobald alle sechs Stichtage erfasst sind, spätestens am 5. auch unvollständig). Die Adresse tragen Ableser oder Admin in den Einstellungen bzw. der Verwaltung ein; ohne Adresse oder ohne Mailversand wird nichts verschickt. Je Monat geht genau eine automatische Mail raus, nach einem Fehler gibt es einen neuen Versuch pro Tag, höchstens fünf. In der Verwaltung zeigt die Karte Monatsliste den Stand und bietet „Jetzt senden“ bzw. „Erneut senden“. Lokal landen die Mails in Mailpit.
 
+## Deployment
+
+Ausgeliefert wird per rsync über SSH (SPEC 13.7). Auf dem Server braucht es SSH-Zugang, rsync und PHP ab 8.2 mit `pdo_sqlite`; der Webroot der Domain zeigt auf den Unterordner `public/`.
+
+**Einmal einrichten:**
+
+1. Lokal einen Host-Eintrag in `~/.ssh/config` anlegen, sodass `ssh <host>` ohne Passwortabfrage klappt.
+2. `cp deploy.env.example local/deploy.env` und die Werte eintragen.
+3. Auf dem Server im Basisordner `local/` mit `data/`, `backups/` und `logs/` anlegen und `config.example.php` als `local/config.php` mit den echten Pfaden ablegen.
+4. Den Cron-Eintrag aus „Cron und Sicherung“ mit dem Basisordner einrichten.
+
+**Ausliefern:**
+
+```sh
+bin/deploy-check              # prüft, baut und zeigt, was sich ändern würde
+bin/deploy <commit> --first   # nur beim allerersten Mal
+bin/deploy <commit>           # danach
+```
+
+`bin/deploy` verlangt einen sauberen Stand auf `main`, einen Tag `v<Version>` auf dem Commit, eine höhere Version als auf dem Server und grüne Prüfungen. Dann setzt es den Aktualisierungsmodus, sichert per `bin/deploy-backup`, gleicht die Dateien ab, migriert, hebt den Modus auf und vergleicht `/api/v1/status` mit dem gebauten Stand. `local/` und `.deploy/` auf dem Server fasst es nie an.
+
+Nach dem ersten Deployment auf dem Server die Benutzer anlegen:
+
+```sh
+ssh <host>
+cd <basisordner>
+php bin/create-user --role=admin --name=<Anzeigename>
+php bin/create-user --role=recorder --name=<Anzeigename>
+```
+
+**Zurück zur vorigen Version:**
+
+```sh
+bin/deploy --rollback                # nur die Programmversion
+bin/deploy --rollback --restore-db   # zusätzlich die Datenbank vom letzten Deployment, nach Eingabe von „ja“
+```
+
+Bleibt ein Deployment hängen, steht die App im Aktualisierungsmodus: Die Erfassung läuft am Handy weiter und wird später übertragen. Ursache beheben und `bin/deploy` erneut ausführen oder zurückrollen.
+
 ## Versionen
 
 Einzige Quelle ist die Datei `VERSION`. Eine neue Nummer gibt es je Auslieferung: Der letzte Commit eines Bündels erhöht sie genau einmal, bekommt einen Eintrag in `CHANGELOG.md` und automatisch den Tag `v<Version>`. Zwischencommits lassen `VERSION` unverändert und beginnen ohne Nummer. Einzelheiten in [CLAUDE.md](CLAUDE.md), Kapitel 6.
-
-Das Deployment folgt in einer späteren Etappe.
 
 ## Lizenz
 

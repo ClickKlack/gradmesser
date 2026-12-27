@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ConnectionFailed from '../components/ConnectionFailed.vue';
 import { onMounted, onUnmounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import {
@@ -128,7 +129,7 @@ onUnmounted(() => stopWatching?.());
   <div class="page">
     <PageHeader :title="t('adminTitle')" back-to="/settings" />
 
-    <p v-if="failed" class="notice" role="alert">{{ t('connectionFailed') }}</p>
+    <ConnectionFailed v-if="failed" />
 
     <section v-if="codeState" class="card stack">
       <h2 class="section-title">

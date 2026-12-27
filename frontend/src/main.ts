@@ -6,15 +6,18 @@ import './styles/base.css';
 import './styles/components.css';
 import { Workbox } from 'workbox-window';
 import App from './App.vue';
-import { setUnauthenticatedHandler } from './api/client';
+import { setUnauthenticatedHandler, setUpdatingHandler } from './api/client';
 import { fetchStatus } from './api/status';
 import { BUILD_ID } from './build-id';
 import { startSync } from './offline';
 import { connectUpdater, createUpdater, isBusyRoute, type UpdateSource } from './pwa/updater';
 import { router } from './router';
 import { handleSignedOut } from './signed-out';
+import { watchUpdating } from './updating';
 
 setUnauthenticatedHandler(() => handleSignedOut(router));
+const updatingWatch = watchUpdating(() => fetchStatus());
+setUpdatingHandler((active) => updatingWatch.mark(active));
 createApp(App).use(router).mount('#app');
 startSync();
 

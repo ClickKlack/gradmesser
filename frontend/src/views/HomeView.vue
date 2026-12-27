@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { updating } from '../updating';
+import ConnectionFailed from '../components/ConnectionFailed.vue';
 import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { ApiError, api } from '../api/client';
 import { fetchDueStatus, type DueStatus } from '../api/due';
@@ -166,7 +168,7 @@ onUnmounted(() => {
     <component :is="wide ? DesktopOverview : 'div'" class="home-current">
       <main v-if="due" class="stack">
         <p class="today" data-test="today">{{ formatWeekdayDayMonth(due.today) }}</p>
-        <p v-if="offline" class="notice" role="status" data-test="offline">
+        <p v-if="offline && !updating" class="notice" role="status" data-test="offline">
           {{ t('homeOffline') }}
         </p>
         <p v-if="pendingCount > 0" class="notice" role="status" data-test="pending">
@@ -305,11 +307,11 @@ onUnmounted(() => {
         </template>
         <ReminderOffer />
       </main>
-      <p v-else-if="dueFailed" class="notice" role="alert">{{ t('connectionFailed') }}</p>
+      <ConnectionFailed v-else-if="dueFailed" />
     </component>
 
     <footer class="version">
-      <p v-if="unreachable && !connectionNoticeShown" class="notice" role="alert">
+      <p v-if="unreachable && !connectionNoticeShown && !updating" class="notice" role="alert">
         {{ t('serverUnreachable') }}
       </p>
       <!-- Am Desktop steht die Version unten in der Navigation. -->
