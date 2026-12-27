@@ -10,6 +10,7 @@ import type { TextKey } from '../locales/de';
 const TASK_NAMES: Record<string, TextKey> = {
   reminders: 'taskReminders',
   backup: 'taskBackup',
+  report: 'taskReport',
   cleanup: 'taskCleanup',
 };
 

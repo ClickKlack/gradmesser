@@ -118,3 +118,86 @@ export async function sendTestMail(client: ApiClient): Promise<TestMailResult> {
     throw error;
   }
 }
+
+/** Ein Monatsversand (SPEC 9.2). */
+export interface ReportDelivery {
+  year: number;
+  month: number;
+  status: 'sent' | 'failed';
+  attempts: number;
+  last_error: string | null;
+  sent_at: string | null;
+  updated_at: string;
+}
+
+export interface ReportStatus {
+  recipient: string | null;
+  deliveries: ReportDelivery[];
+  max_attempts: number;
+}
+
+function isReportDelivery(value: unknown): value is ReportDelivery {
+  const v = value as Partial<Record<keyof ReportDelivery, unknown>> | null;
+  return (
+    typeof v === 'object' &&
+    v !== null &&
+    typeof v.year === 'number' &&
+    typeof v.month === 'number' &&
+    (v.status === 'sent' || v.status === 'failed') &&
+    typeof v.attempts === 'number' &&
+    (v.last_error === null || typeof v.last_error === 'string') &&
+    (v.sent_at === null || typeof v.sent_at === 'string') &&
+    typeof v.updated_at === 'string'
+  );
+}
+
+function parseReportStatus(data: unknown): ReportStatus {
+  const v = data as Partial<Record<keyof ReportStatus, unknown>> | null;
+  if (
+    typeof v !== 'object' ||
+    v === null ||
+    (v.recipient !== null && typeof v.recipient !== 'string') ||
+    !Array.isArray(v.deliveries) ||
+    !v.deliveries.every(isReportDelivery) ||
+    typeof v.max_attempts !== 'number'
+  ) {
+    throw new ApiError(200, 'unexpected_response');
+  }
+  return { recipient: v.recipient, deliveries: v.deliveries, max_attempts: v.max_attempts };
+}
+
+export async function fetchReportStatus(client: ApiClient): Promise<ReportStatus> {
+  return parseReportStatus(await client.request('GET', '/admin/report/status'));
+}
+
+export type SendReportResult =
+  | { kind: 'sent'; status: ReportStatus }
+  | { kind: 'not_configured' }
+  | { kind: 'recipient_missing' }
+  | { kind: 'failed'; detail: string; status: ReportStatus };
+
+/** „Jetzt senden“ oder „Erneut senden“. Nur Verbindungsfehler werfen. */
+export async function sendReport(client: ApiClient, month: string): Promise<SendReportResult> {
+  try {
+    return {
+      kind: 'sent',
+      status: parseReportStatus(await client.request('POST', '/admin/report/send', { month })),
+    };
+  } catch (error) {
+    if (error instanceof ApiError && error.code === 'mail_not_configured') {
+      return { kind: 'not_configured' };
+    }
+    if (error instanceof ApiError && error.code === 'report_recipient_missing') {
+      return { kind: 'recipient_missing' };
+    }
+    if (error instanceof ApiError && error.code === 'mail_failed') {
+      const detail = (error.data as { detail?: unknown } | null)?.detail;
+      return {
+        kind: 'failed',
+        detail: typeof detail === 'string' ? detail : '',
+        status: parseReportStatus(error.data),
+      };
+    }
+    throw error;
+  }
+}

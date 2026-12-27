@@ -11,6 +11,8 @@ export interface ReminderPreferences {
 export interface Settings {
   target_time: string;
   reminders: ReminderPreferences;
+  /** Mailadresse für die Monatsliste, null ohne Versand. */
+  report_recipient: string | null;
   /** Öffentlicher VAPID-Schlüssel, null ohne Push; dazu der Stand dieses Geräts. */
   push: { public_key: string | null; subscribed: boolean };
 }
@@ -39,6 +41,7 @@ function isSettings(value: unknown): value is Settings {
   const push = value.push;
   return (
     isReminderPreferences(value.reminders) &&
+    (value.report_recipient === null || typeof value.report_recipient === 'string') &&
     isRecord(push) &&
     (push.public_key === null || typeof push.public_key === 'string') &&
     typeof push.subscribed === 'boolean'
@@ -73,4 +76,14 @@ export async function saveReminderPreferences(
   preferences: ReminderPreferences,
 ): Promise<Settings> {
   return parse(await client.request('PUT', '/settings/reminders', { ...preferences }));
+}
+
+/** Leer heißt: keine Monatsliste per Mail. Eine ungültige Adresse wirft ApiError mit report_recipient_invalid. */
+export async function saveReportRecipient(
+  client: ApiClient,
+  recipient: string | null,
+): Promise<Settings> {
+  return parse(
+    await client.request('PUT', '/settings/report-recipient', { report_recipient: recipient }),
+  );
 }

@@ -29,6 +29,11 @@ export function reportMonths(year: number, now: Date): number[] {
   return Array.from({ length: last }, (_, index) => index + 1);
 }
 
-export function reportPreviewUrl({ year, month }: ReportMonth): string {
-  return `/api/v1/admin/report/preview?month=${String(year)}-${String(month).padStart(2, '0')}`;
+/** „JJJJ-MM“ wie in der Schnittstelle. */
+export function reportMonthValue({ year, month }: ReportMonth): string {
+  return `${String(year)}-${String(month).padStart(2, '0')}`;
+}
+
+export function reportPreviewUrl(month: ReportMonth): string {
+  return `/api/v1/admin/report/preview?month=${reportMonthValue(month)}`;
 }

@@ -7,6 +7,7 @@ namespace Gradmesser\Tests\Reference;
 use DateTimeImmutable;
 use Gradmesser\Import\WorkbookLoader;
 use Gradmesser\Report\ReportWorkbook;
+use Gradmesser\Translator;
 use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
@@ -43,7 +44,9 @@ final class ReportWorkbookReferenceTest extends TestCase
 
     private static function generated(): Spreadsheet
     {
-        return self::$generated ??= (new ReportWorkbook())->build(
+        $workbook = new ReportWorkbook(Translator::fromFile(dirname(__DIR__, 2) . '/resources/lang/de.php'));
+
+        return self::$generated ??= $workbook->build(
             ReferenceData::series(),
             self::YEAR,
             new DateTimeImmutable('2026-12-26T12:00:00Z'),

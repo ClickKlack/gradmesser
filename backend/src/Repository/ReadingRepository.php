@@ -89,6 +89,23 @@ final class ReadingRepository
     }
 
     /**
+     * Stichtage bis $to, an denen an einem anderen Tag abgelesen wurde.
+     *
+     * @return array<string, string> Stichtag => echter Tag der Ablesung
+     */
+    public function findReadOnDifferences(string $to): array
+    {
+        $statement = $this->pdo->prepare(
+            'SELECT reading_date, read_on FROM readings
+             WHERE read_on IS NOT NULL AND read_on <> reading_date AND reading_date <= ?'
+        );
+        $statement->execute([$to]);
+
+        /** @var array<string, string> */
+        return $statement->fetchAll(PDO::FETCH_KEY_PAIR);
+    }
+
+    /**
      * Ablesungen von $from bis $to einschließlich, nach Stichtag sortiert.
      *
      * @return list<StoredReading>

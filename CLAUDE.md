@@ -59,6 +59,7 @@ Ist doch etwas Vertrauliches ins Git geraten: sofort stoppen und melden. Das Sec
 | Vorlauf der Erinnerung vor der Ablesezeit | `leadMinutes` |
 | Lebensdauer einer Push-Nachricht | `ttl` |
 | Monatsversand | `reportDelivery` |
+| Empfänger der Monatsliste | `reportRecipient` |
 | Wetterstation | `station` |
 | Rekord | `record` |
 | Spanne (HT − NT) | `range` |

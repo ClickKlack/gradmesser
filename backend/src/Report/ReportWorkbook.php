@@ -8,6 +8,7 @@ use DateTimeImmutable;
 use Gradmesser\Calendar\ReadingDate;
 use Gradmesser\Statistics\ReadingSeries;
 use Gradmesser\Statistics\SlotReading;
+use Gradmesser\Translator;
 use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
 use PhpOffice\PhpSpreadsheet\Shared\Date as ExcelDate;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
@@ -40,17 +41,26 @@ final class ReportWorkbook
     public const MEAN_FILL = 'FFF2DBDB';
     /** Ende Februar in Schaltjahren, damit der 29. auffällt. */
     public const LEAP_FILL = 'FFB6DEE8';
+    /** Abgelesen an einem anderen Tag als dem Stichtag: helles Gelb, unterscheidbar von Blau und Rosa. */
+    public const READ_ON_FILL = 'FFFFF2CC';
     public const LABEL_WIDTH = 11.5546875;
     public const YEAR_WIDTH = 5.88671875;
     public const ZOOM = 90;
+    /** Kein Personenname als Verfasser der Kommentare. */
+    public const COMMENT_AUTHOR = 'Gradmesser';
     /** Platzhalterjahr der Beschriftung in Spalte A, kein Schaltjahr wie im Original. */
     private const LABEL_YEAR = 2013;
+
+    public function __construct(private readonly Translator $translator)
+    {
+    }
 
     /**
      * @param ReadingSeries $series nur Ablesungen bis zum Ende des Berichtsmonats
      * @param int $year laufendes Jahr: bis hierher reichen die Mittelwerte
+     * @param array<string, string> $readOn Stichtag => echter Tag, wenn er abweicht
      */
-    public function build(ReadingSeries $series, int $year, DateTimeImmutable $now): Spreadsheet
+    public function build(ReadingSeries $series, int $year, DateTimeImmutable $now, array $readOn = []): Spreadsheet
     {
         $book = new Spreadsheet();
         $book->getDefaultStyle()->getFont()->setName(self::FONT)->setSize(self::FONT_SIZE);
@@ -69,7 +79,7 @@ final class ReportWorkbook
             $sheet->setTitle($title);
             $this->layout($sheet, $firstYear, $lastYear, $year, $title === 'Sichtag');
             foreach ($series->readings as $reading) {
-                $this->writeValue($sheet, $reading, $firstYear, $field);
+                $this->writeValue($sheet, $reading, $firstYear, $field, $readOn[$reading->readingDate] ?? null);
             }
         }
         $book->setActiveSheetIndex(0);
@@ -144,8 +154,13 @@ final class ReportWorkbook
         }
     }
 
-    private function writeValue(Worksheet $sheet, SlotReading $reading, int $firstYear, string $field): void
-    {
+    private function writeValue(
+        Worksheet $sheet,
+        SlotReading $reading,
+        int $firstYear,
+        string $field,
+        ?string $readOn,
+    ): void {
         $tenths = match ($field) {
             'current' => $reading->values->currentTenths,
             'min' => $reading->values->minTenths,
@@ -156,5 +171,23 @@ final class ReportWorkbook
         }
         $cell = self::yearColumn($reading->year, $firstYear) . self::row($reading->month, $reading->slot);
         $sheet->setCellValue($cell, $tenths / 10);
+        // Auf jedem Blatt, damit der Hinweis überall zu sehen ist.
+        $notes = [];
+        if ($reading->month === 2 && str_ends_with($reading->readingDate, '-29')) {
+            $notes[] = $this->translator->text('report_leap_day');
+        }
+        if ($readOn !== null) {
+            $notes[] = $this->translator->format('report_read_on', [
+                'date' => (new DateTimeImmutable($readOn))->format('d.m.Y'),
+            ]);
+            // Eigene Farbe, damit der abweichende Tag auch ohne Kommentar auffällt; sie geht vor Blau.
+            $sheet->getStyle($cell)->getFill()
+                ->setFillType(Fill::FILL_SOLID)->getStartColor()->setARGB(self::READ_ON_FILL);
+        }
+        if ($notes !== []) {
+            $comment = $sheet->getComment($cell);
+            $comment->setAuthor(self::COMMENT_AUTHOR);
+            $comment->getText()->createText(implode("\n", $notes));
+        }
     }
 }

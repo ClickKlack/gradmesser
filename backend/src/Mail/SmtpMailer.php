@@ -65,6 +65,14 @@ final class SmtpMailer implements Mailer
         }
         $mailer->Subject = $message->subject;
         $mailer->Body = $message->body;
+        foreach ($message->attachments as $attachment) {
+            $mailer->addStringAttachment(
+                $attachment->content,
+                $attachment->fileName,
+                PHPMailer::ENCODING_BASE64,
+                $attachment->mimeType,
+            );
+        }
 
         return $mailer;
     }

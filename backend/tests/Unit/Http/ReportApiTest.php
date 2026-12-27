@@ -148,4 +148,18 @@ final class ReportApiTest extends TestCase
     {
         self::assertSame(401, (new AppHarness())->request('GET', '/api/v1/report')->getStatusCode());
     }
+
+    public function testDownloadCarriesReadOnComment(): void
+    {
+        $app = self::adminApp();
+        $app->pdo->exec("UPDATE readings SET read_on = '2027-01-01' WHERE reading_date = '2026-12-31'");
+        $app->pdo->exec("UPDATE readings SET read_on = '2026-11-30' WHERE reading_date = '2026-11-30'");
+
+        $book = self::workbook($app->request('GET', '/api/v1/admin/report/preview?month=2026-12'));
+
+        $sheet = $book->getSheetByName('nT');
+        self::assertNotNull($sheet);
+        self::assertSame('Abgelesen am 01.01.2027', $sheet->getComment('AX78')->getText()->getPlainText());
+        self::assertSame(['AX78'], array_keys($sheet->getComments()));
+    }
 }

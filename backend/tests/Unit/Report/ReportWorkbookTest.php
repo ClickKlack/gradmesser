@@ -9,6 +9,7 @@ use Gradmesser\Calendar\ReadingDate;
 use Gradmesser\Capture\ReadingValues;
 use Gradmesser\Report\ReportWorkbook;
 use Gradmesser\Statistics\ReadingSeries;
+use Gradmesser\Translator;
 use Gradmesser\Statistics\SlotReading;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Style\Fill;
@@ -43,13 +44,17 @@ final class ReportWorkbookTest extends TestCase
 
     /**
      * @param list<SlotReading> $readings
+     * @param array<string, string> $readOn
      */
-    private function build(array $readings, int $year = 2026): Spreadsheet
+    private function build(array $readings, int $year = 2026, array $readOn = []): Spreadsheet
     {
-        return $this->books[] = (new ReportWorkbook())->build(
+        $workbook = new ReportWorkbook(Translator::fromFile(dirname(__DIR__, 3) . '/resources/lang/de.php'));
+
+        return $this->books[] = $workbook->build(
             new ReadingSeries($readings),
             $year,
             new DateTimeImmutable('2027-01-02T08:00:00Z'),
+            $readOn,
         );
     }
 
@@ -59,6 +64,14 @@ final class ReportWorkbookTest extends TestCase
         self::assertNotNull($sheet);
 
         return $sheet;
+    }
+
+    /** Hintergrundfarbe einer Zelle, null ohne Füllung. */
+    private static function fill(Spreadsheet $book, string $title, string $cell): ?string
+    {
+        $fill = self::sheet($book, $title)->getStyle($cell)->getFill();
+
+        return $fill->getFillType() === Fill::FILL_NONE ? null : $fill->getStartColor()->getARGB();
     }
 
     public function testRowsFollowSlotBlocksWithEmptyLines(): void
@@ -178,5 +191,49 @@ final class ReportWorkbookTest extends TestCase
         self::assertSame('', $properties->getLastModifiedBy());
         self::assertSame('', $properties->getCompany());
         self::assertSame(1798876800, $properties->getCreated());
+    }
+
+    public function testCommentsReadOnDayOnAllSheetsWithValue(): void
+    {
+        $book = $this->build(
+            [self::reading('2026-12-31', -5, null, 41), self::reading('2026-12-25', 10, 0, 20)],
+            readOn: ['2026-12-31' => '2027-01-01'],
+        );
+
+        foreach (['Sichtag', 'hT'] as $title) {
+            $comment = self::sheet($book, $title)->getComment('AX78');
+            self::assertSame('Abgelesen am 01.01.2027', $comment->getText()->getPlainText(), $title);
+            self::assertSame(ReportWorkbook::COMMENT_AUTHOR, $comment->getAuthor());
+        }
+        // Ohne Wert kein Kommentar, und abgelesen am Stichtag selbst auch nicht.
+        self::assertSame([], self::sheet($book, 'nT')->getComments());
+        self::assertSame(['AX78'], array_keys(self::sheet($book, 'Sichtag')->getComments()));
+        self::assertSame(ReportWorkbook::READ_ON_FILL, self::fill($book, 'hT', 'AX78'));
+        self::assertNull(self::fill($book, 'hT', 'AX73'));
+    }
+
+    public function testLeapDayKeepsBlueAndGetsComment(): void
+    {
+        $book = $this->build(
+            [self::reading('2024-02-29', 33, -10, 50), self::reading('2028-02-29', 5, null, 9)],
+            2028,
+            ['2028-02-29' => '2028-03-01'],
+        );
+
+        foreach (['Sichtag', 'nT', 'hT'] as $title) {
+            $sheet = self::sheet($book, $title);
+            self::assertSame('29. Februar', $sheet->getComment('AV68')->getText()->getPlainText(), $title);
+            self::assertSame(ReportWorkbook::LEAP_FILL, self::fill($book, $title, 'AV68'));
+        }
+        // Auch abweichend abgelesen: beide Hinweise, die Farbe des abweichenden Tags geht vor.
+        $sichtag = self::sheet($book, 'Sichtag');
+        self::assertSame(
+            "29. Februar\nAbgelesen am 01.03.2028",
+            $sichtag->getComment('AZ68')->getText()->getPlainText(),
+        );
+        self::assertSame(ReportWorkbook::READ_ON_FILL, self::fill($book, 'Sichtag', 'AZ68'));
+        // Ohne Wert bleibt es beim blauen Hintergrund.
+        self::assertArrayNotHasKey('AZ68', self::sheet($book, 'nT')->getComments());
+        self::assertSame(ReportWorkbook::LEAP_FILL, self::fill($book, 'nT', 'AZ68'));
     }
 }

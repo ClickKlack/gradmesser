@@ -10,6 +10,7 @@ vi.mock('../src/api/settings', async () => {
     fetchSettings: vi.fn().mockResolvedValue(settingsData()),
     saveTargetTime: vi.fn(),
     saveReminderPreferences: vi.fn(),
+    saveReportRecipient: vi.fn(),
   };
 });
 
@@ -24,6 +25,9 @@ describe('SettingsView', () => {
     expect(wrapper.get('a[href="/"]').text()).toBe('Zurück');
     expect(wrapper.get('a[href="/about"]').text()).toBe('Über Gradmesser');
     expect(wrapper.get('[data-test="target-time"]').text()).toContain('17:00 Uhr');
+    expect(wrapper.get('[data-test="report-recipient-card"]').text()).toContain(
+      'Monatsliste per Mail',
+    );
   });
 
   it('zeigt die Verwaltung nur dem Admin', async () => {

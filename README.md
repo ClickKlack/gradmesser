@@ -117,7 +117,9 @@ Verschickt werden die Erinnerungen vom Cron (siehe oben, ein Lauf muss ins Fenst
 
 ## Monatsliste
 
-Die gewohnte Excel-Liste (Blätter `Sichtag`, `nT`, `hT`) wird im Code nachgebaut, es gibt keine Vorlagendatei. Bei den Zahlentabellen lädt „Excel-Liste herunterladen“ den Stand von heute (`GET /api/v1/report`). Unter Verwaltung, Monatsliste lädt der Admin die Liste für einen gewählten Monat, wie sie verschickt wird; sie enthält alle Werte bis zu dessen Ende. Ein Referenztest vergleicht sie mit der Originaldatei in `local/`, falls vorhanden.
+Die gewohnte Excel-Liste (Blätter `Sichtag`, `nT`, `hT`) wird im Code nachgebaut, es gibt keine Vorlagendatei. Bei den Zahlentabellen lädt „Excel-Liste herunterladen“ den Stand von heute (`GET /api/v1/report`). Unter Verwaltung, Monatsliste lädt der Admin die Liste für einen gewählten Monat, wie sie verschickt wird; sie enthält alle Werte bis zu dessen Ende. Weicht der echte Ablesetag vom Stichtag ab, ist der Wert auf allen drei Blättern hellgelb hinterlegt und trägt einen Kommentar „Abgelesen am …“; der 29. Februar bleibt hellblau und bekommt den Kommentar „29. Februar“. Ein Referenztest vergleicht sie mit der Originaldatei in `local/`, falls vorhanden.
+
+Am Anfang jedes Monats verschickt der Cron die Liste des Vormonats per Mail (ab 07:00 Uhr, sobald alle sechs Stichtage erfasst sind, spätestens am 5. auch unvollständig). Die Adresse tragen Ableser oder Admin in den Einstellungen bzw. der Verwaltung ein; ohne Adresse oder ohne Mailversand wird nichts verschickt. Je Monat geht genau eine automatische Mail raus, nach einem Fehler gibt es einen neuen Versuch pro Tag, höchstens fünf. In der Verwaltung zeigt die Karte Monatsliste den Stand und bietet „Jetzt senden“ bzw. „Erneut senden“. Lokal landen die Mails in Mailpit.
 
 ## Versionen
 

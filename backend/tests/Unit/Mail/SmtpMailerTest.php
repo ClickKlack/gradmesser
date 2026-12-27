@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Gradmesser\Tests\Unit\Mail;
 
+use Gradmesser\Mail\MailAttachment;
 use Gradmesser\Mail\MailException;
 use Gradmesser\Mail\MailMessage;
 use Gradmesser\Mail\MailSettings;
@@ -59,6 +60,24 @@ final class SmtpMailerTest extends TestCase
         self::assertSame([['admin@example.org', '']], $prepared->getToAddresses());
         self::assertSame('Betreff mit Ä', $prepared->Subject);
         self::assertSame("Zeile 1\nZeile 2", $prepared->Body);
+    }
+
+    public function testAttachesFiles(): void
+    {
+        $message = new MailMessage(
+            'recorder@example.org',
+            'Liste',
+            'Text',
+            [new MailAttachment('Temperaturen_2026-12.xlsx', 'PK-Inhalt', 'application/test')],
+        );
+
+        $attachments = $this->mailer()->prepare($message)->getAttachments();
+
+        self::assertCount(1, $attachments);
+        self::assertSame('PK-Inhalt', $attachments[0][0]);
+        self::assertSame('Temperaturen_2026-12.xlsx', $attachments[0][1]);
+        self::assertSame('base64', $attachments[0][3]);
+        self::assertSame('application/test', $attachments[0][4]);
     }
 
     public function testDirectTlsForPort465(): void

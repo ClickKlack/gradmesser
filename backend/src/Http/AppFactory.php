@@ -12,6 +12,7 @@ use Gradmesser\Http\Action\Admin\AdminDevicesAction;
 use Gradmesser\Http\Action\Admin\ListRecordersAction;
 use Gradmesser\Http\Action\Admin\PairingCodeAction;
 use Gradmesser\Http\Action\Admin\TasksAction;
+use Gradmesser\Http\Action\Admin\ReportDeliveryAction;
 use Gradmesser\Http\Action\Admin\ReportPreviewAction;
 use Gradmesser\Http\Action\Admin\TestMailAction;
 use Gradmesser\Http\Action\CronAction;
@@ -109,6 +110,7 @@ final class AppFactory
                 $signedIn->get('/settings', SettingsAction::class . ':show');
                 $signedIn->put('/settings/target-time', SettingsAction::class . ':updateTargetTime');
                 $signedIn->put('/settings/reminders', SettingsAction::class . ':updateReminders');
+                $signedIn->put('/settings/report-recipient', SettingsAction::class . ':updateReportRecipient');
                 $signedIn->post('/push/subscription', PushSubscriptionAction::class . ':subscribe');
                 $signedIn->delete('/push/subscription', PushSubscriptionAction::class . ':unsubscribe');
                 $signedIn->delete('/session', LogoutAction::class);
@@ -128,6 +130,8 @@ final class AppFactory
                     $admin->get('/tasks', TasksAction::class);
                     $admin->post('/mail/test', TestMailAction::class);
                     $admin->get('/report/preview', ReportPreviewAction::class);
+                    $admin->get('/report/status', ReportDeliveryAction::class . ':status');
+                    $admin->post('/report/send', ReportDeliveryAction::class . ':send');
                     $admin->delete('/devices/{id}', AdminDevicesAction::class . ':revoke');
                 })->add(AdminMiddleware::class);
             })->add(AuthenticationMiddleware::class);

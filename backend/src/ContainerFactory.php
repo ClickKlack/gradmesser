@@ -27,6 +27,7 @@ use Gradmesser\Repository\ScheduledTaskRepository;
 use Gradmesser\Scheduling\BackupTask;
 use Gradmesser\Scheduling\CleanupTask;
 use Gradmesser\Scheduling\ReminderTask;
+use Gradmesser\Scheduling\ReportDeliveryTask;
 use Gradmesser\Scheduling\Scheduler;
 use Gradmesser\Security\NativeRandomSource;
 use Gradmesser\Security\RandomSource;
@@ -93,7 +94,12 @@ final class ContainerFactory
             },
             // Reihenfolge wie in SPEC 9a: Erinnerungen immer zuerst.
             Scheduler::class => static fn (Container $c): Scheduler => new Scheduler(
-                [$c->get(ReminderTask::class), $c->get(BackupTask::class), $c->get(CleanupTask::class)],
+                [
+                    $c->get(ReminderTask::class),
+                    $c->get(BackupTask::class),
+                    $c->get(ReportDeliveryTask::class),
+                    $c->get(CleanupTask::class),
+                ],
                 $c->get(ScheduledTaskRepository::class),
                 $c->get(Clock::class),
                 $c->get(LoggerInterface::class),

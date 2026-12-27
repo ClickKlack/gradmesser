@@ -57,7 +57,12 @@ final class ReportService
             $this->readings->findSeries()->readings,
             static fn (SlotReading $reading): bool => $reading->readingDate <= $end,
         )));
-        $book = $this->workbook->build($series, $year, $this->clock->now());
+        $book = $this->workbook->build(
+            $series,
+            $year,
+            $this->clock->now(),
+            $this->readings->findReadOnDifferences($end),
+        );
         try {
             return new ReportFile($fileName, self::toBytes(new Xlsx($book)));
         } finally {

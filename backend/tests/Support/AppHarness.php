@@ -94,6 +94,23 @@ final class AppHarness
     }
 
     /**
+     * Dienst aus dem Container der laufenden Anwendung, etwa für Aufgaben des Crons.
+     *
+     * @template T of object
+     * @param class-string<T> $id
+     * @return T
+     */
+    public function service(string $id): object
+    {
+        $service = $this->app->getContainer()->get($id);
+        if (!$service instanceof $id) {
+            throw new \RuntimeException('Dienst nicht gefunden: ' . $id);
+        }
+
+        return $service;
+    }
+
+    /**
      * @param array<string, mixed>|null $body
      */
     public function request(

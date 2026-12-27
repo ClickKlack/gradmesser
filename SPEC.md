@@ -638,6 +638,8 @@ Der Vater bekommt **seine Liste in der ihm bekannten Form**, ohne zusätzliche B
 - Ab 2028 wird vor der Leerspalte je Jahr eine Spalte eingefügt. Die Mittelwertspalte rückt mit.
 - Zeilen ohne Werte dürfen kein `#DIV/0!` zeigen.
 - Uhrzeiten, Stationswerte und Auswertungen gehören nicht in diese Datei.
+- Weicht der echte Tag der Ablesung vom Stichtag ab, trägt jede Zelle dieses Stichtags mit Wert auf allen drei Blättern einen Excel-Kommentar „Abgelesen am 26.12.2026“ und einen hellgelben Hintergrund.
+- Der 29. Februar behält den hellblauen Hintergrund des Originals und bekommt an Zellen mit Wert zusätzlich den Kommentar „29. Februar“. Weicht dort auch der Ablesetag ab, stehen beide Hinweise im Kommentar, und Gelb geht vor Blau.
 
 ### 9.2 Ablauf
 
@@ -648,7 +650,7 @@ Der Vater bekommt **seine Liste in der ihm bekannten Form**, ohne zusätzliche B
 - Bei einem Fehler wird es an den folgenden Tagen erneut versucht, höchstens fünfmal. Danach sieht der Admin einen deutlichen Hinweis in der App.
 - War der Cronjob ausgefallen, wird nur der letzte Monat nachgeholt.
 - Admin-Knöpfe: **Vorschau herunterladen**, **Jetzt senden**, **Erneut senden**
-- **Einziger Empfänger ist der Vater.** Die Adresse steht in den Einstellungen.
+- **Einziger Empfänger ist der Vater.** Die Adresse steht in den Einstellungen; der Vater und der Admin können sie sehen und ändern. Ohne Adresse wird nichts verschickt.
 
 **Mailtext:** kurz und in Klartext, zwei bis drei Sätze mit Monatsmittel und Vergleich zum Vorjahr. Betreff: `Temperaturen Dezember 2026`.
 
