@@ -33,4 +33,5 @@ return [
     'report_read_on' => 'Abgelesen am {date}',
     'report_leap_day' => '29. Februar',
     'report_attachment' => 'Die Liste mit allen Werten hängt an.',
+    'report_footer' => '-- ' . "\n" . 'Gradmesser {version}',
 ];

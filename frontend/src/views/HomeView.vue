@@ -304,7 +304,6 @@ onUnmounted(() => {
             t('versionLine', { version: status.version, date: formatLongDate(status.build_date) })
           }}
         </p>
-        <p class="commit">{{ status.commit }}</p>
       </template>
     </footer>
   </div>
@@ -374,9 +373,11 @@ onUnmounted(() => {
 
 .version {
   margin-top: auto;
+  text-align: center;
 }
 
-.commit {
-  font-variant-numeric: tabular-nums;
+/* Beiwerk: so klein, wie der Styleguide für Beschriftungen erlaubt (18 px); das Commit-Kürzel steht auf der Über-Seite. */
+.version p {
+  font-size: 1.125rem;
 }
 </style>

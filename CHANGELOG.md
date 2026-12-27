@@ -2,6 +2,15 @@
 
 Jeder Eintrag beschreibt in Alltagssprache, was sich für die Nutzer ändert. Die Über-Seite zeigt die letzten fünf Einträge.
 
+## 0.7.0 – 2026-12-27
+
+- Erinnerung per Nachricht aufs Handy: kurz vor der Ablesezeit und noch einmal am Abend, wenn die Werte fehlen. Beide lassen sich einzeln abschalten, Vorlauf und Uhrzeit sind einstellbar.
+- Die gewohnte Excel-Liste lässt sich bei den Zahlentabellen herunterladen. Werte, die an einem anderen Tag abgelesen wurden, sind gelb markiert und tragen einen Kommentar, ebenso der 29. Februar.
+- Am Anfang jedes Monats kommt die Excel-Liste des Vormonats per Mail, mit Monatsmittel und Vergleich zum Vorjahr. Die Adresse steht in den Einstellungen.
+- Die Datenbank wird jede Nacht gesichert, ältere Sicherungen werden aufgeräumt.
+- In der Verwaltung zeigt Gradmesser, ob die geplanten Aufgaben laufen, und bietet Testmail, Vorschau und sofortigen Versand der Monatsliste.
+- „Richtwert“ heißt jetzt „Richtzeit für die Ablesung“.
+
 ## 0.6.0 – 2026-12-26
 
 - Unter „Frühere Werte“ lassen sich alle Ablesungen seit 1979 Monat für Monat ansehen. Jeder Stichtag zeigt seine Werte im Vergleich mit allen Jahren, mit Rang, Rekorden und einem Verlauf über alle Jahre.

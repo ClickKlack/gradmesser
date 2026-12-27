@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Gradmesser\Report;
 
+use Gradmesser\Build\BuildInfo;
 use Gradmesser\Calendar\ReadingDate;
 use Gradmesser\Format\GermanFormat;
 use Gradmesser\Mail\MailAttachment;
@@ -17,8 +18,10 @@ use Gradmesser\Translator;
  */
 final class ReportMail
 {
-    public function __construct(private readonly Translator $translator)
-    {
+    public function __construct(
+        private readonly Translator $translator,
+        private readonly BuildInfo $buildInfo,
+    ) {
     }
 
     /**
@@ -57,6 +60,8 @@ final class ReportMail
             $lines[] = $this->translator->format('report_missing', ['dates' => implode(', ', $dates)]);
         }
         $lines[] = $this->translator->text('report_attachment');
+        // Fußzeile mit Version, wie Oberfläche und Schnittstelle (SPEC 6.5).
+        $lines[] = $this->translator->format('report_footer', ['version' => $this->buildInfo->version]);
 
         return new MailMessage(
             $to,

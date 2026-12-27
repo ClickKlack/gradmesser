@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Gradmesser\Tests\Unit\Report;
 
+use Gradmesser\Build\BuildInfo;
 use Gradmesser\Calendar\ReadingDate;
 use Gradmesser\Capture\ReadingValues;
 use Gradmesser\Report\ReportFile;
@@ -15,6 +16,13 @@ use PHPUnit\Framework\TestCase;
 
 final class ReportMailTest extends TestCase
 {
+    private static function reportMail(Translator $translator): ReportMail
+    {
+        $build = BuildInfo::fromArray(['version' => '1.9.0', 'build_date' => '2027-03-14', 'commit' => 'abc1234']);
+
+        return new ReportMail($translator, $build);
+    }
+
     /**
      * @param array<string, ?int> $current Stichtag => Stichtagswert
      */
@@ -37,7 +45,7 @@ final class ReportMailTest extends TestCase
     {
         $translator = Translator::fromFile(dirname(__DIR__, 3) . '/resources/lang/de.php');
 
-        return (new ReportMail($translator))
+        return self::reportMail($translator)
             ->compose('recorder@example.org', 2026, 12, $series, $missing, new ReportFile('liste.xlsx', 'PK'))
             ->body;
     }
@@ -52,7 +60,8 @@ final class ReportMailTest extends TestCase
         self::assertSame(
             "Im Dezember 2026 lag der Stichtagswert im Mittel bei 2,3 °C.\n\n"
             . "Das ist 2,3 Grad wärmer als im Dezember 2025.\n\n"
-            . 'Die Liste mit allen Werten hängt an.',
+            . "Die Liste mit allen Werten hängt an.\n\n"
+            . "-- \nGradmesser 1.9.0",
             $body,
         );
     }
@@ -73,7 +82,7 @@ final class ReportMailTest extends TestCase
     {
         $onlyThisYear = self::body(self::series(['2026-12-05' => 0]));
         self::assertStringContainsString('im Mittel bei 0,0 °C.', $onlyThisYear);
-        self::assertStringNotContainsString('Grad', $onlyThisYear);
+        self::assertStringNotContainsString('Dezember 2025', $onlyThisYear);
 
         self::assertStringStartsWith(
             'Für Dezember 2026 sind keine Stichtagswerte erfasst.',
@@ -84,7 +93,7 @@ final class ReportMailTest extends TestCase
     public function testNamesMissingDatesAndAttachesList(): void
     {
         $translator = Translator::fromFile(dirname(__DIR__, 3) . '/resources/lang/de.php');
-        $mail = (new ReportMail($translator))->compose(
+        $mail = self::reportMail($translator)->compose(
             'recorder@example.org',
             2028,
             2,

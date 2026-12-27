@@ -129,7 +129,8 @@ describe('HomeView', () => {
 
     expect(wrapper.get('[data-test="today"]').text()).toBe('Sonntag, 20. Dezember');
     expect(wrapper.text()).toContain('Version 0.1.0 vom 26. Dezember 2026');
-    expect(wrapper.text()).toContain('abc1234');
+    // Das Commit-Kürzel steht nur auf der Über-Seite (SPEC 6.5).
+    expect(wrapper.text()).not.toContain('abc1234');
   });
 
   it('meldet einen nicht erreichbaren Server nur einmal', async () => {
