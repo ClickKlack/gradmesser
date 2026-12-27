@@ -4,6 +4,7 @@ import { useRoute, useRouter, type RouteLocationRaw } from 'vue-router';
 import { api } from '../api/client';
 import { fetchReadings, type StoredReading } from '../api/history';
 import { readingDatesOfMonth, shiftMonth } from '../calendar';
+import ExportBar from '../components/ExportBar.vue';
 import PageHeader from '../components/PageHeader.vue';
 import { formatDayMonth, formatDegrees } from '../format';
 import { t } from '../i18n';
@@ -208,7 +209,7 @@ watch(month, () => void load(), { immediate: true });
                 <th scope="col">{{ t('columnCurrent') }}</th>
                 <th scope="col">{{ t('columnMin') }}</th>
                 <th scope="col">{{ t('columnMax') }}</th>
-                <th scope="col">
+                <th scope="col" data-export="skip">
                   <span class="visually-hidden">{{ t('dayOpen') }}</span>
                 </th>
               </tr>
@@ -248,6 +249,7 @@ watch(month, () => void load(), { immediate: true });
         <DayView :date="selected" embedded />
       </section>
     </div>
+    <ExportBar />
   </div>
 </template>
 

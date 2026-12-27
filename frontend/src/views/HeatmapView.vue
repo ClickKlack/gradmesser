@@ -10,6 +10,7 @@ import {
   LIMITS,
   type HeatmapMode,
 } from '../charts/heatmap-chart';
+import ExportBar from '../components/ExportBar.vue';
 import ChartView from '../components/ChartView.vue';
 import ChoiceGroup from '../components/ChoiceGroup.vue';
 import FieldChoice from '../components/FieldChoice.vue';
@@ -120,6 +121,7 @@ onMounted(async () => {
       <p data-test="color-hint">{{ colorHint }}</p>
       <p>{{ t('heatmapGapHint') }}</p>
       <ChartView
+        downloadable
         :option="chartOption"
         :label="t('heatmapChartLabel', { field: t(FIELD_KEYS[field]) })"
         :style="{ '--chart-height': chartHeight }"
@@ -131,6 +133,7 @@ onMounted(async () => {
         {{ t('heatmapTables') }}
       </RouterLink>
     </section>
+    <ExportBar :excel="false" />
   </div>
 </template>
 

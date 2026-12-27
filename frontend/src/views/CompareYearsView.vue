@@ -5,6 +5,7 @@ import { api } from '../api/client';
 import { fetchYearComparison, type YearCell, type YearComparison } from '../api/comparison';
 import type { ReadingField } from '../api/history';
 import { compareChartOption } from '../charts/compare-chart';
+import ExportBar from '../components/ExportBar.vue';
 import ChartView from '../components/ChartView.vue';
 import FieldChoice from '../components/FieldChoice.vue';
 import PageHeader from '../components/PageHeader.vue';
@@ -225,6 +226,7 @@ watch(
           <h2 class="section-title">{{ t('compareChartTitle') }}</h2>
           <ChartView
             v-if="chartOption"
+            downloadable
             :option="chartOption"
             :label="
               t('compareYearsChartLabel', { field: t(FIELD_KEYS[field]), years: years.join(', ') })
@@ -235,6 +237,7 @@ watch(
         </section>
       </div>
     </div>
+    <ExportBar />
   </div>
 </template>
 

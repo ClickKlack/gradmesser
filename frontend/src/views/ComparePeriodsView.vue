@@ -6,6 +6,7 @@ import { fetchPeriodComparison, type PeriodComparison } from '../api/comparison'
 import type { ReadingField } from '../api/history';
 import type { ReferencePeriod } from '../api/statistics';
 import { compareChartOption } from '../charts/compare-chart';
+import ExportBar from '../components/ExportBar.vue';
 import ChartView from '../components/ChartView.vue';
 import FieldChoice from '../components/FieldChoice.vue';
 import PageHeader from '../components/PageHeader.vue';
@@ -239,6 +240,7 @@ watch(
           <h2 class="section-title">{{ t('compareChartTitle') }}</h2>
           <ChartView
             v-if="chartOption"
+            downloadable
             :option="chartOption"
             :label="
               t('comparePeriodsChartLabel', { field: t(FIELD_KEYS[field]), a: span(a), b: span(b) })
@@ -249,6 +251,7 @@ watch(
         </section>
       </div>
     </div>
+    <ExportBar />
   </div>
 </template>
 

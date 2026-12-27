@@ -29,6 +29,16 @@ export interface ApiClient {
   request(method: string, path: string, body?: Record<string, unknown>): Promise<unknown>;
 }
 
+/** Datei aus einer Antwort der Schnittstelle, etwa ein Export (SPEC 8). */
+export interface DownloadedFile {
+  blob: Blob;
+  fileName: string;
+}
+
+export interface FileClient {
+  download(method: string, path: string, body?: Record<string, unknown>): Promise<DownloadedFile>;
+}
+
 const BASE = '/api/v1';
 
 function isCsrfToken(value: unknown): value is CsrfToken {
@@ -52,10 +62,16 @@ function errorCode(data: unknown): string | null {
   return null;
 }
 
+/** Dateiname aus Content-Disposition; die Schnittstelle schreibt ihn immer in Anführungszeichen. */
+function fileNameOf(response: Response): string {
+  const match = /filename="([^"]+)"/.exec(response.headers.get('Content-Disposition') ?? '');
+  return match?.[1] ?? 'Gradmesser';
+}
+
 export function createApiClient(
   fetchFn: typeof fetch = (...args) => fetch(...args),
   onUnauthenticated: () => void = () => undefined,
-): ApiClient {
+): ApiClient & FileClient {
   let token: CsrfToken | null = null;
 
   async function csrfToken(): Promise<CsrfToken> {
@@ -70,29 +86,57 @@ export function createApiClient(
     return token;
   }
 
-  async function send(method: string, path: string, body?: Record<string, unknown>) {
+  async function call(
+    method: string,
+    path: string,
+    body: Record<string, unknown> | undefined,
+    accept: string,
+  ): Promise<Response> {
     const response = await fetchFn(BASE + path, {
       method,
       credentials: 'same-origin',
       headers: {
-        Accept: 'application/json',
+        Accept: accept,
         ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
       },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     });
-    const data = await readJson(response);
     if (!response.ok) {
+      const data = await readJson(response);
       const code = errorCode(data);
       if (response.status === 401 && code === 'unauthenticated') {
         onUnauthenticated();
       }
       throw new ApiError(response.status, code, data);
     }
-    return data;
+    return response;
   }
 
-  async function write(method: string, path: string, body: Record<string, unknown>) {
-    return send(method, path, { ...body, ...(await csrfToken()) });
+  async function send(method: string, path: string, body?: Record<string, unknown>) {
+    return readJson(await call(method, path, body, 'application/json'));
+  }
+
+  /**
+   * Schreibende Anfrage mit CSRF-Token. Ist es auf dem Server abgelaufen, wird
+   * einmal ein neues geholt und die Anfrage wiederholt.
+   */
+  async function withCsrf<T>(
+    body: Record<string, unknown>,
+    run: (signed: Record<string, unknown>) => Promise<T>,
+  ): Promise<T> {
+    try {
+      return await run({ ...body, ...(await csrfToken()) });
+    } catch (error) {
+      if (!(error instanceof ApiError) || error.code !== 'csrf_failed') {
+        throw error;
+      }
+      token = null;
+      return run({ ...body, ...(await csrfToken()) });
+    }
+  }
+
+  async function file(response: Response): Promise<DownloadedFile> {
+    return { blob: await response.blob(), fileName: fileNameOf(response) };
   }
 
   return {
@@ -100,15 +144,13 @@ export function createApiClient(
       if (method === 'GET') {
         return send(method, path);
       }
-      try {
-        return await write(method, path, body ?? {});
-      } catch (error) {
-        if (!(error instanceof ApiError) || error.code !== 'csrf_failed') {
-          throw error;
-        }
-        token = null;
-        return write(method, path, body ?? {});
+      return withCsrf(body ?? {}, (signed) => send(method, path, signed));
+    },
+    async download(method, path, body) {
+      if (method === 'GET') {
+        return file(await call(method, path, undefined, '*/*'));
       }
+      return withCsrf(body ?? {}, async (signed) => file(await call(method, path, signed, '*/*')));
     },
   };
 }

@@ -4,6 +4,7 @@ import { api } from '../api/client';
 import type { ReadingField } from '../api/history';
 import { fetchTrend, type Trend, type TrendStatistics, type TrendYear } from '../api/trend';
 import { trendChartOption } from '../charts/trend-chart';
+import ExportBar from '../components/ExportBar.vue';
 import ChartView from '../components/ChartView.vue';
 import ChoiceGroup from '../components/ChoiceGroup.vue';
 import FieldChoice from '../components/FieldChoice.vue';
@@ -121,7 +122,7 @@ onMounted(async () => {
                 <th scope="col">{{ t('trendYearColumn') }}</th>
                 <th scope="col">{{ t('trendAnomalyColumn') }}</th>
                 <th scope="col">{{ t('trendCountColumn') }}</th>
-                <th scope="col">
+                <th scope="col" data-export="skip">
                   <span class="visually-hidden">{{ t('dayOpen') }}</span>
                 </th>
               </tr>
@@ -158,6 +159,7 @@ onMounted(async () => {
           />
           <ChartView
             v-if="chartOption"
+            downloadable
             :option="chartOption"
             :label="t('trendChartLabel', { field: t(FIELD_KEYS[field]) })"
             @point="point = $event"
@@ -167,5 +169,6 @@ onMounted(async () => {
         </section>
       </div>
     </div>
+    <ExportBar />
   </div>
 </template>

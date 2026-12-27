@@ -27,6 +27,10 @@ export type NavIconName =
   | 'add-device'
   | 'devices'
   | 'admin'
+  | 'export'
+  | 'excel'
+  | 'print'
+  | 'image'
   | 'about';
 
 defineProps<{ name: NavIconName }>();
@@ -152,6 +156,24 @@ defineProps<{ name: NavIconName }>();
     <template v-else-if="name === 'admin'">
       <path d="M12 3l8 3v6c0 4.5-3.5 7.5-8 9-4.5-1.5-8-4.5-8-9V6z" />
       <path d="M9 12l2 2 4-4" />
+    </template>
+    <template v-else-if="name === 'export'">
+      <path d="M12 3v12M7 10l5 5 5-5" />
+      <path d="M4 17v3h16v-3" />
+    </template>
+    <template v-else-if="name === 'excel'">
+      <rect x="3" y="4" width="18" height="16" rx="1.5" />
+      <path d="M3 9h18M3 14.5h18M9 4v16" />
+    </template>
+    <template v-else-if="name === 'print'">
+      <path d="M7 8V3h10v5" />
+      <rect x="3" y="8" width="18" height="9" rx="1.5" />
+      <path d="M7 14h10v7H7z" />
+    </template>
+    <template v-else-if="name === 'image'">
+      <rect x="3" y="4" width="18" height="16" rx="1.5" />
+      <circle cx="8.5" cy="9.5" r="1.5" />
+      <path d="M21 16l-5-5-8 9" />
     </template>
     <template v-else>
       <circle cx="12" cy="12" r="9" />

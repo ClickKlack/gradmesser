@@ -24,11 +24,11 @@ use Gradmesser\Http\Action\LogoutAction;
 use Gradmesser\Http\Action\OwnPairingCodeAction;
 use Gradmesser\Http\Action\RedeemPairingCodeAction;
 use Gradmesser\Http\Action\DueStatusAction;
+use Gradmesser\Http\Action\ExportAction;
 use Gradmesser\Http\Action\PushSubscriptionAction;
 use Gradmesser\Http\Action\PutReadingAction;
 use Gradmesser\Http\Action\ReadingRangesAction;
 use Gradmesser\Http\Action\ReadingsAction;
-use Gradmesser\Http\Action\ReportAction;
 use Gradmesser\Http\Action\StatisticsAction;
 use Gradmesser\Http\Action\TablesAction;
 use Gradmesser\Http\Action\SettingsAction;
@@ -99,7 +99,10 @@ final class AppFactory
             $api->group('', function (RouteCollectorProxy $signedIn): void {
                 $signedIn->get('/session', ShowSessionAction::class);
                 $signedIn->get('/due', DueStatusAction::class);
-                $signedIn->get('/report', ReportAction::class);
+                $signedIn->get('/export/csv', ExportAction::class . ':csv');
+                $signedIn->get('/export/xlsx', ExportAction::class . ':list');
+                $signedIn->get('/export/json', ExportAction::class . ':json')->add(AdminMiddleware::class);
+                $signedIn->post('/export/table', ExportAction::class . ':table');
                 $signedIn->get('/readings/ranges', ReadingRangesAction::class);
                 $signedIn->get('/readings', ReadingsAction::class . ':list');
                 $signedIn->get('/readings/{date}', ReadingsAction::class . ':show');

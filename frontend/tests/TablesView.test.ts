@@ -268,13 +268,12 @@ describe('TablesView', () => {
     expect(rows[1]?.get('a').attributes('href')).toBe('/year/2025');
   });
 
-  it('bietet die gewohnte Excel-Liste zum Herunterladen an', async () => {
+  it('bietet unter der Tabelle Excel und Drucken an', async () => {
     const { wrapper } = await render();
 
-    const link = wrapper.get('[data-test="excel"]');
-    expect(link.text()).toBe('Excel-Liste herunterladen');
-    expect(link.attributes('href')).toBe('/api/v1/report');
-    expect(link.attributes('download')).toBeDefined();
+    expect(wrapper.find('[data-test="excel"]').exists()).toBe(false);
+    expect(wrapper.get('[data-test="export-excel"]').text()).toBe('Als Excel');
+    expect(wrapper.get('[data-test="export-print"]').text()).toBe('Drucken');
   });
 
   it('kopiert T1 für Excel', async () => {

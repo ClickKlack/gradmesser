@@ -7,6 +7,7 @@ import {
   type CompletenessYear,
 } from '../api/completeness';
 import { READING_FIELDS } from '../api/history';
+import ExportBar from '../components/ExportBar.vue';
 import PageHeader from '../components/PageHeader.vue';
 import { FIELD_KEYS } from '../fields';
 import { formatDayMonthShort } from '../format';
@@ -53,7 +54,7 @@ onMounted(async () => {
             <th scope="col" rowspan="2" class="missing">
               {{ t('completenessMissingColumn') }}
             </th>
-            <th scope="col" rowspan="2">
+            <th scope="col" rowspan="2" data-export="skip">
               <span class="visually-hidden">{{ t('dayOpen') }}</span>
             </th>
           </tr>
@@ -91,6 +92,7 @@ onMounted(async () => {
       </table>
       <p>{{ t('completenessIncomplete') }}</p>
     </section>
+    <ExportBar />
   </div>
 </template>
 

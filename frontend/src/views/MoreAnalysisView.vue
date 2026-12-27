@@ -68,6 +68,10 @@ const thisMonth = Number(berlinClock(new Date()).date.slice(5, 7));
         <NavIcon name="distribution" />
         {{ t('analysisDistribution') }}
       </RouterLink>
+      <RouterLink to="/export" class="button button--secondary" data-test="export">
+        <NavIcon name="export" />
+        {{ t('analysisExport') }}
+      </RouterLink>
     </nav>
   </div>
 </template>

@@ -15,6 +15,7 @@ import {
 import { nextReadingDate, previousReadingDate } from '../calendar';
 import { saveDraft } from '../capture-draft';
 import { yearsChartOption } from '../charts/years-chart';
+import ExportBar from '../components/ExportBar.vue';
 import PageHeader from '../components/PageHeader.vue';
 import ChartView from '../components/ChartView.vue';
 import FieldChoice from '../components/FieldChoice.vue';
@@ -433,6 +434,7 @@ watch(
           <div>
             <ChartView
               v-if="chartOption"
+              downloadable
               :option="chartOption"
               :label="
                 t('dayChartLabel', { field: t(COLUMN_KEYS[field]), date: formatDayMonth(date) })
@@ -449,7 +451,7 @@ watch(
                   <th v-for="name in READING_FIELDS" :key="name" scope="col">
                     {{ t(COLUMN_KEYS[name]) }}
                   </th>
-                  <th scope="col">
+                  <th scope="col" data-export="skip">
                     <span class="visually-hidden">{{ t('dayOpen') }}</span>
                   </th>
                 </tr>
@@ -478,6 +480,7 @@ watch(
         </div>
       </section>
     </div>
+    <ExportBar v-if="!embedded" />
   </div>
 </template>
 

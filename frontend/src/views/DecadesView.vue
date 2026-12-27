@@ -3,6 +3,7 @@ import { onMounted, ref } from 'vue';
 import { api } from '../api/client';
 import type { ReadingField } from '../api/history';
 import { fetchDecades, type Decade, type DecadeStatistics } from '../api/periods';
+import ExportBar from '../components/ExportBar.vue';
 import FieldChoice from '../components/FieldChoice.vue';
 import PageHeader from '../components/PageHeader.vue';
 import { formatDegrees, formatMeanDegrees, formatSignedDegrees } from '../format';
@@ -107,5 +108,6 @@ onMounted(async () => {
         }}
       </p>
     </section>
+    <ExportBar />
   </div>
 </template>

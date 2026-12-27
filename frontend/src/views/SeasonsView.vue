@@ -11,6 +11,7 @@ import {
   type SeasonYear,
 } from '../api/periods';
 import { yearsChartOption } from '../charts/years-chart';
+import ExportBar from '../components/ExportBar.vue';
 import ChartView from '../components/ChartView.vue';
 import ChoiceGroup from '../components/ChoiceGroup.vue';
 import FieldChoice from '../components/FieldChoice.vue';
@@ -153,6 +154,7 @@ onMounted(async () => {
           <h2 class="section-title">{{ t('seasonsChartTitle', { season: seasonName }) }}</h2>
           <ChartView
             v-if="chartOption"
+            downloadable
             :option="chartOption"
             :label="t('seasonsChartLabel', { season: seasonName, field: t(FIELD_KEYS[field]) })"
             @point="point = $event"
@@ -161,5 +163,6 @@ onMounted(async () => {
         </section>
       </div>
     </div>
+    <ExportBar />
   </div>
 </template>

@@ -77,6 +77,9 @@ Ist doch etwas Vertrauliches ins Git geraten: sofort stoppen und melden. Das Sec
 | Verteilung | `distribution` |
 | Histogramm, Klasse | `histogram`, `bin` |
 | Lücke (fehlende Ablesung) | `gap` |
+| Export, Datenexport | `export` |
+| Druckansicht | `print` |
+| Bemerkung | `note` |
 
 Fehlt ein Begriff, hier ergänzen, bevor er im Code benutzt wird.
 

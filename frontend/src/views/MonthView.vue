@@ -5,6 +5,7 @@ import { READING_FIELDS, type ReadingField } from '../api/history';
 import { fetchMonthStatistics, type MonthField, type MonthStatistics } from '../api/statistics';
 import { shiftMonth } from '../calendar';
 import { monthChartOption } from '../charts/month-chart';
+import ExportBar from '../components/ExportBar.vue';
 import ChartView from '../components/ChartView.vue';
 import FieldChoice from '../components/FieldChoice.vue';
 import PageHeader from '../components/PageHeader.vue';
@@ -190,6 +191,7 @@ watch(
           <div>
             <ChartView
               v-if="chartOption"
+              downloadable
               :option="chartOption"
               :label="t('monthChartLabel', { field: t(FIELD_KEYS[field]), month: title })"
               @point="point = $event"
@@ -204,7 +206,7 @@ watch(
                   <th scope="col">{{ year }}</th>
                   <th scope="col">{{ year - 1 }}</th>
                   <th scope="col">{{ t('monthUsualColumn') }}</th>
-                  <th scope="col">
+                  <th scope="col" data-export="skip">
                     <span class="visually-hidden">{{ t('dayOpen') }}</span>
                   </th>
                 </tr>
@@ -228,5 +230,6 @@ watch(
         </div>
       </section>
     </div>
+    <ExportBar />
   </div>
 </template>

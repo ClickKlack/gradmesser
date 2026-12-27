@@ -370,3 +370,95 @@
   flex: none;
   accent-color: var(--color-primary);
 }
+
+/*
+ * Druckansicht (SPEC 8): A4 quer, damit breite Tabellen und Diagramme passen.
+ * Navigation und Bedienknöpfe fallen weg; gewählte Umschalter bleiben sichtbar,
+ * damit klar ist, welche Werte gedruckt sind.
+ */
+@media print {
+  @page {
+    size: A4 landscape;
+    margin: 12mm;
+  }
+
+  html,
+  body {
+    background: #ffffff;
+  }
+
+  body {
+    font-size: 11pt;
+  }
+
+  .side-nav,
+  .app-bar,
+  .export-bar,
+  .chart-image,
+  .page-header a,
+  a.button,
+  button:not([aria-pressed='true']),
+  select,
+  input {
+    display: none !important;
+  }
+
+  .app-shell,
+  .app-shell--nav {
+    display: block;
+  }
+
+  .page {
+    max-width: none;
+    min-height: 0;
+    padding: 0;
+    gap: 6mm;
+  }
+
+  /*
+   * Karten dürfen umbrechen: Eine Karte, die höher ist als der Rest der Seite,
+   * würde sonst ganz auf die nächste Seite rutschen und eine fast leere zurücklassen.
+   * Zusammen bleiben nur Überschrift und Inhalt, Tabellenzeilen und Diagramme.
+   */
+  .card {
+    padding: 0;
+  }
+
+  h1,
+  h2,
+  h3 {
+    break-after: avoid;
+  }
+
+  tr {
+    break-inside: avoid;
+  }
+
+  /*
+   * Alles zeigen, was am Schirm scrollt; feste Kopfzeilen sind auf Papier unnötig.
+   * Spalten nebeneinander werden untereinander gesetzt: So bekommt jedes Diagramm
+   * die volle Seitenbreite, auf die es beim Drucken gezogen wird.
+   */
+  .page * {
+    overflow: visible !important;
+    max-height: none !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-column: auto !important;
+    grid-row: auto !important;
+  }
+
+  .page thead,
+  .page th,
+  .page td {
+    position: static !important;
+  }
+
+  .data-table,
+  .grid {
+    font-size: 9pt;
+  }
+
+  .chart {
+    break-inside: avoid;
+  }
+}

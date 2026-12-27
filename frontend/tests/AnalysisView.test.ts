@@ -49,6 +49,8 @@ describe('AnalysisView', () => {
       ['Frost und Hitze', '/frost'],
     ]);
     expect(wrapper.get('[data-test="more"]').attributes('href')).toBe('/analysis/more');
+    expect(wrapper.get('[data-test="export"]').text()).toBe('Daten exportieren');
+    expect(wrapper.get('[data-test="export"]').attributes('href')).toBe('/export');
   });
 
   it('setzt vor jeden Knopf ein passendes Symbol', async () => {
@@ -57,7 +59,7 @@ describe('AnalysisView', () => {
     const wrapper = await render();
     const icons = wrapper.findAll('a.button svg').map((icon) => icon.attributes('data-icon'));
 
-    expect(icons).toEqual(['day', 'month', 'year', 'records', 'frost', 'tables', 'more']);
+    expect(icons).toEqual(['day', 'month', 'year', 'records', 'frost', 'tables', 'more', 'export']);
   });
 
   it('setzt auch unter „Mehr Auswertungen“ vor jeden Knopf ein Symbol', async () => {
@@ -77,6 +79,7 @@ describe('AnalysisView', () => {
       'completeness',
       'heatmap',
       'distribution',
+      'export',
     ]);
     expect(links.every((link) => link.get('svg').element.childElementCount > 0)).toBe(true);
   });

@@ -5,6 +5,7 @@ import { api } from '../api/client';
 import type { ReadingField } from '../api/history';
 import { fetchMonthOverYears, type MonthOverYears, type PeriodYear } from '../api/periods';
 import { yearsChartOption } from '../charts/years-chart';
+import ExportBar from '../components/ExportBar.vue';
 import ChartView from '../components/ChartView.vue';
 import FieldChoice from '../components/FieldChoice.vue';
 import PageHeader from '../components/PageHeader.vue';
@@ -176,6 +177,7 @@ watch(
           <h2 class="section-title">{{ t('monthsChartTitle', { month: monthName }) }}</h2>
           <ChartView
             v-if="chartOption"
+            downloadable
             :option="chartOption"
             :label="t('monthsChartLabel', { month: monthName, field: t(FIELD_KEYS[field]) })"
             @point="point = $event"
@@ -184,6 +186,7 @@ watch(
         </section>
       </div>
     </div>
+    <ExportBar />
   </div>
 </template>
 

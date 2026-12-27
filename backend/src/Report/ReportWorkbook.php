@@ -59,9 +59,15 @@ final class ReportWorkbook
      * @param ReadingSeries $series nur Ablesungen bis zum Ende des Berichtsmonats
      * @param int $year laufendes Jahr: bis hierher reichen die Mittelwerte
      * @param array<string, string> $readOn Stichtag => echter Tag, wenn er abweicht
+     * @param ReportColumns|null $columns Auswahl für den Datenexport; ohne sie die volle Liste
      */
-    public function build(ReadingSeries $series, int $year, DateTimeImmutable $now, array $readOn = []): Spreadsheet
-    {
+    public function build(
+        ReadingSeries $series,
+        int $year,
+        DateTimeImmutable $now,
+        array $readOn = [],
+        ?ReportColumns $columns = null,
+    ): Spreadsheet {
         $book = new Spreadsheet();
         $book->getDefaultStyle()->getFont()->setName(self::FONT)->setSize(self::FONT_SIZE);
         // Keine Dateieigenschaften wie Autor oder Firma (SPEC 9.1).
@@ -72,9 +78,12 @@ final class ReportWorkbook
             ->setCreated($now->getTimestamp())
             ->setModified($now->getTimestamp());
         $book->removeSheetByIndex(0);
-        $firstYear = min(self::FIRST_YEAR, self::firstYear($series, $year));
-        $lastYear = max(self::PREPARED_UNTIL, $year);
+        $firstYear = $columns->firstYear ?? min(self::FIRST_YEAR, self::firstYear($series, $year));
+        $lastYear = $columns->lastYear ?? max(self::PREPARED_UNTIL, $year);
         foreach (self::SHEETS as $title => $field) {
+            if ($columns !== null && !in_array($field, $columns->fields, true)) {
+                continue;
+            }
             $sheet = $book->createSheet();
             $sheet->setTitle($title);
             $this->layout($sheet, $firstYear, $lastYear, $year, $title === 'Sichtag');

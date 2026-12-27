@@ -7,6 +7,7 @@ namespace Gradmesser\Tests\Unit\Report;
 use DateTimeImmutable;
 use Gradmesser\Calendar\ReadingDate;
 use Gradmesser\Capture\ReadingValues;
+use Gradmesser\Report\ReportColumns;
 use Gradmesser\Report\ReportWorkbook;
 use Gradmesser\Statistics\ReadingSeries;
 use Gradmesser\Translator;
@@ -72,6 +73,29 @@ final class ReportWorkbookTest extends TestCase
         $fill = self::sheet($book, $title)->getStyle($cell)->getFill();
 
         return $fill->getFillType() === Fill::FILL_NONE ? null : $fill->getStartColor()->getARGB();
+    }
+
+    public function testColumnsLimitYearsAndSheetsForExport(): void
+    {
+        $workbook = new ReportWorkbook(Translator::fromFile(dirname(__DIR__, 3) . '/resources/lang/de.php'));
+        $book = $this->books[] = $workbook->build(
+            new ReadingSeries([self::reading('2000-01-05', 12, -37, 5), self::reading('2001-12-31', -5, -9, 41)]),
+            2001,
+            new DateTimeImmutable('2027-01-02T08:00:00Z'),
+            [],
+            new ReportColumns(2000, 2001, ['current', 'max']),
+        );
+
+        self::assertSame(['Sichtag', 'hT'], $book->getSheetNames());
+        $sheet = self::sheet($book, 'Sichtag');
+        self::assertSame(2000, $sheet->getCell('C1')->getValue());
+        self::assertSame(2001, $sheet->getCell('D1')->getValue());
+        self::assertNull($sheet->getCell('E1')->getValue());
+        self::assertSame(1.2, $sheet->getCell('C2')->getValue());
+        self::assertSame(-0.5, $sheet->getCell('D78')->getValue());
+        // Mittel rechts nach einer Leerspalte, über genau die gewählten Jahre.
+        self::assertSame('=IFERROR(AVERAGE(C2:D2),"")', $sheet->getCell('F2')->getValue());
+        self::assertSame(4.1, self::sheet($book, 'hT')->getCell('D78')->getValue());
     }
 
     public function testRowsFollowSlotBlocksWithEmptyLines(): void

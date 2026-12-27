@@ -52,6 +52,10 @@ const wide = useWideScreen();
       <NavIcon name="more" />
       {{ t('analysisMore') }}
     </RouterLink>
+    <RouterLink to="/export" class="button button--small more" data-test="export">
+      <NavIcon name="export" />
+      {{ t('analysisExport') }}
+    </RouterLink>
   </div>
 </template>
 

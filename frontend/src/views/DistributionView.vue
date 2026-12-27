@@ -5,6 +5,7 @@ import { fetchDistribution, type Distribution } from '../api/distribution';
 import type { ReadingField } from '../api/history';
 import { axisDegrees } from '../charts/common';
 import { boxplotOption, histogramOption } from '../charts/distribution-chart';
+import ExportBar from '../components/ExportBar.vue';
 import ChartView from '../components/ChartView.vue';
 import FieldChoice from '../components/FieldChoice.vue';
 import PageHeader from '../components/PageHeader.vue';
@@ -138,6 +139,7 @@ onMounted(async () => {
           <h2 class="section-title">{{ t('distributionBoxTitle') }}</h2>
           <ChartView
             v-if="boxOption"
+            downloadable
             :option="boxOption"
             :label="t('distributionBoxLabel', { field: t(FIELD_KEYS[field]) })"
             @point="boxPoint = $event"
@@ -162,6 +164,7 @@ onMounted(async () => {
           </label>
           <template v-if="binOption && chosen">
             <ChartView
+              downloadable
               :option="binOption"
               :label="
                 t('distributionHistogramLabel', {
@@ -177,6 +180,7 @@ onMounted(async () => {
         </section>
       </div>
     </div>
+    <ExportBar />
   </div>
 </template>
 

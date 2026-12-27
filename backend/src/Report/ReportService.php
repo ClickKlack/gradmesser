@@ -4,15 +4,13 @@ declare(strict_types=1);
 
 namespace Gradmesser\Report;
 
-use DateTimeZone;
-use Gradmesser\Bootstrap;
 use Gradmesser\Calendar\ReadingDate;
 use Gradmesser\Clock\Clock;
+use Gradmesser\Export\ExportFilter;
+use Gradmesser\Export\WorkbookBytes;
 use Gradmesser\Repository\ReadingRepository;
 use Gradmesser\Statistics\ReadingSeries;
 use Gradmesser\Statistics\SlotReading;
-use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
-use RuntimeException;
 
 /**
  * Excel-Liste für einen Monat (SPEC 9.1): alle Ablesungen bis zu dessen Ende,
@@ -39,16 +37,26 @@ final class ReportService
         return $this->build($end, $year, self::fileName($year, $month));
     }
 
-    /** Stand von heute zum Herunterladen für den Ableser; das Datum steht im Dateinamen. */
-    public function createToday(): ReportFile
+    /**
+     * Gewohnte Liste für den Datenexport (SPEC 8): nur die gewählten Jahre als
+     * Spalten und nur die Blätter der gewählten Messgrößen.
+     */
+    public function createFiltered(ExportFilter $filter): ReportFile
     {
-        $today = $this->clock->now()->setTimezone(new DateTimeZone(Bootstrap::TIMEZONE));
-
-        return $this->build(
-            $today->format('Y-m-d'),
-            (int) $today->format('Y'),
-            'Temperaturen_' . $today->format('Y-m-d') . '.xlsx',
+        $series = new ReadingSeries(array_values(array_filter(
+            $this->readings->findSeries()->readings,
+            static fn (SlotReading $reading): bool => $reading->year >= $filter->fromYear
+                && $reading->year <= $filter->toYear,
+        )));
+        $book = $this->workbook->build(
+            $series,
+            $filter->toYear,
+            $this->clock->now(),
+            $this->readings->findReadOnDifferences($filter->lastDate()),
+            new ReportColumns($filter->fromYear, $filter->toYear, $filter->fields),
         );
+
+        return new ReportFile('Temperaturen_' . $filter->yearSpan() . '.xlsx', WorkbookBytes::of($book));
     }
 
     private function build(string $end, int $year, string $fileName): ReportFile
@@ -63,26 +71,7 @@ final class ReportService
             $this->clock->now(),
             $this->readings->findReadOnDifferences($end),
         );
-        try {
-            return new ReportFile($fileName, self::toBytes(new Xlsx($book)));
-        } finally {
-            // Die Mappe verweist auf sich selbst; ohne Trennen bliebe sie bis zum Ende im Speicher.
-            $book->disconnectWorksheets();
-        }
-    }
 
-    private static function toBytes(Xlsx $writer): string
-    {
-        $path = tempnam(sys_get_temp_dir(), 'gradmesser-report-');
-        if ($path === false) {
-            throw new RuntimeException('Keine temporäre Datei für die Excel-Liste.');
-        }
-        try {
-            $writer->save($path);
-
-            return (string) file_get_contents($path);
-        } finally {
-            @unlink($path);
-        }
+        return new ReportFile($fileName, WorkbookBytes::of($book));
     }
 }
