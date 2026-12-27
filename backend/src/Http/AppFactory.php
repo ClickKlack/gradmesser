@@ -18,7 +18,6 @@ use Gradmesser\Http\Action\Admin\TestMailAction;
 use Gradmesser\Http\Action\ComparisonAction;
 use Gradmesser\Http\Action\CronAction;
 use Gradmesser\Http\Action\CsrfTokenAction;
-use Gradmesser\Http\Action\DeployAction;
 use Gradmesser\Http\Action\DevicesAction;
 use Gradmesser\Http\Action\LoginAction;
 use Gradmesser\Http\Action\LogoutAction;
@@ -38,7 +37,6 @@ use Gradmesser\Http\Action\StatusAction;
 use Gradmesser\Http\Middleware\AdminMiddleware;
 use Gradmesser\Http\Middleware\AuthenticationMiddleware;
 use Gradmesser\Http\Middleware\CsrfMiddleware;
-use Gradmesser\Http\Middleware\DeployTokenMiddleware;
 use Gradmesser\Http\Middleware\SecurityHeadersMiddleware;
 use Gradmesser\Http\Middleware\UpdatingMiddleware;
 use PDO;
@@ -88,17 +86,10 @@ final class AppFactory
      */
     private static function addRoutes(App $app): void
     {
-        // Ohne Session und ohne Anmeldung: Deployskript und Über-Seite fragen hier die Version ab.
+        // Ohne Session und ohne Anmeldung: Deployskript und Über-Seite lesen hier Version und Aktualisierungsmodus.
         $app->get('/api/v1/status', StatusAction::class);
         // Ersatz für den Cron-Eintrag per Kommandozeile, nur mit geheimem Token (SPEC 9a).
         $app->get('/api/v1/cron', CronAction::class)->add(UpdatingMiddleware::class);
-
-        // Nur für das Deployskript, mit eigenem Schlüssel statt Session (SPEC 13.7).
-        $app->group('/api/v1/deploy', function (RouteCollectorProxy $deploy): void {
-            $deploy->get('/state', DeployAction::class . ':state');
-            $deploy->post('/backup', DeployAction::class . ':backup');
-            $deploy->post('/migrate', DeployAction::class . ':migrate');
-        })->add(DeployTokenMiddleware::class);
 
         $app->group('/api/v1', function (RouteCollectorProxy $api): void {
             // Ohne Anmeldung erreichbar: CSRF-Token und die beiden Wege zur Anmeldung.

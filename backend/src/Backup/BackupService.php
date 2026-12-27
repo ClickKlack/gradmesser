@@ -18,6 +18,7 @@ final class BackupService
     public const DAILY_KEEP = 30;
     public const MONTHLY_KEEP = 12;
     private const PATTERN = '/^gradmesser-(\d{4}-\d{2}-\d{2})\.sqlite$/';
+    public const DEPLOY_PATTERN = '/^gradmesser-deploy-\d{4}-\d{2}-\d{2}-\d{6}\.sqlite$/';
 
     public function __construct(private readonly PDO $pdo)
     {
@@ -39,6 +40,22 @@ final class BackupService
     public function createBeforeDeploy(string $directory, DateTimeImmutable $localNow): string
     {
         return $this->write($directory, 'gradmesser-deploy-' . $localNow->format('Y-m-d-His') . '.sqlite');
+    }
+
+    /**
+     * Sicherungen vor Deployments, neueste zuerst. Ein Rollback bietet die neueste an.
+     *
+     * @return list<string> Dateinamen
+     */
+    public static function deployBackups(string $directory): array
+    {
+        $files = array_values(array_filter(
+            scandir($directory) ?: [],
+            static fn (string $file): bool => preg_match(self::DEPLOY_PATTERN, $file) === 1,
+        ));
+        rsort($files);
+
+        return $files;
     }
 
     private function write(string $directory, string $fileName): string

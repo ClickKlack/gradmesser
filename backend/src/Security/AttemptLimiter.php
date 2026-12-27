@@ -20,7 +20,6 @@ final class AttemptLimiter
 {
     public const PAIRING = 'pairing';
     public const PASSWORD = 'password';
-    public const DEPLOY = 'deploy';
 
     private const INTERVAL = '15 minutes';
     private const LIMIT_PER_IP = 5;

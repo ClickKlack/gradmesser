@@ -54,6 +54,11 @@ final class SemanticVersion
         return false;
     }
 
+    public function isNewerThan(self $other): bool
+    {
+        return [$this->major, $this->minor, $this->patch] > [$other->major, $other->minor, $other->patch];
+    }
+
     public function equals(self $other): bool
     {
         return $this->major === $other->major
