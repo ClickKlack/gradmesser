@@ -115,6 +115,10 @@ Push mit VAPID über `minishlink/web-push`. Einmal je Installation `bin/generate
 
 Verschickt werden die Erinnerungen vom Cron (siehe oben, ein Lauf muss ins Fenster fallen): an Stichtagen ohne eingetragene Werte vor der Ablesezeit und ab der eingestellten Uhrzeit bis 21:00 Uhr, je Gerät nur einmal. Abgelaufene Anmeldungen werden entfernt, beim nächsten Öffnen bietet die App das Einschalten wieder an. Zum Ausprobieren schickt `bin/send-reminder before` (oder `after`, wahlweise mit `--date=JJJJ-MM-TT`) sofort eine Erinnerung an alle Geräte des Ablesers, ohne Zeitfenster und ohne Vermerk.
 
+## Monatsliste
+
+Die gewohnte Excel-Liste (Blätter `Sichtag`, `nT`, `hT`) wird im Code nachgebaut, es gibt keine Vorlagendatei. Bei den Zahlentabellen lädt „Excel-Liste herunterladen“ den Stand von heute (`GET /api/v1/report`). Unter Verwaltung, Monatsliste lädt der Admin die Liste für einen gewählten Monat, wie sie verschickt wird; sie enthält alle Werte bis zu dessen Ende. Ein Referenztest vergleicht sie mit der Originaldatei in `local/`, falls vorhanden.
+
 ## Versionen
 
 Einzige Quelle ist die Datei `VERSION`. Eine neue Nummer gibt es je Auslieferung: Der letzte Commit eines Bündels erhöht sie genau einmal, bekommt einen Eintrag in `CHANGELOG.md` und automatisch den Tag `v<Version>`. Zwischencommits lassen `VERSION` unverändert und beginnen ohne Nummer. Einzelheiten in [CLAUDE.md](CLAUDE.md), Kapitel 6.

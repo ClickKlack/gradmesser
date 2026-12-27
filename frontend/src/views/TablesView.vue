@@ -390,6 +390,10 @@ watch(
         <button type="button" class="button button--small" data-test="copy" @click="copy">
           {{ t('tablesCopy') }}
         </button>
+        <!-- Ein normaler Link: Der Browser lädt die Datei mit der Anmeldung des Geräts herunter. -->
+        <a class="button button--small" href="/api/v1/report" download data-test="excel">
+          {{ t('tablesExcel') }}
+        </a>
         <p v-if="copyState" role="status" data-test="copy-state">
           {{ copyState === 'copied' ? t('tablesCopied') : t('tablesCopyFailed') }}
         </p>

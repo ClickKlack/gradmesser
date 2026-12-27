@@ -12,6 +12,7 @@ use Gradmesser\Http\Action\Admin\AdminDevicesAction;
 use Gradmesser\Http\Action\Admin\ListRecordersAction;
 use Gradmesser\Http\Action\Admin\PairingCodeAction;
 use Gradmesser\Http\Action\Admin\TasksAction;
+use Gradmesser\Http\Action\Admin\ReportPreviewAction;
 use Gradmesser\Http\Action\Admin\TestMailAction;
 use Gradmesser\Http\Action\CronAction;
 use Gradmesser\Http\Action\CsrfTokenAction;
@@ -25,6 +26,7 @@ use Gradmesser\Http\Action\PushSubscriptionAction;
 use Gradmesser\Http\Action\PutReadingAction;
 use Gradmesser\Http\Action\ReadingRangesAction;
 use Gradmesser\Http\Action\ReadingsAction;
+use Gradmesser\Http\Action\ReportAction;
 use Gradmesser\Http\Action\StatisticsAction;
 use Gradmesser\Http\Action\TablesAction;
 use Gradmesser\Http\Action\SettingsAction;
@@ -95,6 +97,7 @@ final class AppFactory
             $api->group('', function (RouteCollectorProxy $signedIn): void {
                 $signedIn->get('/session', ShowSessionAction::class);
                 $signedIn->get('/due', DueStatusAction::class);
+                $signedIn->get('/report', ReportAction::class);
                 $signedIn->get('/readings/ranges', ReadingRangesAction::class);
                 $signedIn->get('/readings', ReadingsAction::class . ':list');
                 $signedIn->get('/readings/{date}', ReadingsAction::class . ':show');
@@ -124,6 +127,7 @@ final class AppFactory
                     $admin->get('/devices', AdminDevicesAction::class . ':list');
                     $admin->get('/tasks', TasksAction::class);
                     $admin->post('/mail/test', TestMailAction::class);
+                    $admin->get('/report/preview', ReportPreviewAction::class);
                     $admin->delete('/devices/{id}', AdminDevicesAction::class . ':revoke');
                 })->add(AdminMiddleware::class);
             })->add(AuthenticationMiddleware::class);

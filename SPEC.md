@@ -628,7 +628,7 @@ Der Vater stöbert gern in seinen Zahlen, wie bisher in Excel. Die Tabellen sind
 
 Der Vater bekommt **seine Liste in der ihm bekannten Form**, ohne zusätzliche Blätter. Dateiname `Temperaturen_2026-12.xlsx`.
 
-- Eine **geleerte Kopie der Originaldatei** dient als Vorlage: ohne Messwerte und ohne Dateieigenschaften wie Autor oder Firma. Schrift, Spaltenbreiten, Farben und Zahlenformate bleiben erhalten. Die App füllt nur die Werte.
+- Die App **baut die Mappe im Code nach**, es gibt keine Vorlagendatei: So kann nichts aus der echten Datei ins öffentliche Git gelangen. Schrift (Tahoma 12), Spaltenbreiten, Farben, Zahlenformate, fixierte erste Zeile und Spalte sowie die Beschriftung der Stichtage entsprechen dem Original. Dateieigenschaften wie Autor oder Firma bleiben leer. Uneinheitliche Einzelformate des Originals (zentrierte oder rote Zellen in einzelnen Jahren) werden nicht nachgebaut; Minuswerte sind über das Zahlenformat rot.
 - Blätter `Sichtag`, `nT`, `hT` mit unveränderten Namen und in dieser Reihenfolge. Die leeren Blätter `Tabelle4` und `Tabelle5` entfallen.
 - Jahre als Spalten ab `C`, Stichtage als Zeilen 2 bis 78 in sechs Blöcken mit Leerzeile
 - Beide Mittelwertspalten bleiben an ihrem Platz und reichen in **allen** Zeilen von 1979 bis zum laufenden Jahr:
