@@ -7,9 +7,10 @@ namespace Gradmesser\Statistics;
 use Gradmesser\Bootstrap;
 use Gradmesser\Clock\Clock;
 use Gradmesser\Repository\ReadingRepository;
+use Gradmesser\Settings\AnalysisSetting;
 
 /**
- * Auswertungen A2, A3, A10 und A11 (SPEC 7.3). Rechnet immer über die ganze Reihe, weil
+ * Auswertungen A2 bis A14 (SPEC 7.3). Rechnet immer über die ganze Reihe, weil
  * Referenz und Vorjahr außerhalb des gewählten Zeitraums liegen.
  */
 final class StatisticsService
@@ -20,7 +21,7 @@ final class StatisticsService
     public function __construct(
         private readonly ReadingRepository $readings,
         private readonly Clock $clock,
-        private readonly Completeness $completeness,
+        private readonly AnalysisSetting $analysis,
     ) {
     }
 
@@ -39,8 +40,8 @@ final class StatisticsService
             $year,
             $month,
             $this->readings->findSeries(),
-            ReferencePeriod::default(),
-            $this->completeness,
+            $this->analysis->referencePeriod(),
+            $this->analysis->completeness(),
             $this->today(),
         );
     }
@@ -53,8 +54,8 @@ final class StatisticsService
         return YearStatistics::build(
             $year,
             $this->readings->findSeries(),
-            ReferencePeriod::default(),
-            $this->completeness,
+            $this->analysis->referencePeriod(),
+            $this->analysis->completeness(),
             $this->today(),
         );
     }
@@ -76,7 +77,148 @@ final class StatisticsService
      */
     public function frostAndHeat(): array
     {
-        return FrostAndHeat::build($this->readings->findSeries(), $this->completeness, $this->today());
+        return FrostAndHeat::build($this->readings->findSeries(), $this->analysis->completeness(), $this->today());
+    }
+
+    /**
+     * Trend A12.
+     *
+     * @return array<string, mixed>
+     */
+    public function trend(): array
+    {
+        return TrendStatistics::build(
+            $this->readings->findSeries(),
+            $this->analysis->referencePeriod(),
+            $this->analysis->completeness(),
+            $this->today(),
+        );
+    }
+
+    /**
+     * Ein Monat über alle Jahre, A6.
+     *
+     * @return array<string, mixed>
+     */
+    public function monthOverYears(int $month): array
+    {
+        return MonthOverYears::build(
+            $month,
+            $this->readings->findSeries(),
+            $this->analysis->referencePeriod(),
+            $this->analysis->completeness(),
+            $this->today(),
+        );
+    }
+
+    /**
+     * Jahreszeiten A7.
+     *
+     * @return array<string, mixed>
+     */
+    public function seasons(): array
+    {
+        return SeasonStatistics::build(
+            $this->readings->findSeries(),
+            $this->analysis->referencePeriod(),
+            $this->analysis->completeness(),
+            $this->today(),
+        );
+    }
+
+    /**
+     * Jahrzehnte A8.
+     *
+     * @return array<string, mixed>
+     */
+    public function decades(): array
+    {
+        return DecadeStatistics::build(
+            $this->readings->findSeries(),
+            $this->analysis->referencePeriod(),
+            $this->analysis->completeness(),
+            $this->today(),
+        );
+    }
+
+    /**
+     * Jahre vergleichen, A4.
+     *
+     * @param list<int> $years
+     * @return array<string, mixed>
+     */
+    public function compareYears(array $years): array
+    {
+        return YearComparison::build(
+            $years,
+            $this->readings->findSeries(),
+            $this->analysis->referencePeriod(),
+            $this->analysis->completeness(),
+            $this->today(),
+        );
+    }
+
+    /**
+     * Zeiträume vergleichen, A5.
+     *
+     * @return array<string, mixed>
+     */
+    public function comparePeriods(ReferencePeriod $a, ReferencePeriod $b): array
+    {
+        return PeriodComparison::build($a, $b, $this->readings->findSeries());
+    }
+
+    /**
+     * Bausteine der Desktop-Übersicht (SPEC 6.4).
+     *
+     * @return array<string, mixed>
+     */
+    public function overview(): array
+    {
+        return OverviewStatistics::build(
+            $this->readings->findSeries(),
+            $this->analysis->referencePeriod(),
+            $this->analysis->completeness(),
+            $this->today(),
+        );
+    }
+
+    /**
+     * Heatmap A9.
+     *
+     * @return array<string, mixed>
+     */
+    public function heatmap(): array
+    {
+        return HeatmapStatistics::build(
+            $this->readings->findSeries(),
+            $this->analysis->referencePeriod(),
+            $this->today(),
+        );
+    }
+
+    /**
+     * Verteilung A13.
+     *
+     * @return array<string, mixed>
+     */
+    public function distribution(): array
+    {
+        return DistributionStatistics::build($this->readings->findSeries());
+    }
+
+    /**
+     * Vollständigkeit A14.
+     *
+     * @return array<string, mixed>
+     */
+    public function completeness(): array
+    {
+        return CompletenessStatistics::build(
+            $this->readings->findSeries(),
+            $this->analysis->completeness(),
+            $this->today(),
+        );
     }
 
     /**
@@ -88,7 +230,8 @@ final class StatisticsService
     public function table(string $view, string $field, string $statistic, int $from, int $to): array
     {
         $all = $this->readings->findSeries();
-        $period = ReferencePeriod::default();
+        $period = $this->analysis->referencePeriod();
+        $completeness = $this->analysis->completeness();
         $currentYear = (int) substr($this->today(), 0, 4);
         $head = [
             'view' => $view,
@@ -104,10 +247,10 @@ final class StatisticsService
                 ...$head,
                 'metric' => $field,
                 'statistic' => $statistic,
-                ...Tables::months($all, $field, $statistic, $from, $to, $period, $this->completeness),
+                ...Tables::months($all, $field, $statistic, $from, $to, $period, $completeness),
             ],
             'days' => [...$head, 'metric' => $field, ...Tables::days($all, $field, $from, $to, $period)],
-            default => [...$head, 'rows' => Tables::years($all, $from, $to, $this->completeness)],
+            default => [...$head, 'rows' => Tables::years($all, $from, $to, $completeness)],
         };
     }
 }

@@ -15,6 +15,7 @@ import {
 import { nextReadingDate, previousReadingDate } from '../calendar';
 import { saveDraft } from '../capture-draft';
 import { yearsChartOption } from '../charts/years-chart';
+import ExportBar from '../components/ExportBar.vue';
 import PageHeader from '../components/PageHeader.vue';
 import ChartView from '../components/ChartView.vue';
 import FieldChoice from '../components/FieldChoice.vue';
@@ -132,6 +133,12 @@ function rank(figure: Figure): string {
     : t('dayRankValue', { rank: String(figure.rank.warm), n: String(figure.rank.n) });
 }
 
+function usualRange(p10: number | null, p90: number | null): string {
+  return p10 === null || p90 === null
+    ? '–'
+    : t('dayUsualRange', { p10: formatMeanDegrees(p10), p90: formatMeanDegrees(p90) });
+}
+
 const compareRows = computed(() => {
   const figures = detail.value?.figures;
   const span = reference.value;
@@ -151,6 +158,9 @@ const compareRows = computed(() => {
     row(t('dayRowPrevious'), (figure) => formatDegrees(figure.previous_year)),
     row(t('dayRowMean', range), (figure) => statistic(figure.reference.mean_tenths)),
     row(t('dayRowMedian', range), (figure) => statistic(figure.reference.median_tenths)),
+    row(t('dayRowUsualRange', range), (figure) =>
+      usualRange(figure.reference.p10_tenths, figure.reference.p90_tenths),
+    ),
     row(t('dayRowReferenceN'), (figure) => String(figure.reference.n)),
     row(t('dayRowRank'), rank),
     row(t('dayRowWarmest'), (figure) => record(figure.warmest)),
@@ -424,6 +434,7 @@ watch(
           <div>
             <ChartView
               v-if="chartOption"
+              downloadable
               :option="chartOption"
               :label="
                 t('dayChartLabel', { field: t(COLUMN_KEYS[field]), date: formatDayMonth(date) })
@@ -440,7 +451,7 @@ watch(
                   <th v-for="name in READING_FIELDS" :key="name" scope="col">
                     {{ t(COLUMN_KEYS[name]) }}
                   </th>
-                  <th scope="col">
+                  <th scope="col" data-export="skip">
                     <span class="visually-hidden">{{ t('dayOpen') }}</span>
                   </th>
                 </tr>
@@ -469,6 +480,7 @@ watch(
         </div>
       </section>
     </div>
+    <ExportBar v-if="!embedded" />
   </div>
 </template>
 

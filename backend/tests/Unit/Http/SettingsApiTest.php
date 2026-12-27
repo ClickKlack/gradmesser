@@ -61,6 +61,45 @@ final class SettingsApiTest extends TestCase
         self::assertSame('17:00', AppHarness::json($this->app->request('GET', '/api/v1/settings'))['target_time']);
     }
 
+    public function testAnalysisDefaultsAreListed(): void
+    {
+        self::assertSame(
+            [
+                'reference_period' => ['start_year' => 1996, 'end_year' => 2025],
+                'year_threshold' => 58,
+                'last_year' => 2026,
+            ],
+            AppHarness::json($this->app->request('GET', '/api/v1/settings'))['analysis'],
+        );
+    }
+
+    public function testRecorderChangesAnalysisAndStatisticsUseIt(): void
+    {
+        $response = $this->app->request('PUT', '/api/v1/settings/analysis', [
+            'reference_period' => ['start_year' => 1991, 'end_year' => 2020],
+            'year_threshold' => 65,
+        ]);
+
+        self::assertSame(200, $response->getStatusCode());
+        $analysis = AppHarness::json($response)['analysis'];
+        self::assertIsArray($analysis);
+        self::assertSame(['start_year' => 1991, 'end_year' => 2020], $analysis['reference_period']);
+        self::assertSame(65, $analysis['year_threshold']);
+        $year = AppHarness::json($this->app->request('GET', '/api/v1/statistics/year?year=2026'));
+        self::assertSame(['start_year' => 1991, 'end_year' => 2020], $year['reference_period']);
+    }
+
+    public function testRejectsInvalidAnalysisWithCode(): void
+    {
+        $response = $this->app->request('PUT', '/api/v1/settings/analysis', [
+            'reference_period' => ['start_year' => 1996, 'end_year' => 2027],
+            'year_threshold' => 58,
+        ]);
+
+        self::assertSame(422, $response->getStatusCode());
+        self::assertSame(['code' => 'reference_period_invalid'], AppHarness::json($response));
+    }
+
     public function testNeedsSignedInDevice(): void
     {
         $this->app->forgetCookies();
@@ -70,5 +109,6 @@ final class SettingsApiTest extends TestCase
             401,
             $this->app->request('PUT', '/api/v1/settings/target-time', ['target_time' => '16:00'])->getStatusCode(),
         );
+        self::assertSame(401, $this->app->request('PUT', '/api/v1/settings/analysis', [])->getStatusCode());
     }
 }

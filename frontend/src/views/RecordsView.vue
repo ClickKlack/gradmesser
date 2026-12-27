@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router';
 import { api } from '../api/client';
 import { READING_FIELDS, type ReadingField } from '../api/history';
 import { fetchRecords, type JumpRecord, type RankedValue, type Records } from '../api/records';
+import ExportBar from '../components/ExportBar.vue';
 import FieldChoice from '../components/FieldChoice.vue';
 import PageHeader from '../components/PageHeader.vue';
 import RankTable, { type RankRow } from '../components/RankTable.vue';
@@ -165,6 +166,7 @@ watch(month, () => void load(), { immediate: true });
         </section>
       </div>
     </template>
+    <ExportBar />
   </div>
 </template>
 

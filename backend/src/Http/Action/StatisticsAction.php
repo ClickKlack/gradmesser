@@ -42,6 +42,34 @@ final class StatisticsAction
                 ? $this->responder->respond($response, ['code' => 'invalid_period'], 422)
                 : $this->responder->respond($response, $this->statistics->records($month));
         }
+        if ($args['view'] === 'months') {
+            $month = self::number($query['month'] ?? null, 1, 12);
+
+            return $month === null
+                ? $this->responder->respond($response, ['code' => 'invalid_period'], 422)
+                : $this->responder->respond($response, $this->statistics->monthOverYears($month));
+        }
+        if ($args['view'] === 'seasons') {
+            return $this->responder->respond($response, $this->statistics->seasons());
+        }
+        if ($args['view'] === 'decades') {
+            return $this->responder->respond($response, $this->statistics->decades());
+        }
+        if ($args['view'] === 'trend') {
+            return $this->responder->respond($response, $this->statistics->trend());
+        }
+        if ($args['view'] === 'overview') {
+            return $this->responder->respond($response, $this->statistics->overview());
+        }
+        if ($args['view'] === 'heatmap') {
+            return $this->responder->respond($response, $this->statistics->heatmap());
+        }
+        if ($args['view'] === 'distribution') {
+            return $this->responder->respond($response, $this->statistics->distribution());
+        }
+        if ($args['view'] === 'completeness') {
+            return $this->responder->respond($response, $this->statistics->completeness());
+        }
         if ($args['view'] === 'frost') {
             return $this->responder->respond($response, $this->statistics->frostAndHeat());
         }

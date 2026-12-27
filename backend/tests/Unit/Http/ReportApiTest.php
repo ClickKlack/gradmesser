@@ -118,37 +118,6 @@ final class ReportApiTest extends TestCase
         self::assertSame(401, $app->request('GET', '/api/v1/admin/report/preview')->getStatusCode());
     }
 
-    public function testRecorderDownloadsListUntilTodayInBerlin(): void
-    {
-        // 31.12. 23:30 UTC ist in Berlin schon der 1. Januar 2027.
-        $app = new AppHarness([], '2026-12-31T23:30:00Z');
-        $app->pdo->exec("INSERT INTO readings (reading_date, year, month, slot, current_tenths, source, created_at,
-            updated_at) VALUES ('2026-12-31', 2026, 12, 6, -5, 'app', 'x', 'x')");
-        $recorder = $app->createUser('recorder', Role::Recorder);
-        $app->createUser('admin', Role::Admin, self::PASSWORD);
-        $app->request('POST', '/api/v1/session', ['password' => self::PASSWORD, 'label' => 'PC']);
-        $app->request('POST', '/api/v1/admin/users/' . $recorder->id . '/pairing-code');
-        $app->forgetCookies();
-        $app->request('POST', '/api/v1/pairing', ['code' => '12345678', 'label' => 'Handy']);
-
-        $response = $app->request('GET', '/api/v1/report');
-
-        self::assertSame(200, $response->getStatusCode());
-        self::assertSame(
-            'attachment; filename="Temperaturen_2027-01-01.xlsx"',
-            $response->getHeaderLine('Content-Disposition'),
-        );
-        self::assertSame('no-store', $response->getHeaderLine('Cache-Control'));
-        $sheet = self::workbook($response)->getSheetByName('Sichtag');
-        self::assertEquals(-0.5, $sheet?->getCell('AX78')->getValue());
-        self::assertSame('=IFERROR(AVERAGE(C2:AY2),"")', $sheet?->getCell('BA2')->getValue());
-    }
-
-    public function testListNeedsSignedInDevice(): void
-    {
-        self::assertSame(401, (new AppHarness())->request('GET', '/api/v1/report')->getStatusCode());
-    }
-
     public function testDownloadCarriesReadOnComment(): void
     {
         $app = self::adminApp();

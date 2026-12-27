@@ -13,18 +13,28 @@ import AddDeviceView from './views/AddDeviceView.vue';
 import AdminView from './views/AdminView.vue';
 import AnalysisView from './views/AnalysisView.vue';
 import CaptureView from './views/CaptureView.vue';
+import ComparePeriodsView from './views/ComparePeriodsView.vue';
+import CompareYearsView from './views/CompareYearsView.vue';
+import CompletenessView from './views/CompletenessView.vue';
 import DayView from './views/DayView.vue';
+import DecadesView from './views/DecadesView.vue';
 import DevicesView from './views/DevicesView.vue';
+import DistributionView from './views/DistributionView.vue';
+import ExportView from './views/ExportView.vue';
 import FrostView from './views/FrostView.vue';
+import HeatmapView from './views/HeatmapView.vue';
 import HistoryView from './views/HistoryView.vue';
 import HomeView from './views/HomeView.vue';
 import LoginView from './views/LoginView.vue';
 import MonthView from './views/MonthView.vue';
+import MonthsView from './views/MonthsView.vue';
 import MoreAnalysisView from './views/MoreAnalysisView.vue';
 import PairView from './views/PairView.vue';
 import RecordsView from './views/RecordsView.vue';
+import SeasonsView from './views/SeasonsView.vue';
 import SettingsView from './views/SettingsView.vue';
 import TablesView from './views/TablesView.vue';
+import TrendView from './views/TrendView.vue';
 import YearView from './views/YearView.vue';
 
 declare module 'vue-router' {
@@ -69,6 +79,21 @@ export const routes: RouteRecordRaw[] = [
   { path: '/tables', name: 'tables', component: TablesView },
   { path: '/records', name: 'records', component: RecordsView },
   { path: '/frost', name: 'frost', component: FrostView },
+  {
+    path: '/months/:month([1-9]|1[0-2])',
+    name: 'months',
+    component: MonthsView,
+    props: true,
+  },
+  { path: '/seasons', name: 'seasons', component: SeasonsView },
+  { path: '/compare/years', name: 'compare-years', component: CompareYearsView },
+  { path: '/compare/periods', name: 'compare-periods', component: ComparePeriodsView },
+  { path: '/decades', name: 'decades', component: DecadesView },
+  { path: '/trend', name: 'trend', component: TrendView },
+  { path: '/completeness', name: 'completeness', component: CompletenessView },
+  { path: '/heatmap', name: 'heatmap', component: HeatmapView },
+  { path: '/distribution', name: 'distribution', component: DistributionView },
+  { path: '/export', name: 'export', component: ExportView },
   { path: '/devices/add', name: 'add-device', component: AddDeviceView },
   { path: '/pair', name: 'pair', component: PairView, meta: { public: true, bare: true } },
   { path: '/login', name: 'login', component: LoginView, meta: { public: true, bare: true } },

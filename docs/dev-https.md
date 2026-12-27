@@ -47,3 +47,8 @@ bin/dev-server --lan --preview  # gebauter Stand mit Service Worker, wie in der 
 
 Der Service Worker läuft nur mit `--preview`. Nach einer Codeänderung dort neu starten,
 damit neu gebaut wird.
+
+Beide Varianten nutzen denselben Port. Damit ein Service Worker aus `--preview` danach
+nicht den alten, gebauten Stand weiter ausliefert, liefert der Entwicklungsserver unter
+`/sw.js` einen Ersatz, der sich abmeldet, seine Caches leert und die Seite neu lädt.
+Das geschieht beim nächsten Seitenaufruf von selbst.

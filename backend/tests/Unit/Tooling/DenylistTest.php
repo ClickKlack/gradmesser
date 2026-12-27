@@ -57,6 +57,31 @@ final class DenylistTest extends TestCase
         self::assertSame(['LICENSE:5 enthält „Mustermann“'], self::describe($findings));
     }
 
+    public function testDedicationSentenceIsExemptInAnyFile(): void
+    {
+        self::assertSame([], $this->denylist->scanFile('de.ts', "  aboutMadeWith: 'Made with ❤️ für Jürgen.',"));
+        $spec = '3. Genau dieser Satz: **„Made with ❤️ für Mustermann.“**';
+        self::assertSame([], $this->denylist->scanFile('SPEC.md', $spec));
+    }
+
+    public function testNameOutsideTheDedicationIsStillFound(): void
+    {
+        $findings = $this->denylist->scanFile('a.md', 'Made with ❤️ für Jürgen. Grüße, Jürgen');
+
+        self::assertSame(['a.md:1 enthält „Jürgen“'], self::describe($findings));
+        self::assertCount(1, $this->denylist->scanFile('b.md', 'Made with love für Jürgen.'));
+        // Zwei Wörter sind keine Widmung mehr: beide Namen bleiben Befunde.
+        self::assertSame(
+            ['c.md:1 enthält „Mustermann“', 'c.md:1 enthält „Jürgen“'],
+            self::describe($this->denylist->scanFile('c.md', 'Made with ❤️ für Jürgen Mustermann.')),
+        );
+    }
+
+    public function testDedicationIsNotExemptInPathOrCommitText(): void
+    {
+        self::assertCount(1, $this->denylist->scanText('Made with ❤️ für Jürgen.', 'Commit-Text', 1));
+    }
+
     public function testCopyrightLineIsNotExemptInOtherFiles(): void
     {
         self::assertCount(1, $this->denylist->scanFile('README.md', 'Copyright (c) 2026 Max Mustermann'));

@@ -11,6 +11,7 @@ vi.mock('../src/api/settings', async () => {
     saveTargetTime: vi.fn(),
     saveReminderPreferences: vi.fn(),
     saveReportRecipient: vi.fn(),
+    saveAnalysis: vi.fn(),
   };
 });
 
@@ -28,6 +29,7 @@ describe('SettingsView', () => {
     expect(wrapper.get('[data-test="report-recipient-card"]').text()).toContain(
       'Monatsliste per Mail',
     );
+    expect(wrapper.get('[data-test="analysis-period"]').text()).toContain('1996 bis 2025');
   });
 
   it('zeigt die Verwaltung nur dem Admin', async () => {
@@ -38,6 +40,7 @@ describe('SettingsView', () => {
     const admin = await mountWithRouter(SettingsView, '/settings');
 
     expect(admin.wrapper.get('a[href="/admin"]').text()).toBe('Verwaltung');
+    expect(admin.wrapper.get('a[href="/admin"] svg').attributes('data-icon')).toBe('admin');
   });
 
   it('bietet dem Vater ein weiteres Gerät an, dem Admin nicht', async () => {
@@ -48,6 +51,8 @@ describe('SettingsView', () => {
     const recorder = await mountWithRouter(SettingsView, '/settings');
     expect(recorder.wrapper.get('a[href="/devices/add"]').text()).toBe('Weiteres Gerät hinzufügen');
     expect(recorder.wrapper.get('a[href="/devices"]').text()).toBe('Meine Geräte');
+    const icons = recorder.wrapper.findAll('nav a svg').map((icon) => icon.attributes('data-icon'));
+    expect(icons).toEqual(['add-device', 'devices', 'about']);
 
     setSession({ user: { display_name: 'Sohn', role: 'admin' }, device: { id: 1, label: 'PC' } });
     const admin = await mountWithRouter(SettingsView, '/settings');

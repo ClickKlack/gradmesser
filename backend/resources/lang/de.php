@@ -33,5 +33,12 @@ return [
     'report_read_on' => 'Abgelesen am {date}',
     'report_leap_day' => '29. Februar',
     'report_attachment' => 'Die Liste mit allen Werten hängt an.',
+    'export_reading_date' => 'Stichtag',
+    'export_reading_time' => 'Uhrzeit',
+    'export_field_current' => 'Abgelesen',
+    'export_field_min' => 'NT',
+    'export_field_max' => 'HT',
+    'export_read_on' => 'Abgelesen am',
+    'export_note' => 'Bemerkung',
     'report_footer' => '-- ' . "\n" . 'Gradmesser {version}',
 ];

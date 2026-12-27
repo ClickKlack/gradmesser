@@ -160,3 +160,83 @@ describe('createApiClient', () => {
     vi.unstubAllGlobals();
   });
 });
+
+describe('download', () => {
+  function fileResponse(body: string, disposition: string | null): Response {
+    const headers = new Headers({ 'Content-Type': 'text/csv' });
+    if (disposition !== null) {
+      headers.set('Content-Disposition', disposition);
+    }
+    return new Response(body, { status: 200, headers });
+  }
+
+  it('lädt eine Datei mit GET und liest den Dateinamen', async () => {
+    const fetchFn = fetchSequence(
+      fileResponse('a;b', 'attachment; filename="Temperaturen_2026.csv"'),
+    );
+
+    const file = await createApiClient(fetchFn).download('GET', '/export/csv?from=2026');
+
+    expect(file.fileName).toBe('Temperaturen_2026.csv');
+    await expect(file.blob.text()).resolves.toBe('a;b');
+    expect(fetchFn).toHaveBeenCalledWith('/api/v1/export/csv?from=2026', {
+      method: 'GET',
+      credentials: 'same-origin',
+      headers: { Accept: '*/*' },
+    });
+  });
+
+  it('nimmt ohne Dateinamen einen Ersatznamen', async () => {
+    const file = await createApiClient(fetchSequence(fileResponse('x', null))).download(
+      'GET',
+      '/export/json',
+    );
+
+    expect(file.fileName).toBe('Gradmesser');
+  });
+
+  it('schickt bei POST das CSRF-Token mit und wiederholt bei abgelaufenem Token', async () => {
+    const fresh = { csrf_name: 'csrf2', csrf_value: 'neu' };
+    const fetchFn = fetchSequence(
+      json(TOKEN),
+      json({ code: 'csrf_failed' }, 403),
+      json(fresh),
+      fileResponse('xlsx', 'attachment; filename="Rekorde.xlsx"'),
+    );
+
+    const file = await createApiClient(fetchFn).download('POST', '/export/table', { title: 'R' });
+
+    expect(file.fileName).toBe('Rekorde.xlsx');
+    expect(sentBody(fetchFn, 1)).toEqual({ title: 'R', ...TOKEN });
+    expect(sentBody(fetchFn, 3)).toEqual({ title: 'R', ...fresh });
+    expect(fetchFn.mock.calls[3]?.[1]?.headers).toEqual({
+      Accept: '*/*',
+      'Content-Type': 'application/json',
+    });
+  });
+
+  it('schickt bei POST ohne Rumpf nur das Token', async () => {
+    const fetchFn = fetchSequence(json(TOKEN), fileResponse('x', null));
+
+    await createApiClient(fetchFn).download('POST', '/export/table');
+
+    expect(sentBody(fetchFn, 1)).toEqual(TOKEN);
+  });
+
+  it('meldet Fehler der Schnittstelle', async () => {
+    const fetchFn = fetchSequence(json({ code: 'invalid_export' }, 422));
+
+    await expect(createApiClient(fetchFn).download('GET', '/export/csv?from=1')).rejects.toEqual(
+      new ApiError(422, 'invalid_export', { code: 'invalid_export' }),
+    );
+  });
+
+  it('gibt andere Fehler beim POST ohne Wiederholung weiter', async () => {
+    const fetchFn = fetchSequence(json(TOKEN), json({ code: 'invalid_export' }, 422));
+
+    await expect(
+      createApiClient(fetchFn).download('POST', '/export/table', {}),
+    ).rejects.toBeInstanceOf(ApiError);
+    expect(fetchFn).toHaveBeenCalledTimes(2);
+  });
+});

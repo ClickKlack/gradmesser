@@ -34,7 +34,7 @@ describe('AboutView', () => {
       'Version 1.9.0 vom 14. März 2027',
       'abc1234',
       'Was ist das?',
-      'Made with ❤️ für Papa.',
+      'Made with ❤️ für Wolfgang.',
       'Was ist neu?',
       'Quellen',
       'Quellcode',
@@ -95,7 +95,7 @@ describe('AboutView', () => {
 
     const wrapper = await render();
 
-    expect(wrapper.text()).toContain('Made with ❤️ für Papa.');
+    expect(wrapper.text()).toContain('Made with ❤️ für Wolfgang.');
     expect(wrapper.text()).not.toContain('Quellcode');
   });
 

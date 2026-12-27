@@ -49,6 +49,39 @@ describe('AnalysisView', () => {
       ['Frost und Hitze', '/frost'],
     ]);
     expect(wrapper.get('[data-test="more"]').attributes('href')).toBe('/analysis/more');
+    expect(wrapper.get('[data-test="export"]').text()).toBe('Daten exportieren');
+    expect(wrapper.get('[data-test="export"]').attributes('href')).toBe('/export');
+  });
+
+  it('setzt vor jeden Knopf ein passendes Symbol', async () => {
+    wide = true;
+    vi.setSystemTime(new Date('2026-12-26T09:00:00Z'));
+    const wrapper = await render();
+    const icons = wrapper.findAll('a.button svg').map((icon) => icon.attributes('data-icon'));
+
+    expect(icons).toEqual(['day', 'month', 'year', 'records', 'frost', 'tables', 'more', 'export']);
+  });
+
+  it('setzt auch unter „Mehr Auswertungen“ vor jeden Knopf ein Symbol', async () => {
+    wide = true;
+    vi.setSystemTime(new Date('2026-12-26T09:00:00Z'));
+    const wrapper = await render(MoreAnalysisView);
+    const links = wrapper.findAll('.more-links a');
+
+    expect(links.map((link) => link.get('svg').attributes('data-icon'))).toEqual([
+      'tables',
+      'months',
+      'compare-years',
+      'compare-periods',
+      'seasons',
+      'decades',
+      'trend',
+      'completeness',
+      'heatmap',
+      'distribution',
+      'export',
+    ]);
+    expect(links.every((link) => link.get('svg').element.childElementCount > 0)).toBe(true);
   });
 
   it('führt am Desktop auch direkt zu den Zahlentabellen', async () => {
@@ -67,10 +100,36 @@ describe('AnalysisView', () => {
     expect(wrapper.get('[data-test="this-year"]').attributes('href')).toBe('/year/2027');
   });
 
-  it('listet unter „Mehr Auswertungen“ die Zahlentabellen', async () => {
+  it('listet unter „Mehr Auswertungen“ Zahlentabellen und Trend, am Handy ohne Vollständigkeit', async () => {
     const wrapper = await render(MoreAnalysisView);
 
     expect(wrapper.get('h1').text()).toBe('Mehr Auswertungen');
     expect(wrapper.get('[data-test="tables"]').attributes('href')).toBe('/tables');
+    expect(wrapper.get('[data-test="trend"]').attributes('href')).toBe('/trend');
+    expect(wrapper.get('[data-test="seasons"]').attributes('href')).toBe('/seasons');
+    expect(wrapper.get('[data-test="compare-years"]').attributes('href')).toBe('/compare/years');
+    expect(wrapper.get('[data-test="compare-periods"]').attributes('href')).toBe(
+      '/compare/periods',
+    );
+    expect(wrapper.get('[data-test="decades"]').attributes('href')).toBe('/decades');
+    expect(wrapper.find('[data-test="completeness"]').exists()).toBe(false);
+    expect(wrapper.find('[data-test="heatmap"]').exists()).toBe(false);
+    expect(wrapper.find('[data-test="distribution"]').exists()).toBe(false);
+  });
+
+  it('führt zum laufenden Monat über die Jahre', async () => {
+    vi.setSystemTime(new Date('2026-07-31T22:30:00Z'));
+    const wrapper = await render(MoreAnalysisView);
+
+    expect(wrapper.get('[data-test="months"]').attributes('href')).toBe('/months/8');
+  });
+
+  it('bietet am Desktop auch Vollständigkeit, Heatmap und Verteilung', async () => {
+    wide = true;
+    const wrapper = await render(MoreAnalysisView);
+
+    expect(wrapper.get('[data-test="completeness"]').attributes('href')).toBe('/completeness');
+    expect(wrapper.get('[data-test="heatmap"]').attributes('href')).toBe('/heatmap');
+    expect(wrapper.get('[data-test="distribution"]').attributes('href')).toBe('/distribution');
   });
 });

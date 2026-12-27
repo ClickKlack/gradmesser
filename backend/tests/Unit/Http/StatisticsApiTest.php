@@ -93,7 +93,7 @@ final class StatisticsApiTest extends TestCase
 
     public function testUnknownView(): void
     {
-        $response = $this->app->request('GET', '/api/v1/statistics/trend?year=2027');
+        $response = $this->app->request('GET', '/api/v1/statistics/weather-lore?year=2027');
 
         self::assertSame(404, $response->getStatusCode());
         self::assertSame(['code' => 'not_found'], AppHarness::json($response));
@@ -158,6 +158,137 @@ final class StatisticsApiTest extends TestCase
 
         self::assertSame(422, $response->getStatusCode());
         self::assertSame('invalid_period', AppHarness::json($response)['code']);
+    }
+
+    public function testMonthOverYears(): void
+    {
+        $response = $this->app->request('GET', '/api/v1/statistics/months?month=3');
+
+        self::assertSame(200, $response->getStatusCode());
+        $months = AppHarness::json($response);
+        self::assertSame(3, $months['month']);
+        // 1979 bis 2027, der März 2027 läuft noch.
+        self::assertCount(49, $months['current']['years']);
+        self::assertTrue($months['current']['years'][48]['running']);
+        self::assertSame(4, $months['current']['summary']['n']);
+    }
+
+    public function testMonthOverYearsNeedsValidMonth(): void
+    {
+        foreach (['', '?month=13', '?month=x'] as $query) {
+            $response = $this->app->request('GET', '/api/v1/statistics/months' . $query);
+            self::assertSame(422, $response->getStatusCode(), $query);
+            self::assertSame(['code' => 'invalid_period'], AppHarness::json($response));
+        }
+    }
+
+    public function testSeasons(): void
+    {
+        $response = $this->app->request('GET', '/api/v1/statistics/seasons');
+
+        self::assertSame(200, $response->getStatusCode());
+        $seasons = AppHarness::json($response);
+        self::assertSame(15, $seasons['season_threshold']);
+        self::assertSame(['winter', 'spring', 'summer', 'autumn'], array_keys($seasons['seasons']));
+        // Der Frühling 2027 hat am 1. März begonnen und läuft noch.
+        $spring = $seasons['seasons']['spring']['current']['years'];
+        self::assertSame(2027, $spring[48]['year']);
+        self::assertTrue($spring[48]['running']);
+        self::assertSame(2, $spring[48]['n']);
+    }
+
+    public function testDecades(): void
+    {
+        $response = $this->app->request('GET', '/api/v1/statistics/decades');
+
+        self::assertSame(200, $response->getStatusCode());
+        $decades = AppHarness::json($response)['decades'];
+        self::assertSame([1970, 1980, 1990, 2000, 2010, 2020], array_column($decades, 'decade'));
+        self::assertSame(1, $decades[3]['current']['n']);
+        self::assertSame(3, $decades[5]['current']['n']);
+    }
+
+    public function testTrend(): void
+    {
+        $response = $this->app->request('GET', '/api/v1/statistics/trend');
+
+        self::assertSame(200, $response->getStatusCode());
+        $trend = AppHarness::json($response);
+        self::assertSame(2027, $trend['running_year']);
+        self::assertSame(58, $trend['year_threshold']);
+        // 1979 bis 2027; das Jahr 2000 hat einen Wert, Referenzmittel des Stichtags 4,0 °C.
+        self::assertCount(49, $trend['current']['years']);
+        self::assertEquals(0, $trend['current']['years'][21]['anomaly_tenths']);
+        self::assertEquals(20, $trend['current']['years'][47]['anomaly_tenths']);
+        self::assertSame(0, $trend['current']['reliable_years']);
+        self::assertNull($trend['current']['trends'][0]['slope_tenths_per_decade']);
+    }
+
+    public function testTrendFollowsChangedThreshold(): void
+    {
+        $this->app->request('PUT', '/api/v1/settings/analysis', [
+            'reference_period' => ['start_year' => 1996, 'end_year' => 2025],
+            'year_threshold' => 1,
+        ]);
+
+        $trend = AppHarness::json($this->app->request('GET', '/api/v1/statistics/trend'));
+
+        // 2000 und 2026 zählen, 2027 läuft noch.
+        self::assertSame(2, $trend['current']['reliable_years']);
+        self::assertSame(1, $trend['year_threshold']);
+    }
+
+    public function testOverview(): void
+    {
+        $response = $this->app->request('GET', '/api/v1/statistics/overview');
+
+        self::assertSame(200, $response->getStatusCode());
+        $overview = AppHarness::json($response);
+        self::assertSame(2027, $overview['years'][48]);
+        // März 2027 hat nur zwei Werte und bleibt weiß.
+        self::assertSame(['anomaly_tenths' => null, 'n' => 2], $overview['months']['current'][48][2]);
+        // Gemeinsam mit 2026 nur der 5. März: 50 gegen 60.
+        self::assertSame(1, $overview['year_to_date']['current']['paired_n']);
+        self::assertEquals(-10, $overview['year_to_date']['current']['difference_tenths']);
+    }
+
+    public function testHeatmap(): void
+    {
+        $response = $this->app->request('GET', '/api/v1/statistics/heatmap');
+
+        self::assertSame(200, $response->getStatusCode());
+        $heatmap = AppHarness::json($response);
+        self::assertSame(['start_year' => 1996, 'end_year' => 2025], $heatmap['reference_period']);
+        self::assertSame(['year' => 2027, 'due' => 14], $heatmap['years'][48]);
+        // 5. März ist Stichtag Nummer 13; Referenz 4,0 °C aus dem Jahr 2000.
+        self::assertSame(50, $heatmap['current']['values'][48][12]);
+        self::assertEquals(10, $heatmap['current']['anomalies'][48][12]);
+        self::assertNull($heatmap['current']['anomalies'][48][13]);
+    }
+
+    public function testDistribution(): void
+    {
+        $response = $this->app->request('GET', '/api/v1/statistics/distribution');
+
+        self::assertSame(200, $response->getStatusCode());
+        $march = AppHarness::json($response)['current']['months'][2];
+        self::assertSame(4, $march['n']);
+        self::assertSame(-5, $march['min_tenths']);
+        self::assertSame(60, $march['max_tenths']);
+    }
+
+    public function testCompleteness(): void
+    {
+        $response = $this->app->request('GET', '/api/v1/statistics/completeness');
+
+        self::assertSame(200, $response->getStatusCode());
+        $completeness = AppHarness::json($response);
+        self::assertSame(2027, $completeness['years'][0]['year']);
+        self::assertSame(2, $completeness['years'][0]['readings']);
+        // Bis zum 14.03.2027: zwölf Stichtage im Januar und Februar, dazu der 5. und 10. März.
+        self::assertSame(14, $completeness['years'][0]['expected']);
+        self::assertCount(12, $completeness['years'][0]['missing']);
+        self::assertSame(1979, $completeness['years'][48]['year']);
     }
 
     public function testFrostAndHeat(): void

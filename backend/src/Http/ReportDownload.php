@@ -12,11 +12,6 @@ final class ReportDownload
 {
     public static function respond(ResponseInterface $response, ReportFile $file): ResponseInterface
     {
-        $response->getBody()->write($file->content);
-
-        return $response
-            ->withHeader('Content-Type', ReportFile::MIME_TYPE)
-            ->withHeader('Content-Disposition', 'attachment; filename="' . $file->fileName . '"')
-            ->withHeader('Cache-Control', 'no-store');
+        return FileDownload::respond($response, $file->fileName, ReportFile::MIME_TYPE, $file->content);
     }
 }

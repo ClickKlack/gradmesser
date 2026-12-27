@@ -13,6 +13,17 @@
   min-height: 0;
 }
 
+/* Desktop: Navigation links, die Seite nimmt die restliche Breite. */
+.app-shell--nav {
+  flex-direction: row;
+  align-items: flex-start;
+}
+
+.app-shell--nav > .page {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
 .page {
   display: flex;
   flex-direction: column;
@@ -59,6 +70,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  /* Abstand zwischen Symbol und Text; Knöpfe nur mit Text betrifft das nicht. */
+  gap: var(--space-12);
   border: 2px solid var(--color-primary);
   border-radius: var(--radius-small);
   background: var(--color-surface);
@@ -78,6 +91,11 @@
 .button--small {
   min-height: 4rem;
   padding: var(--space-8) var(--space-16);
+}
+
+.button--secondary .nav-icon {
+  width: 2rem;
+  height: 2rem;
 }
 
 .button--secondary {
@@ -303,7 +321,18 @@
   display: none;
 }
 
+/* Breite Tabellen scrollen in ihrer Karte, statt unter das Nachbarfeld zu laufen. */
+.table-scroll {
+  overflow-x: auto;
+  max-width: 100%;
+}
+
 @container stats (min-width: 64rem) {
+  /* Vergleiche haben breite Tabellen: Tabelle und Diagramm teilen sich die Breite. */
+  .stats-grid.compare-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
   .stats-grid {
     display: grid;
     grid-template-columns: minmax(30rem, 1fr) minmax(0, 2fr);
@@ -340,4 +369,96 @@
   height: 1.75rem;
   flex: none;
   accent-color: var(--color-primary);
+}
+
+/*
+ * Druckansicht (SPEC 8): A4 quer, damit breite Tabellen und Diagramme passen.
+ * Navigation und Bedienknöpfe fallen weg; gewählte Umschalter bleiben sichtbar,
+ * damit klar ist, welche Werte gedruckt sind.
+ */
+@media print {
+  @page {
+    size: A4 landscape;
+    margin: 12mm;
+  }
+
+  html,
+  body {
+    background: #ffffff;
+  }
+
+  body {
+    font-size: 11pt;
+  }
+
+  .side-nav,
+  .app-bar,
+  .export-bar,
+  .chart-image,
+  .page-header a,
+  a.button,
+  button:not([aria-pressed='true']),
+  select,
+  input {
+    display: none !important;
+  }
+
+  .app-shell,
+  .app-shell--nav {
+    display: block;
+  }
+
+  .page {
+    max-width: none;
+    min-height: 0;
+    padding: 0;
+    gap: 6mm;
+  }
+
+  /*
+   * Karten dürfen umbrechen: Eine Karte, die höher ist als der Rest der Seite,
+   * würde sonst ganz auf die nächste Seite rutschen und eine fast leere zurücklassen.
+   * Zusammen bleiben nur Überschrift und Inhalt, Tabellenzeilen und Diagramme.
+   */
+  .card {
+    padding: 0;
+  }
+
+  h1,
+  h2,
+  h3 {
+    break-after: avoid;
+  }
+
+  tr {
+    break-inside: avoid;
+  }
+
+  /*
+   * Alles zeigen, was am Schirm scrollt; feste Kopfzeilen sind auf Papier unnötig.
+   * Spalten nebeneinander werden untereinander gesetzt: So bekommt jedes Diagramm
+   * die volle Seitenbreite, auf die es beim Drucken gezogen wird.
+   */
+  .page * {
+    overflow: visible !important;
+    max-height: none !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-column: auto !important;
+    grid-row: auto !important;
+  }
+
+  .page thead,
+  .page th,
+  .page td {
+    position: static !important;
+  }
+
+  .data-table,
+  .grid {
+    font-size: 9pt;
+  }
+
+  .chart {
+    break-inside: avoid;
+  }
 }

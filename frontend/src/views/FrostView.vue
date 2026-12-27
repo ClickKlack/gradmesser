@@ -2,6 +2,7 @@
 import { ref } from 'vue';
 import { api } from '../api/client';
 import { FROST_KINDS, fetchFrostAndHeat, type FrostAndHeat, type FrostKind } from '../api/records';
+import ExportBar from '../components/ExportBar.vue';
 import PageHeader from '../components/PageHeader.vue';
 import { formatShortDate } from '../format';
 import { t } from '../i18n';
@@ -144,6 +145,7 @@ void load();
         </div>
       </section>
     </template>
+    <ExportBar />
   </div>
 </template>
 

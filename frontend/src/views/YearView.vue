@@ -4,6 +4,7 @@ import { api } from '../api/client';
 import { READING_FIELDS, type ReadingField } from '../api/history';
 import { fetchYearStatistics, type YearField, type YearStatistics } from '../api/statistics';
 import { yearChartOption } from '../charts/year-chart';
+import ExportBar from '../components/ExportBar.vue';
 import ChartView from '../components/ChartView.vue';
 import FieldChoice from '../components/FieldChoice.vue';
 import PageHeader from '../components/PageHeader.vue';
@@ -201,6 +202,7 @@ watch(
           <FieldChoice v-model="field" />
           <ChartView
             v-if="chartOption"
+            downloadable
             :option="chartOption"
             :label="t('yearChartLabel', { field: t(FIELD_KEYS[field]), year })"
             @point="point = $event"
@@ -219,7 +221,7 @@ watch(
                 <th scope="col" class="wide-only">{{ t('statsMin') }}</th>
                 <th scope="col" class="wide-only">{{ t('statsMax') }}</th>
                 <th scope="col">{{ t('monthUsualColumn') }}</th>
-                <th scope="col">
+                <th scope="col" data-export="skip">
                   <span class="visually-hidden">{{ t('dayOpen') }}</span>
                 </th>
               </tr>
@@ -245,5 +247,6 @@ watch(
         </section>
       </div>
     </div>
+    <ExportBar />
   </div>
 </template>

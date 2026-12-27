@@ -277,7 +277,7 @@ Diese Regeln gelten für alle Ansichten, die der Vater nutzt.
 | Knöpfe | mindestens 64 px hoch, Zifferntasten mindestens 72 × 64 px, Abstand mindestens 8 px |
 | Kontrast | Text mindestens 7:1 |
 | Hauptaktion | genau eine je Bildschirm, unten, volle Breite |
-| Navigation | sichtbare, beschriftete Knöpfe; kein Hamburger-Menü, keine Symbole ohne Text |
+| Navigation | sichtbare, beschriftete Knöpfe mit einem schlichten Symbol vor dem Text; kein Hamburger-Menü, keine Symbole ohne Text |
 | Gesten | keine Funktion nur per Wischen, langem Drücken oder Doppeltipp |
 | Meldungen | bleiben stehen, bis sie bestätigt werden; keine verschwindenden Hinweise |
 | Sprache | deutsch, Alltagsworte: „Übertragen“ statt „Synchronisieren“ |
@@ -393,10 +393,10 @@ Der Monitor des Vaters hat **2560 × 1080 px**. Die Oberfläche nutzt die **voll
 
 | Spalte | Breite | Inhalt |
 |---|---|---|
-| 1 Navigation | etwa 240 px | Symbol, Name, alle Ansichten als beschriftete Knöpfe, immer sichtbar |
+| 1 Navigation | etwa 240 px | Symbol, Name, die Hauptansichten als beschriftete Knöpfe mit Symbol vor dem Text, immer sichtbar: Übersicht, Zahlentabellen, Ein Tag, Dieser Monat, Dieses Jahr, Rekorde, Frost und Hitze, Mehr Auswertungen, Einstellungen; ganz unten Über Gradmesser mit der Version |
 | 2 Hauptbereich | restliche Breite | oben Jahresverlauf mit Umschaltern, darunter „Alle Monate seit 1979“ |
-| 3 Aktuelles | etwa 380 px | letzte Ablesung, laufender Monat, Jahresmittel bisher |
-| 4 Überblick | etwa 380 px | Rekorde, Frost und Hitze je Jahr |
+| 3 Aktuelles | etwa 380 px | Ablesestatus mit dem Knopf zum Eintragen, letzte Ablesung, laufender Monat, Jahresmittel bisher |
+| 4 Überblick | etwa 380 px | Rekorde (drei höchste HT, drei tiefste NT), Frost und Hitze der letzten zehn Jahre |
 
 - **Alle Monate seit 1979:** 48 Jahre als Spalten, 12 Monate als Zeilen. Die Farbe zeigt die mittlere Slot-Abweichung des Monats vom Referenzzeitraum, von Blau (kälter) über neutral bis Rostbraun (wärmer), begrenzt bei ±6 °C. Monate mit weniger als drei Werten bleiben weiß. Zeigen oder Antippen nennt Monat, Jahr und Abweichung in Klartext. Die Umschalter für Stichtag, NT und HT gelten für beide Diagramme.
 - **Jahresmittel bisher:** Der Vorjahreswert umfasst nur dieselben Stichtage, sonst wäre der Vergleich verzerrt.
@@ -420,7 +420,7 @@ Der Monitor des Vaters hat **2560 × 1080 px**. Die Oberfläche nutzt die **voll
 
 1. Symbol, Name und Version: „Version 1.9.0 vom 14. März 2027“, darunter klein das Commit-Kürzel
 2. **Was ist das?** „Gradmesser sammelt Temperaturen, die seit 1979 an festen Tagen von Hand abgelesen werden: sechsmal im Monat, immer der aktuelle, der tiefste und der höchste Wert. Die App ersetzt den Zettel und macht die Reihe über alle Jahre vergleichbar.“
-3. Genau dieser Satz: **„Made with ❤️ für Papa.“**
+3. Genau dieser Satz: **„Made with ❤️ für Wolfgang.“**
 4. **Was ist neu?** Die letzten fünf Einträge aus `CHANGELOG.md` in Alltagssprache
 5. **Quellen**
 6. **Quellcode:** Verweis zum Git-Repository, bezogen auf die laufende Version
@@ -503,7 +503,7 @@ Der Monitor des Vaters hat **2560 × 1080 px**. Die Oberfläche nutzt die **voll
 **Startseite der Auswertung**
 
 - Handy: fünf große Knöpfe: *Ein Tag*, *Dieser Monat*, *Dieses Jahr*, *Rekorde*, *Frost und Hitze*. Darunter „Mehr Auswertungen“.
-- Desktop: Übersicht nach 6.4
+- Desktop: Übersicht nach 6.4. Sie ist dort zugleich die Startseite „/“.
 
 ### 7.4 Diagramme
 
@@ -594,7 +594,7 @@ Der Vater stöbert gern in seinen Zahlen, wie bisher in Excel. Die Tabellen sind
 - Zeigen auf eine Zelle hebt Zeile und Jahr hervor. Eine feste Zeile über der Tabelle nennt den Wert im Klartext: „Juli 2010: Durchschnitt 22,4 °C aus 6 Ablesungen, üblich 21,9 °C“ (Beispielwerte).
 - Pfeiltasten bewegen die Markierung. Enter oder Klick öffnet die Einzelwerte: aus T1 den Monat (A2), aus T2 den Stichtag (A1). „Zurück“ führt an dieselbe Stelle.
 - Klick auf eine Jahreszahl öffnet das Jahr (A3).
-- **Kopieren** legt die Tabelle so in die Zwischenablage, dass sie sich in Excel einfügen lässt. **Als Excel speichern** exportiert genau die angezeigte Tabelle.
+- **Kopieren** legt die Tabelle so in die Zwischenablage, dass sie sich in Excel einfügen lässt. **Als Excel** unter der Tabelle exportiert genau die angezeigte Tabelle (8).
 - Die gewählten Umschalter bleiben je Gerät gespeichert.
 - Es wird nichts versehentlich geändert: Die Tabellen sind nur zum Lesen. Ändern geht über den geöffneten Stichtag.
 
@@ -619,6 +619,13 @@ Der Vater stöbert gern in seinen Zahlen, wie bisher in Excel. Die Tabellen sind
 - Filter: Zeitraum, Messgröße
 - Auf dem Handy öffnet der Export den Teilen-Dialog, sonst den Download.
 - Texte in Exporten, die mit `=`, `+`, `-` oder `@` beginnen, werden als Text geschrieben.
+
+**Wo die Exporte liegen**
+
+- **Daten exportieren** ist eine eigene Seite: Jahre von bis und Werte wählen, darunter die Knöpfe „Als CSV-Datei“ und „Als Excel-Liste“. Erreichbar unter „Auswertung“ und „Mehr Auswertungen“.
+- Unter jeder Auswertung steht eine Knopfzeile mit **Als Excel** (genau die angezeigten Tabellen, je Tabelle ein Blatt) und **Drucken** (Druckansicht A4 quer, ohne Navigation und Bedienknöpfe). Ohne Tabelle, etwa bei der Heatmap, gibt es nur „Drucken“.
+- Unter jedem Diagramm einer Auswertung steht **Als Bild**: ein PNG mit dem Namen des Diagramms als Titel.
+- Der JSON-Export liegt im Admin-Bereich unter „Umzug und Sicherung“. Er enthält Ablesungen, Änderungsverlauf und Einstellungen, aber keine Zugänge, Geräte oder Push-Anmeldungen.
 
 ---
 
@@ -791,10 +798,13 @@ JSON unter `/api/v1`. Temperaturen als ganze Zehntel, Datumswerte im ISO-Format.
 | DELETE | `/readings/{date}` | nur Admin |
 | GET | `/settings` | Einstellungen, etwa die Ablesezeit |
 | PUT | `/settings/target-time` | Ablesezeit ändern |
+| PUT | `/settings/analysis` | Referenzzeitraum und Schwellwert ändern |
 | POST, DELETE | `/push/subscription` | Erinnerung ein- und ausschalten |
 | GET | `/statistics/{view}` | Auswertungen A1–A15 |
 | GET | `/tables/{view}?metric=&statistic=&from=&to=` | Zahlentabellen T1–T3 |
-| GET | `/export/{format}` | Exporte |
+| GET | `/export/csv`, `/export/xlsx` mit `?from=&to=&fields=` | Datenexport als CSV oder gewohnte Liste |
+| GET | `/export/json` | vollständige Daten, nur Admin |
+| POST | `/export/table` | Excel der aktuellen Ansicht aus den angezeigten Tabellen |
 | GET | `/maintenance/read/{resource}` | Lesezugriff für Wartung, eigener Leseschlüssel |
 | POST | `/maintenance/plans` | Korrektur prüfen, liefert Vorher/Nachher; Leseschlüssel genügt |
 | POST | `/maintenance/plans/{hash}/apply` | geprüfte Korrektur ausführen, eigener Schreibschlüssel |
@@ -847,7 +857,7 @@ Die Sollwerte stehen in `local/reference-values.md`: 13.1 Import, 13.2 Grundkenn
 - [ ] Eine kopierte Tabelle landet in Excel als Zahlen in den richtigen Zellen.
 - [ ] Mit dem Leseschlüssel ist kein Schreiben möglich. Kein Lesebefehl liefert Token, Hashes oder vollständige Mailadressen.
 - [ ] Ein abgelaufener, bereits ausgeführter oder veränderter Plan wird abgelehnt. Schlägt eine Änderung fehl, bleibt der ganze Plan ohne Wirkung.
-- [ ] Die Über-Seite enthält Erklärung, den Satz „Made with ❤️ für Papa.“, alle Quellen und den Verweis zum Git.
+- [ ] Die Über-Seite enthält Erklärung, den Satz „Made with ❤️ für Wolfgang.“, alle Quellen und den Verweis zum Git.
 - [ ] Version in App, `/status`, `VERSION` und Git-Tag sind identisch.
 - [ ] Jede ausgelieferte Bibliothek steht mit Lizenz auf der Über-Seite.
 - [ ] Bei 1920, 1366 und 1100 px Breite ist nichts abgeschnitten und nichts überlappt.
@@ -944,6 +954,14 @@ Die Coding-KI kann Produktionsdaten lesen und nach ausdrücklicher Freigabe korr
 - Desktop-Zielauflösung ist 2560 × 1080 px, volle Breite nach 6.4.
 - Vergleichsstation ist die nächstgelegene DWD-Station, festgelegt in den Einstellungen.
 - Beide Mittelwertspalten der Excel-Liste umfassen alle Jahre.
+- Referenzzeitraum und Schwellwert für belastbare Jahre stehen in den Einstellungen und gelten für alle Geräte und Auswertungen. Vater und Admin dürfen sie ändern. Der Zeitraum liegt zwischen 1979 und dem letzten abgeschlossenen Jahr und umfasst mindestens 10 Jahre.
+- Eine Jahreszeit zählt für Ranglisten mit demselben Anteil an Stichtagen wie ein Jahr, aufgerundet: bei 58 von 72 also ab 15 von 18. Ein Monat über die Jahre (A6) zählt wie in den Zahlentabellen ab 3 Werten.
+- Einzige Ausnahme von „keine Symbole ohne Text“ (6.1): Der Knopf „Einstellungen“ oben rechts im Kopf der Handy-Ansicht zeigt nur das Symbol, damit er nicht zu präsent ist. Er bleibt 64 × 64 px groß und heißt für Bildschirmleser „Einstellungen“.
+- Am Desktop ist die Übersicht nach 6.4 die Startseite „/“. Der Ablesestatus mit dem Knopf zum Eintragen steht dort unter „Aktuelles“. Das Jahresmittel bisher wird mit dem Vorjahr nur über Stichtage verglichen, die in beiden Jahren einen Wert haben.
+- Exporte nach 8: Datenexport auf einer eigenen Seite, je Auswertung eine sichtbare Knopfzeile „Als Excel“ und „Drucken“, „Als Bild“ unter jedem Diagramm. Die ganze Excel-Liste gibt es nur noch auf der Exportseite; „Als Excel“ bei den Zahlentabellen speichert die angezeigte Tabelle.
+- Die Navigation am Desktop zeigt nur die Hauptansichten, damit sie mit Knöpfen nach 6.1 ohne Scrollen passt. Die übrigen Auswertungen stehen unter „Mehr Auswertungen“.
+- Heatmap (A9): Die Farbe reicht wie in 6.4 von Blau über Grau zu Rostbraun, bei der Abweichung begrenzt auf ±6 °C, beim Wert auf ±25 °C um 0 °C. Lücken sind schraffiert, Stichtage, die noch kommen, bleiben leer.
+- Verteilung (A13) umfasst alle Jahre. Der Boxplot zeigt den Kasten vom unteren bis zum oberen Viertel mit dem Median und Antennen bis zum tiefsten und höchsten Wert, ohne eigene Ausreißer. Das Histogramm hat Klassen zu 1 °C.
 - Zahlentabellen mit Jahren als Spalten sind eine eigene Hauptansicht. Monatswert ist standardmäßig der Durchschnitt.
 - Code, Datenbank und Schnittstelle sind englisch, Kommentare und Oberfläche deutsch.
 - Entwickelt wird in gebündelten Branches. Jeder Commit braucht grüne Tests und einen Smoke-Test durch den Menschen. Eine eigene Versionsnummer gibt es je Auslieferung, nicht je Commit.

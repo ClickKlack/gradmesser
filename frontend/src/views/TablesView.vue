@@ -14,6 +14,7 @@ import {
   type YearTable,
 } from '../api/tables';
 import { readingDatesOfMonth } from '../calendar';
+import ExportBar from '../components/ExportBar.vue';
 import ChoiceGroup from '../components/ChoiceGroup.vue';
 import NumberTable from '../components/NumberTable.vue';
 import PageHeader from '../components/PageHeader.vue';
@@ -391,9 +392,6 @@ watch(
           {{ t('tablesCopy') }}
         </button>
         <!-- Ein normaler Link: Der Browser lädt die Datei mit der Anmeldung des Geräts herunter. -->
-        <a class="button button--small" href="/api/v1/report" download data-test="excel">
-          {{ t('tablesExcel') }}
-        </a>
         <p v-if="copyState" role="status" data-test="copy-state">
           {{ copyState === 'copied' ? t('tablesCopied') : t('tablesCopyFailed') }}
         </p>
@@ -507,6 +505,7 @@ watch(
         </p>
       </div>
     </template>
+    <ExportBar />
   </div>
 </template>
 

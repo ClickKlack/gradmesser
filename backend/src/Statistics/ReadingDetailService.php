@@ -6,14 +6,17 @@ namespace Gradmesser\Statistics;
 
 use Gradmesser\Calendar\ReadingDate;
 use Gradmesser\Repository\ReadingRepository;
+use Gradmesser\Settings\AnalysisSetting;
 
 /**
  * Ein Stichtag mit Werten, Zeitraum und Vergleich über alle Jahre (A1, SPEC 7.3).
  */
 final class ReadingDetailService
 {
-    public function __construct(private readonly ReadingRepository $readings)
-    {
+    public function __construct(
+        private readonly ReadingRepository $readings,
+        private readonly AnalysisSetting $analysis,
+    ) {
     }
 
     /**
@@ -34,7 +37,7 @@ final class ReadingDetailService
                 // Fehlt die vorige Ablesung, decken NT und HT womöglich einen längeren Zeitraum ab (SPEC 4).
                 'previous_missing' => $this->readings->findByDate($previous->toDateString()) === null,
             ],
-            'figures' => SlotDetail::figures($date->year, $slot, ReferencePeriod::default()),
+            'figures' => SlotDetail::figures($date->year, $slot, $this->analysis->referencePeriod()),
             'years' => SlotDetail::years($slot),
         ];
     }

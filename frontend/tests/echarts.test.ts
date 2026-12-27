@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest';
+import { boxplotOption, histogramOption } from '../src/charts/distribution-chart';
 import { init } from '../src/charts/echarts';
+import { heatmapChartOption } from '../src/charts/heatmap-chart';
+import { monthMapOption } from '../src/charts/month-map-chart';
 import { yearChartOption } from '../src/charts/year-chart';
 import { yearsChartOption } from '../src/charts/years-chart';
+import { distributionData } from './support/analysis-data';
 
 describe('ECharts mit den geladenen Teilen', () => {
   it('zeichnet den Verlauf als SVG mit Linie und Mittel', () => {
@@ -95,3 +99,67 @@ interface StackModel {
     };
   };
 }
+
+describe('Heatmap und Verteilung mit echtem ECharts', () => {
+  it('zeichnet Zellen, Lücken und die Farbskala', () => {
+    const element = document.createElement('div');
+    const chart = init(element, undefined, { renderer: 'svg', width: 1200, height: 200 });
+    chart.setOption(
+      heatmapChartOption({
+        rows: [
+          { year: 2026, due: 72, cells: Array.from({ length: 72 }, (_, i) => (i % 2 ? i : null)) },
+        ],
+        mode: 'anomaly',
+        monthLabels: Array.from({ length: 12 }, (_, i) => `M${i + 1}`),
+        coldLabel: 'kälter',
+        warmLabel: 'wärmer',
+      }),
+    );
+
+    expect(element.querySelector('svg')).not.toBeNull();
+    expect(element.textContent).toContain('wärmer');
+    expect(element.textContent).toContain('M12');
+    chart.dispose();
+  });
+
+  it('zeichnet Boxplot und Histogramm', () => {
+    const element = document.createElement('div');
+    const chart = init(element, undefined, { renderer: 'svg', width: 600, height: 300 });
+    chart.setOption(
+      boxplotOption({
+        months: distributionData().current.months,
+        field: 'current',
+        monthLabels: Array.from({ length: 12 }, (_, i) => `M${i + 1}`),
+      }),
+    );
+    expect(element.querySelector('svg path')).not.toBeNull();
+    chart.setOption(
+      histogramOption({
+        bins: [{ from_tenths: -10, count: 3 }],
+        field: 'min',
+        countLabel: 'Anzahl',
+      }),
+      true,
+    );
+    expect(element.textContent).toContain('Anzahl');
+    chart.dispose();
+  });
+
+  it('zeichnet „Alle Monate seit 1979“', () => {
+    const element = document.createElement('div');
+    const chart = init(element, undefined, { renderer: 'svg', width: 1200, height: 400 });
+    chart.setOption(
+      monthMapOption({
+        years: [1979, 1980],
+        rows: [Array.from({ length: 12 }, (_, i) => i * 5), Array.from({ length: 12 }, () => null)],
+        monthLabels: Array.from({ length: 12 }, (_, i) => `M${i + 1}`),
+        coldLabel: 'kälter',
+        warmLabel: 'wärmer',
+      }),
+    );
+
+    expect(element.textContent).toContain('M12');
+    expect(element.textContent).toContain('1980');
+    chart.dispose();
+  });
+});

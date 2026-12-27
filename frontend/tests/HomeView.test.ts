@@ -73,6 +73,12 @@ describe('HomeView', () => {
 
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'Date'] });
+    // Handy-Ansicht; die Übersicht am Desktop prüft HomeDesktop.test.ts.
+    vi.stubGlobal('matchMedia', () => ({
+      matches: false,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }));
     // 15:55 Uhr in Berlin (Winterzeit, UTC+1).
     vi.setSystemTime(new Date('2026-12-20T14:55:00Z'));
     vi.mocked(fetchDueStatus).mockReset();
@@ -86,7 +92,18 @@ describe('HomeView', () => {
     });
   });
 
-  afterEach(() => vi.useRealTimers());
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it('zeigt Symbole vor „Frühere Werte“ und „Auswertung“', async () => {
+    const wrapper = await render();
+
+    expect(wrapper.get('[data-test="history"] svg').attributes('data-icon')).toBe('history');
+    expect(wrapper.get('[data-test="analysis"] svg').attributes('data-icon')).toBe('analysis');
+    expect(wrapper.get('[data-test="history"]').text()).toBe('Frühere Werte');
+  });
 
   it('legt die letzten 24 Monate für unterwegs ab', async () => {
     vi.mocked(fetchReadings).mockResolvedValue([

@@ -23,7 +23,7 @@ defineProps<{ title: string; columns: string[]; rows: RankRow[]; name: string }>
           <th scope="col">{{ t('recordsRank') }}</th>
           <th scope="col">{{ t('recordsDate') }}</th>
           <th v-for="column in columns" :key="column" scope="col">{{ column }}</th>
-          <th scope="col">
+          <th scope="col" data-export="skip">
             <span class="visually-hidden">{{ t('dayOpen') }}</span>
           </th>
         </tr>

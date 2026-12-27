@@ -34,7 +34,15 @@ vi.mock('../src/charts/echarts', () => ({ init: () => chart }));
 const figure: Figure = {
   value: 59,
   previous_year: 0,
-  reference: { start_year: 1996, end_year: 2025, mean_tenths: 11.6667, median_tenths: 10, n: 28 },
+  reference: {
+    start_year: 1996,
+    end_year: 2025,
+    mean_tenths: 11.6667,
+    median_tenths: 10,
+    p10_tenths: -15.4,
+    p90_tenths: 42,
+    n: 28,
+  },
   rank: { warm: 2, n: 41 },
   warmest: { tenths: 98, years: [2015, 2019] },
   coldest: { tenths: -120, years: [1996] },
@@ -200,15 +208,23 @@ describe('DayView', () => {
     expect(rows[1]).toBe('Vor einem Jahr|0,0|0,0|–');
     expect(rows[2]).toBe('Mittel 1996–2025|1,2|1,2|1,2');
     expect(rows[3]).toBe('Median 1996–2025|1,0|1,0|1,0');
-    expect(rows[4]).toBe('Jahre im Mittel|28|28|28');
-    expect(rows[5]).toBe('Rang nach Wärme|2 von 41|–|–');
-    expect(rows[6]).toBe('Wärmster|9,8 2015, 2019|–|9,8 2015, 2019');
-    expect(rows[7]).toBe('Kältester|\u221212,0 1996|–|\u221212,0 1996');
+    expect(rows[4]).toBe('Meist zwischen|\u22121,5 bis 4,2|\u22121,5 bis 4,2|\u22121,5 bis 4,2');
+    expect(rows[5]).toBe('Jahre im Mittel|28|28|28');
+    expect(rows[6]).toBe('Rang nach Wärme|2 von 41|–|–');
+    expect(rows[7]).toBe('Wärmster|9,8 2015, 2019|–|9,8 2015, 2019');
+    expect(rows[8]).toBe('Kältester|\u221212,0 1996|–|\u221212,0 1996');
     expect(wrapper.text()).toContain('Alle Werte in °C');
   });
 
   it('zeigt fehlendes Mittel als Strich', async () => {
-    const empty = { ...figure.reference, mean_tenths: null, median_tenths: null, n: 0 };
+    const empty = {
+      ...figure.reference,
+      mean_tenths: null,
+      median_tenths: null,
+      p10_tenths: null,
+      p90_tenths: null,
+      n: 0,
+    };
     vi.mocked(fetchReadingDetail).mockResolvedValue({
       ...detail,
       figures: {
@@ -220,6 +236,7 @@ describe('DayView', () => {
     const rows = (await render()).wrapper.findAll('[data-test="figures"] tbody tr');
 
     expect(rows[2]?.findAll('td').map((cell) => cell.text())).toEqual(['–', '–', '–']);
+    expect(rows[4]?.findAll('td').map((cell) => cell.text())).toEqual(['–', '–', '–']);
   });
 
   it('zeigt den Verlauf als Diagramm und Tabelle, neuestes Jahr zuerst', async () => {

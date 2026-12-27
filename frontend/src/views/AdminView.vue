@@ -18,6 +18,7 @@ import {
 import { logout } from '../api/session';
 import PageHeader from '../components/PageHeader.vue';
 import PairingCodePanel from '../components/PairingCodePanel.vue';
+import DataExportCard from '../components/DataExportCard.vue';
 import MailCard from '../components/MailCard.vue';
 import ReportCard from '../components/ReportCard.vue';
 import TasksCard from '../components/TasksCard.vue';
@@ -201,6 +202,7 @@ onUnmounted(() => stopWatching?.());
     <TasksCard />
     <MailCard />
     <ReportCard />
+    <DataExportCard />
 
     <button type="button" class="button button--small logout" @click="signOut">
       {{ t('adminLogout') }}
