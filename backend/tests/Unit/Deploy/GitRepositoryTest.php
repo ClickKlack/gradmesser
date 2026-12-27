@@ -73,4 +73,14 @@ final class GitRepositoryTest extends TestCase
         self::assertSame(['0001_a', '0002_b'], $git->migrationsAt('abc'));
         self::assertNull($git->migrationsAt('unbekannt'));
     }
+
+    public function testResolvesTreeOfACommit(): void
+    {
+        $git = new GitRepository(new ScriptedRunner([
+            'git rev-parse --verify --quiet v1.0.0^{tree}' => new CommandResult(0, "t123\n"),
+        ]));
+
+        self::assertSame('t123', $git->tree('v1.0.0'));
+        self::assertNull($git->tree('unbekannt'));
+    }
 }

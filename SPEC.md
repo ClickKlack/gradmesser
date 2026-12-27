@@ -902,7 +902,7 @@ Die Sollwerte stehen in `local/reference-values.md`: 13.1 Import, 13.2 Grundkenn
 6. **Kontrollieren:** Statusseite abrufen, Version und Commit vergleichen, Ergebnis melden
 
 - `bin/deploy-check` ist ein eigener Befehl für Schritt 1 und 2. Er zeigt Version, Änderungen seit dem letzten Deployment, anstehende Migrationen und die Dateiliste, ohne auf dem Server etwas zu ändern.
-- `bin/deploy <commit>` verlangt den geprüften Commit als Argument und bricht ab, wenn der Arbeitsstand davon abweicht. Beim ersten Deployment kommt `--first` dazu: Dann gibt es noch keine Sicherung, und `local/config.php` muss auf dem Server schon liegen.
+- `bin/deploy <commit>` verlangt den geprüften Commit als Argument, in der Regel den Tag der Version, und bricht ab, wenn die Dateien des Arbeitsstands davon abweichen. Verglichen wird der Dateibaum, weil auf `main` der Merge-Commit steht und der Tag auf dem Versionscommit. Beim ersten Deployment kommt `--first` dazu: Dann gibt es noch keine Sicherung, und `local/config.php` muss auf dem Server schon liegen.
 - `--rollback` stellt die vorige Programmversion wieder her, frühestens 0.9.0. Mit `--restore-db` spielt es nach Eingabe von „ja“ auch die Sicherung vom letzten Deployment zurück; ohne bleibt die Datenbank, wie sie ist.
 - Bis zum Setzen des Aktualisierungsmodus ändert das Skript nichts auf dem Server. Scheitert die Sicherung, hebt es den Modus wieder auf. Scheitern Hochladen oder Migration, bleibt er stehen, damit niemand einen halben Stand benutzt.
 - Konfiguration, Datenbank und Sicherungen auf dem Server werden nie überschrieben oder gelöscht.

@@ -25,6 +25,8 @@ final class PreflightTest extends TestCase
             'git rev-parse --abbrev-ref HEAD' => new CommandResult(0, "main\n"),
             'git status --porcelain' => new CommandResult(0, ''),
             'git rev-parse --verify --quiet HEAD^{commit}' => new CommandResult(0, self::REVISION . "\n"),
+            'git rev-parse --verify --quiet HEAD^{tree}' => new CommandResult(0, "tree1\n"),
+            'git rev-parse --verify --quiet ' . self::REVISION . '^{tree}' => new CommandResult(0, "tree1\n"),
             'git rev-parse --verify --quiet refs/tags/v0.9.0^{commit}' => new CommandResult(0, self::REVISION . "\n"),
         ];
     }
@@ -58,7 +60,7 @@ final class PreflightTest extends TestCase
         self::assertSame([
             "  ✓ Auf main\n",
             "  ✓ Arbeitsstand sauber\n",
-            "  ✓ Arbeitsstand ist der Commit aaaaaaa\n",
+            "  ✓ Arbeitsstand entspricht dem Commit aaaaaaa\n",
             "  ✓ Tag v0.9.0 zeigt auf diesen Commit\n",
             "  ✓ Version 0.9.0 höher als auf dem Server: Server hat 0.8.0\n",
             "  ✓ Backend-Prüfungen grün (composer check)\n",
@@ -90,7 +92,7 @@ final class PreflightTest extends TestCase
         self::assertSame([
             "  ✗ Auf main: aktuell bundle/x\n",
             "  ✗ Arbeitsstand sauber\n",
-            "  ✗ Arbeitsstand ist der Commit aaaaaaa\n",
+            "  ✗ Arbeitsstand entspricht dem Commit aaaaaaa\n",
             "  ✗ Tag v0.9.0 zeigt auf diesen Commit: Tag fehlt\n",
             "  ✗ Version 0.9.0 höher als auf dem Server: Server hat 0.9.0\n",
             "  ✗ Backend-Prüfungen grün (composer check)\n",
@@ -106,5 +108,42 @@ final class PreflightTest extends TestCase
         $checks = self::preflight($runner)->run(self::release(), null);
 
         self::assertContains("  ✗ Tag v0.9.0 zeigt auf diesen Commit\n", self::lines($checks));
+    }
+
+    public function testMergeCommitWithSameFilesMatchesTheTaggedCommit(): void
+    {
+        // Auf main steht der Merge-Commit, der Tag auf dem Versionscommit; die Dateien sind gleich.
+        $runner = new ScriptedRunner(self::greenGit());
+        $runner->captures['git rev-parse --verify --quiet HEAD^{commit}'] = new CommandResult(0, "mmmm\n");
+        $runner->captures['git rev-parse --verify --quiet HEAD^{tree}'] = new CommandResult(0, "tree1\n");
+        $revisionTree = 'git rev-parse --verify --quiet ' . self::REVISION . '^{tree}';
+        $runner->captures[$revisionTree] = new CommandResult(0, "tree1\n");
+
+        $checks = self::preflight($runner)->run(self::release(), null);
+
+        self::assertContains("  ✓ Arbeitsstand entspricht dem Commit aaaaaaa\n", self::lines($checks));
+    }
+
+    public function testDifferentFilesDoNotMatch(): void
+    {
+        $runner = new ScriptedRunner(self::greenGit());
+        $runner->captures['git rev-parse --verify --quiet HEAD^{tree}'] = new CommandResult(0, "tree2\n");
+        $revisionTree = 'git rev-parse --verify --quiet ' . self::REVISION . '^{tree}';
+        $runner->captures[$revisionTree] = new CommandResult(0, "tree1\n");
+
+        $checks = self::preflight($runner)->run(self::release(), null);
+
+        self::assertContains("  ✗ Arbeitsstand entspricht dem Commit aaaaaaa\n", self::lines($checks));
+    }
+
+    public function testUnknownTreesDoNotMatch(): void
+    {
+        $runner = new ScriptedRunner(self::greenGit());
+        unset($runner->captures['git rev-parse --verify --quiet HEAD^{tree}']);
+        unset($runner->captures['git rev-parse --verify --quiet ' . self::REVISION . '^{tree}']);
+
+        $checks = self::preflight($runner)->run(self::release(), null);
+
+        self::assertContains("  ✗ Arbeitsstand entspricht dem Commit aaaaaaa\n", self::lines($checks));
     }
 }
