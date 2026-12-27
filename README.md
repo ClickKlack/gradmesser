@@ -83,11 +83,49 @@ Andere Dateien: `--file=<xlsx>`, `--times=<csv>`. Ein erneuter Import überschre
 
 Der Referenztest (`backend/tests/Reference`) prüft den Import gegen `local/reference-values.md` und wird übersprungen, wenn die Dateien fehlen, etwa in der CI.
 
+## Cron und Sicherung
+
+Es gibt genau einen Cron-Eintrag. `bin/cron.php` prüft selbst, was fällig ist, und endet sofort, wenn nichts zu tun ist. Fälligkeit gilt in Berliner Zeit, unabhängig von der Zeitzone des Servers.
+
+```sh
+*/15 * * * * php /pfad/zu/gradmesser/bin/cron.php   # Standard
+45 * * * *   php /pfad/zu/gradmesser/bin/cron.php   # Ersatz, wenn nur stündlich möglich
+```
+
+Kann der Hoster nur URLs aufrufen: `cron_token` in `local/config.php` setzen und `https://<adresse>/api/v1/cron?token=<token>` aufrufen lassen. Ohne Token gibt es diesen Weg nicht.
+
+Die Sicherung läuft täglich ab 03:00 per `VACUUM INTO` in den Ordner `backup_path` (`gradmesser-JJJJ-MM-TT.sqlite`). Aufbewahrt werden die 30 neuesten Tage und für die 12 neuesten Monate jeweils der erste Stand des Monats. Den Stand aller Aufgaben zeigt Einstellungen, Verwaltung. Dort steht auch eine Warnung, wenn der Cron seit mehr als zwei Stunden nicht gelaufen ist. Fehlgeschlagene Aufgaben werden frühestens nach einer Stunde wiederholt, höchstens dreimal am Tag.
+
+Zurückspielen, am besten während niemand die App benutzt:
+
+```sh
+bin/restore <ordner>/gradmesser-2027-01-10.sqlite         # zeigt nur, was passiert
+bin/restore <ordner>/gradmesser-2027-01-10.sqlite --yes   # spielt zurück
+```
+
+Vorher wird die Sicherung geprüft und der aktuelle Stand als `before-restore-….sqlite` im selben Ordner abgelegt.
+
+## Mail
+
+Der Versand läuft per SMTP mit PHPMailer, immer verschlüsselt. Die Zugangsdaten stehen in `local/config.php` (Schlüssel `mail_*` und `admin_email`, siehe `config.example.php`). Ohne `mail_host` ist der Mailversand aus. Zum Entwickeln einen lokalen Mailfänger wie Mailpit nutzen, nie einen echten Zugang: `'mail_host' => '127.0.0.1'`, `'mail_port' => 1025`, `'mail_encryption' => 'none'`, Benutzer und Passwort leer. Unverschlüsselt und ohne Anmeldung geht es nur auf dem eigenen Rechner. Ist er halb eingerichtet, startet die App nicht und nennt die fehlenden Schlüssel. Unter Einstellungen, Verwaltung verschickt „Testmail senden“ eine Mail an `admin_email` und zeigt bei einem Fehler den Grund. Bei jeder neuen Kopplung bekommt der Admin eine kurze Mail; schlägt sie fehl, ist das Gerät trotzdem gekoppelt und der Fehler steht im Log.
+
+## Erinnerungen
+
+Push mit VAPID über `minishlink/web-push`. Einmal je Installation `bin/generate-vapid-keys` ausführen und die ausgegebenen Zeilen in `local/config.php` eintragen. Ohne `vapid_public_key` ist Push aus. Eingeschaltet wird je Gerät unter Einstellungen, Erinnerung; danach kommt sofort eine Testnachricht. Nach der Kopplung bietet die Startseite das Einschalten einmal an. Erinnerungen gehen nur an Geräte des Ablesers. Dort lassen sich auch beide Erinnerungen einzeln abschalten, der Vorlauf (15, 30, 45 oder 60 Minuten, im Takt des Crons) und die Uhrzeit der zweiten (12:00 bis 20:45 Uhr) einstellen. Push braucht den Service Worker, lokal also `bin/dev-server --preview`. Die Nachrichten laufen immer über den Push-Dienst des Browsers.
+
+Verschickt werden die Erinnerungen vom Cron (siehe oben, ein Lauf muss ins Fenster fallen): an Stichtagen ohne eingetragene Werte vor der Ablesezeit und ab der eingestellten Uhrzeit bis 21:00 Uhr, je Gerät nur einmal. Abgelaufene Anmeldungen werden entfernt, beim nächsten Öffnen bietet die App das Einschalten wieder an. Zum Ausprobieren schickt `bin/send-reminder before` (oder `after`, wahlweise mit `--date=JJJJ-MM-TT`) sofort eine Erinnerung an alle Geräte des Ablesers, ohne Zeitfenster und ohne Vermerk.
+
+## Monatsliste
+
+Die gewohnte Excel-Liste (Blätter `Sichtag`, `nT`, `hT`) wird im Code nachgebaut, es gibt keine Vorlagendatei. Bei den Zahlentabellen lädt „Excel-Liste herunterladen“ den Stand von heute (`GET /api/v1/report`). Unter Verwaltung, Monatsliste lädt der Admin die Liste für einen gewählten Monat, wie sie verschickt wird; sie enthält alle Werte bis zu dessen Ende. Weicht der echte Ablesetag vom Stichtag ab, ist der Wert auf allen drei Blättern hellgelb hinterlegt und trägt einen Kommentar „Abgelesen am …“; der 29. Februar bleibt hellblau und bekommt den Kommentar „29. Februar“. Ein Referenztest vergleicht sie mit der Originaldatei in `local/`, falls vorhanden.
+
+Am Anfang jedes Monats verschickt der Cron die Liste des Vormonats per Mail (ab 07:00 Uhr, sobald alle sechs Stichtage erfasst sind, spätestens am 5. auch unvollständig). Die Adresse tragen Ableser oder Admin in den Einstellungen bzw. der Verwaltung ein; ohne Adresse oder ohne Mailversand wird nichts verschickt. Je Monat geht genau eine automatische Mail raus, nach einem Fehler gibt es einen neuen Versuch pro Tag, höchstens fünf. In der Verwaltung zeigt die Karte Monatsliste den Stand und bietet „Jetzt senden“ bzw. „Erneut senden“. Lokal landen die Mails in Mailpit.
+
 ## Versionen
 
 Einzige Quelle ist die Datei `VERSION`. Eine neue Nummer gibt es je Auslieferung: Der letzte Commit eines Bündels erhöht sie genau einmal, bekommt einen Eintrag in `CHANGELOG.md` und automatisch den Tag `v<Version>`. Zwischencommits lassen `VERSION` unverändert und beginnen ohne Nummer. Einzelheiten in [CLAUDE.md](CLAUDE.md), Kapitel 6.
 
-Deployment, Cron-Eintrag und Rücksicherung folgen mit den jeweiligen Etappen.
+Das Deployment folgt in einer späteren Etappe.
 
 ## Lizenz
 

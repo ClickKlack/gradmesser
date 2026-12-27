@@ -14,6 +14,8 @@ use Gradmesser\Config\Config;
 use Gradmesser\Http\AppFactory;
 use Gradmesser\Http\Csrf\ArrayCsrfStorage;
 use Gradmesser\Http\Csrf\CsrfStorage;
+use Gradmesser\Mail\Mailer;
+use Gradmesser\Push\PushSender;
 use Gradmesser\Repository\UserRepository;
 use Gradmesser\Security\PasswordHasher;
 use Gradmesser\Security\RandomSource;
@@ -36,6 +38,8 @@ final class AppHarness
     public readonly PDO $pdo;
     public readonly FixedClock $clock;
     public readonly SequenceRandomSource $random;
+    public readonly FakeMailer $mailer;
+    public readonly FakePushSender $push;
     /** @var list<array{level: string, message: string, context: array<mixed>}> */
     public array $logged = [];
 
@@ -54,6 +58,8 @@ final class AppHarness
         $this->pdo = TestDatabase::create();
         $this->clock = FixedClock::at($now);
         $this->random = new SequenceRandomSource();
+        $this->mailer = new FakeMailer();
+        $this->push = new FakePushSender();
         $logged = &$this->logged;
         $logger = new class ($logged) extends AbstractLogger {
             /** @param list<array{level: string, message: string, context: array<mixed>}> $logged */
@@ -81,8 +87,27 @@ final class AppHarness
                 RandomSource::class => $this->random,
                 CsrfStorage::class => new ArrayCsrfStorage(),
                 PasswordHasher::class => self::fastHasher(),
+                Mailer::class => $this->mailer,
+                PushSender::class => $this->push,
             ],
         );
+    }
+
+    /**
+     * Dienst aus dem Container der laufenden Anwendung, etwa für Aufgaben des Crons.
+     *
+     * @template T of object
+     * @param class-string<T> $id
+     * @return T
+     */
+    public function service(string $id): object
+    {
+        $service = $this->app->getContainer()->get($id);
+        if (!$service instanceof $id) {
+            throw new \RuntimeException('Dienst nicht gefunden: ' . $id);
+        }
+
+        return $service;
     }
 
     /**

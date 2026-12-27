@@ -5,7 +5,7 @@ import { fetchSettings, saveTargetTime } from '../api/settings';
 import { t } from '../i18n';
 import type { TextKey } from '../locales/de';
 
-/** Richtwert anzeigen und ändern (SPEC 5.1). */
+/** Ablesezeit anzeigen und ändern (SPEC 5.1). */
 const targetTime = ref<string | null>(null);
 const editing = ref(false);
 const input = ref('');

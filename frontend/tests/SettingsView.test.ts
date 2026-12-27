@@ -4,15 +4,20 @@ import { resetSession, setSession } from '../src/session';
 import SettingsView from '../src/views/SettingsView.vue';
 import { mountWithRouter } from './support/mountWithRouter';
 
-vi.mock('../src/api/settings', () => ({
-  fetchSettings: vi.fn().mockResolvedValue({ target_time: '17:00' }),
-  saveTargetTime: vi.fn(),
-}));
+vi.mock('../src/api/settings', async () => {
+  const { settingsData } = await import('./support/settings-data');
+  return {
+    fetchSettings: vi.fn().mockResolvedValue(settingsData()),
+    saveTargetTime: vi.fn(),
+    saveReminderPreferences: vi.fn(),
+    saveReportRecipient: vi.fn(),
+  };
+});
 
 describe('SettingsView', () => {
   afterEach(() => resetSession());
 
-  it('zeigt Titel, Zurück, Richtwert und Über Gradmesser', async () => {
+  it('zeigt Titel, Zurück, Ablesezeit und Über Gradmesser', async () => {
     const { wrapper } = await mountWithRouter(SettingsView, '/settings');
     await flushPromises();
 
@@ -20,6 +25,9 @@ describe('SettingsView', () => {
     expect(wrapper.get('a[href="/"]').text()).toBe('Zurück');
     expect(wrapper.get('a[href="/about"]').text()).toBe('Über Gradmesser');
     expect(wrapper.get('[data-test="target-time"]').text()).toContain('17:00 Uhr');
+    expect(wrapper.get('[data-test="report-recipient-card"]').text()).toContain(
+      'Monatsliste per Mail',
+    );
   });
 
   it('zeigt die Verwaltung nur dem Admin', async () => {

@@ -16,6 +16,25 @@ final class TranslatorTest extends TestCase
         self::assertSame('Hallo', (new Translator(['greeting' => 'Hallo']))->text('greeting'));
     }
 
+    public function testFormatFillsPlaceholdersAndKeepsUnknownOnes(): void
+    {
+        $translator = new Translator(['greeting' => '{name} am {date}, {missing}']);
+
+        self::assertSame('Vater am 15.03.2027, {missing}', $translator->format('greeting', [
+            'name' => 'Vater',
+            'date' => '15.03.2027',
+        ]));
+    }
+
+    public function testRealLanguageFileContainsMailTexts(): void
+    {
+        $translator = Translator::fromFile(dirname(__DIR__, 2) . '/resources/lang/de.php');
+
+        foreach (['mail_test_subject', 'mail_test_body', 'mail_pairing_subject', 'mail_pairing_body'] as $key) {
+            self::assertNotSame('', $translator->text($key));
+        }
+    }
+
     public function testUnknownKeyIsAnError(): void
     {
         $this->expectException(RuntimeException::class);

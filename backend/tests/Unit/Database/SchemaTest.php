@@ -34,10 +34,29 @@ final class SchemaTest extends TestCase
             ->fetchAll(PDO::FETCH_COLUMN);
 
         self::assertSame([
-            'devices', 'maintenance_plans', 'pairing_codes', 'push_subscriptions', 'rate_limits',
+            'cron_lock', 'devices', 'maintenance_plans', 'pairing_codes', 'push_subscriptions', 'rate_limits',
             'reading_history', 'readings', 'reminders', 'report_deliveries', 'scheduled_tasks', 'schema_migrations',
             'settings', 'station_daily_values', 'station_hourly_values', 'sync_operations', 'users',
         ], $tables);
+    }
+
+    public function testCronLockHasOnlyOneRow(): void
+    {
+        $this->pdo->exec("INSERT INTO cron_lock (id, locked_until) VALUES (1, '2026-12-20T16:10:00Z')");
+
+        $this->expectException(PDOException::class);
+
+        $this->pdo->exec("INSERT INTO cron_lock (id, locked_until) VALUES (2, '2026-12-20T16:10:00Z')");
+    }
+
+    public function testScheduledTaskFailuresStartAtZeroAndCannotBeNegative(): void
+    {
+        $this->pdo->exec("INSERT INTO scheduled_tasks (name) VALUES ('backup')");
+        self::assertSame(0, Sql::query($this->pdo, 'SELECT failures_today FROM scheduled_tasks')->fetchColumn());
+
+        $this->expectException(PDOException::class);
+
+        $this->pdo->exec('UPDATE scheduled_tasks SET failures_today = -1');
     }
 
     public function testReadingKeepsZeroAndNullApart(): void

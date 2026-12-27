@@ -1,0 +1,28 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+// Spielt eine Sicherung zurück (SPEC 9a). Vorher wird der aktuelle Stand als
+// before-restore-….sqlite im Ordner der Sicherungen abgelegt. Ohne --yes zeigt
+// das Skript nur, was passieren würde. Die App währenddessen nicht benutzen.
+
+use Gradmesser\Backup\RestoreService;
+use Gradmesser\Bootstrap;
+use Gradmesser\Cli\RestoreCommand;
+use Gradmesser\Clock\SystemClock;
+
+$projectRoot = dirname(__DIR__);
+require $projectRoot . '/vendor/autoload.php';
+
+try {
+    $configPath = getenv('GRADMESSER_CONFIG');
+    $config = (new Bootstrap($projectRoot, $configPath === false ? null : $configPath))->loadConfig();
+    $command = new RestoreCommand(new RestoreService(), $config, new SystemClock(), static function (string $text): void {
+        fwrite(STDOUT, $text);
+    });
+    exit($command->run(array_values(array_slice($argv, 1))));
+} catch (Throwable $exception) {
+    fwrite(STDERR, $exception->getMessage() . "\n");
+    exit(1);
+}

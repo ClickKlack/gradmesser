@@ -8,6 +8,19 @@ use Gradmesser\Bootstrap;
 use Gradmesser\Build\BuildInfo;
 use Gradmesser\Config\Config;
 use Gradmesser\Config\ConfigException;
+use Gradmesser\ContainerFactory;
+use Gradmesser\Mail\Mailer;
+use Gradmesser\Mail\SmtpMailer;
+use Gradmesser\Mail\UnconfiguredMailer;
+use Gradmesser\Scheduling\Scheduler;
+use Gradmesser\Push\PushSender;
+use Gradmesser\Push\UnconfiguredPushSender;
+use Gradmesser\Push\WebPushSender;
+use Gradmesser\Tests\Support\MailConfig;
+use Gradmesser\Tests\Support\PushKeys;
+use Gradmesser\Tests\Support\TestDatabase;
+use Gradmesser\Translator;
+use Psr\Log\NullLogger;
 use Gradmesser\Tests\Support\Sql;
 use Gradmesser\Tests\Support\TemporaryDirectory;
 use PHPUnit\Framework\TestCase;
@@ -52,6 +65,43 @@ final class BootstrapTest extends TestCase
 
         self::assertSame(200, $response->getStatusCode());
         self::assertStringContainsString('"version":"0.1.0"', (string) $response->getBody());
+    }
+
+    public function testCreatesContainerWithSchedulerForCron(): void
+    {
+        $this->writeProject();
+
+        $container = (new Bootstrap($this->root->path, null))->createContainer();
+
+        self::assertInstanceOf(Scheduler::class, $container->get(Scheduler::class));
+        self::assertInstanceOf(Config::class, $container->get(Config::class));
+        self::assertInstanceOf(UnconfiguredMailer::class, $container->get(Mailer::class));
+        self::assertInstanceOf(Translator::class, $container->get(Translator::class));
+    }
+
+    public function testContainerUsesSmtpWhenMailIsConfigured(): void
+    {
+        $container = ContainerFactory::create(
+            Config::fromArray(['log_path' => '/l', 'database_path' => '/d.sqlite'] + MailConfig::VALUES),
+            BuildInfo::fromArray(['version' => '1.9.0', 'build_date' => '2027-03-14', 'commit' => 'abc1234']),
+            new NullLogger(),
+            TestDatabase::create(),
+        );
+
+        self::assertInstanceOf(SmtpMailer::class, $container->get(Mailer::class));
+        self::assertInstanceOf(UnconfiguredPushSender::class, $container->get(PushSender::class));
+    }
+
+    public function testContainerUsesWebPushWhenKeysAreConfigured(): void
+    {
+        $container = ContainerFactory::create(
+            Config::fromArray(['log_path' => '/l', 'database_path' => '/d.sqlite'] + PushKeys::config()),
+            BuildInfo::fromArray(['version' => '1.9.0', 'build_date' => '2027-03-14', 'commit' => 'abc1234']),
+            new NullLogger(),
+            TestDatabase::create(),
+        );
+
+        self::assertInstanceOf(WebPushSender::class, $container->get(PushSender::class));
     }
 
     public function testMissingConfigStopsStartup(): void

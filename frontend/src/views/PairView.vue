@@ -13,6 +13,7 @@ import {
   pairingCodeFromHash,
   pairingCodeSlots,
 } from '../pairing-code';
+import { offerReminder } from '../reminder-offer';
 import { setSession } from '../session';
 
 const router = useRouter();
@@ -90,6 +91,8 @@ async function submit(): Promise<void> {
   error.value = null;
   try {
     setSession(await redeemPairingCode(api, code.value, detectDeviceLabel(navigator.userAgent)));
+    // Die Startseite bietet danach einmal die Erinnerung an (SPEC 5.7).
+    offerReminder();
     done.value = true;
   } catch (caught) {
     const apiCode = caught instanceof ApiError ? caught.code : null;

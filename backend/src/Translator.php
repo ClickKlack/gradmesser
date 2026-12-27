@@ -45,4 +45,19 @@ final class Translator
 
         return $this->texts[$key];
     }
+
+    /**
+     * Text mit Platzhaltern wie {name}. Unbekannte Platzhalter bleiben stehen,
+     * damit ein Tippfehler in der Sprachdatei auffällt.
+     *
+     * @param array<string, string> $values
+     */
+    public function format(string $key, array $values): string
+    {
+        return (string) preg_replace_callback(
+            '/\{(\w+)\}/',
+            static fn (array $match): string => $values[$match[1]] ?? $match[0],
+            $this->text($key),
+        );
+    }
 }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Gradmesser\Repository;
 
+use DateTimeImmutable;
 use Gradmesser\Clock\Clock;
 use PDO;
 use Symfony\Component\RateLimiter\LimiterStateInterface;
@@ -60,6 +61,15 @@ final class RateLimitRepository implements StorageInterface
     public function delete(string $limiterStateId): void
     {
         $this->pdo->prepare('DELETE FROM rate_limits WHERE id = ?')->execute([$limiterStateId]);
+    }
+
+    /** Entfernt abgelaufene Zähler; die Bibliothek räumt sie selbst nicht auf. */
+    public function deleteExpired(DateTimeImmutable $now): int
+    {
+        $statement = $this->pdo->prepare('DELETE FROM rate_limits WHERE expires_at < ?');
+        $statement->execute([(float) $now->format('U.u')]);
+
+        return $statement->rowCount();
     }
 
     private function now(): float

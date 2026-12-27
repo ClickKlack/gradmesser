@@ -6,12 +6,16 @@ namespace Gradmesser\Http;
 
 use DI\Container;
 use Gradmesser\Build\BuildInfo;
-use Gradmesser\Clock\Clock;
-use Gradmesser\Clock\SystemClock;
 use Gradmesser\Config\Config;
+use Gradmesser\ContainerFactory;
 use Gradmesser\Http\Action\Admin\AdminDevicesAction;
 use Gradmesser\Http\Action\Admin\ListRecordersAction;
 use Gradmesser\Http\Action\Admin\PairingCodeAction;
+use Gradmesser\Http\Action\Admin\TasksAction;
+use Gradmesser\Http\Action\Admin\ReportDeliveryAction;
+use Gradmesser\Http\Action\Admin\ReportPreviewAction;
+use Gradmesser\Http\Action\Admin\TestMailAction;
+use Gradmesser\Http\Action\CronAction;
 use Gradmesser\Http\Action\CsrfTokenAction;
 use Gradmesser\Http\Action\DevicesAction;
 use Gradmesser\Http\Action\LoginAction;
@@ -19,34 +23,25 @@ use Gradmesser\Http\Action\LogoutAction;
 use Gradmesser\Http\Action\OwnPairingCodeAction;
 use Gradmesser\Http\Action\RedeemPairingCodeAction;
 use Gradmesser\Http\Action\DueStatusAction;
+use Gradmesser\Http\Action\PushSubscriptionAction;
 use Gradmesser\Http\Action\PutReadingAction;
 use Gradmesser\Http\Action\ReadingRangesAction;
 use Gradmesser\Http\Action\ReadingsAction;
+use Gradmesser\Http\Action\ReportAction;
 use Gradmesser\Http\Action\StatisticsAction;
 use Gradmesser\Http\Action\TablesAction;
 use Gradmesser\Http\Action\SettingsAction;
 use Gradmesser\Http\Action\ShowSessionAction;
 use Gradmesser\Http\Action\StatusAction;
-use Gradmesser\Http\Csrf\CsrfStorage;
-use Gradmesser\Http\Csrf\SessionCsrfStorage;
 use Gradmesser\Http\Middleware\AdminMiddleware;
 use Gradmesser\Http\Middleware\AuthenticationMiddleware;
 use Gradmesser\Http\Middleware\CsrfMiddleware;
 use Gradmesser\Http\Middleware\SecurityHeadersMiddleware;
-use Gradmesser\Repository\RateLimitRepository;
-use Gradmesser\Security\NativeRandomSource;
-use Gradmesser\Security\RandomSource;
 use PDO;
-use Psr\Http\Message\ResponseFactoryInterface;
 use Psr\Log\LoggerInterface;
 use Slim\App;
 use Slim\Factory\AppFactory as SlimAppFactory;
-use Slim\Psr7\Factory\ResponseFactory;
 use Slim\Routing\RouteCollectorProxy;
-use Symfony\Component\RateLimiter\Storage\StorageInterface;
-
-use function DI\autowire;
-use function DI\get;
 
 /**
  * Baut die Slim-Anwendung mit allen Routen und Middleware zusammen.
@@ -68,18 +63,7 @@ final class AppFactory
         PDO $pdo,
         array $overrides = [],
     ): App {
-        $container = new Container([
-            Config::class => $config,
-            BuildInfo::class => $buildInfo,
-            LoggerInterface::class => $logger,
-            PDO::class => $pdo,
-            Clock::class => autowire(SystemClock::class),
-            RandomSource::class => autowire(NativeRandomSource::class),
-            CsrfStorage::class => static fn (): CsrfStorage => new SessionCsrfStorage($config->secureCookies()),
-            StorageInterface::class => get(RateLimitRepository::class),
-            ResponseFactoryInterface::class => autowire(ResponseFactory::class),
-            ...$overrides,
-        ]);
+        $container = ContainerFactory::create($config, $buildInfo, $logger, $pdo, $overrides);
 
         /** @var App<Container> $app */
         $app = SlimAppFactory::createFromContainer($container);
@@ -102,6 +86,8 @@ final class AppFactory
     {
         // Ohne Session und ohne Anmeldung: Deployskript und Über-Seite fragen hier die Version ab.
         $app->get('/api/v1/status', StatusAction::class);
+        // Ersatz für den Cron-Eintrag per Kommandozeile, nur mit geheimem Token (SPEC 9a).
+        $app->get('/api/v1/cron', CronAction::class);
 
         $app->group('/api/v1', function (RouteCollectorProxy $api): void {
             // Ohne Anmeldung erreichbar: CSRF-Token und die beiden Wege zur Anmeldung.
@@ -112,6 +98,7 @@ final class AppFactory
             $api->group('', function (RouteCollectorProxy $signedIn): void {
                 $signedIn->get('/session', ShowSessionAction::class);
                 $signedIn->get('/due', DueStatusAction::class);
+                $signedIn->get('/report', ReportAction::class);
                 $signedIn->get('/readings/ranges', ReadingRangesAction::class);
                 $signedIn->get('/readings', ReadingsAction::class . ':list');
                 $signedIn->get('/readings/{date}', ReadingsAction::class . ':show');
@@ -122,6 +109,10 @@ final class AppFactory
                     ->add(AdminMiddleware::class);
                 $signedIn->get('/settings', SettingsAction::class . ':show');
                 $signedIn->put('/settings/target-time', SettingsAction::class . ':updateTargetTime');
+                $signedIn->put('/settings/reminders', SettingsAction::class . ':updateReminders');
+                $signedIn->put('/settings/report-recipient', SettingsAction::class . ':updateReportRecipient');
+                $signedIn->post('/push/subscription', PushSubscriptionAction::class . ':subscribe');
+                $signedIn->delete('/push/subscription', PushSubscriptionAction::class . ':unsubscribe');
                 $signedIn->delete('/session', LogoutAction::class);
                 $signedIn->post('/pairing/code', OwnPairingCodeAction::class . ':create');
                 $signedIn->get('/pairing/code', OwnPairingCodeAction::class . ':status');
@@ -136,6 +127,11 @@ final class AppFactory
                     $admin->get('/users/{id}/pairing-code', PairingCodeAction::class . ':status');
                     $admin->delete('/users/{id}/pairing-code', PairingCodeAction::class . ':cancel');
                     $admin->get('/devices', AdminDevicesAction::class . ':list');
+                    $admin->get('/tasks', TasksAction::class);
+                    $admin->post('/mail/test', TestMailAction::class);
+                    $admin->get('/report/preview', ReportPreviewAction::class);
+                    $admin->get('/report/status', ReportDeliveryAction::class . ':status');
+                    $admin->post('/report/send', ReportDeliveryAction::class . ':send');
                     $admin->delete('/devices/{id}', AdminDevicesAction::class . ':revoke');
                 })->add(AdminMiddleware::class);
             })->add(AuthenticationMiddleware::class);

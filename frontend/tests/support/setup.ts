@@ -6,3 +6,7 @@ import { beforeEach } from 'vitest';
 beforeEach(() => {
   globalThis.indexedDB = new IDBFactory();
 });
+
+// jsdom kann nicht zeichnen und warnt bei jedem Aufruf. Die Diagrammbibliothek kommt
+// mit „keine Zeichenfläche“ zurecht; geprüft werden Daten und Beschriftungen, nicht das Bild.
+HTMLCanvasElement.prototype.getContext = () => null;

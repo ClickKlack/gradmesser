@@ -21,13 +21,13 @@ final class SettingsApiTest extends TestCase
         $this->app->request('POST', '/api/v1/session', ['password' => 'ein-langes-testpasswort', 'label' => 'PC']);
         $this->app->request('POST', '/api/v1/admin/users/' . $recorder->id . '/pairing-code');
         $this->app->forgetCookies();
-        // Der Vater ändert den Richtwert selbst, er gehört zu seinem Alltag.
+        // Der Vater ändert die Ablesezeit selbst, er gehört zu seinem Alltag.
         $this->app->request('POST', '/api/v1/pairing', ['code' => '12345678', 'label' => 'Handy']);
     }
 
     public function testDefaultIsFivePm(): void
     {
-        self::assertSame(['target_time' => '17:00'], AppHarness::json($this->app->request('GET', '/api/v1/settings')));
+        self::assertSame('17:00', AppHarness::json($this->app->request('GET', '/api/v1/settings'))['target_time']);
     }
 
     public function testRecorderChangesTargetTimeAndStartScreenUsesIt(): void

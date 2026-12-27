@@ -56,7 +56,7 @@ export function formatDuration(minutes: number): string {
 }
 
 /**
- * Abstand zum Richtwert, minutengenau (SPEC 5.1). Neutral formuliert: Er
+ * Abstand zur Ablesezeit, minutengenau (SPEC 5.1). Neutral formuliert: Er
  * orientiert nur und sperrt nichts.
  */
 export function targetDistance(

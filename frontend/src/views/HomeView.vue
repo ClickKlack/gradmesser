@@ -4,6 +4,7 @@ import { ApiError, api } from '../api/client';
 import { fetchDueStatus, type DueStatus } from '../api/due';
 import { fetchRanges } from '../api/ranges';
 import { fetchStatus, type ServerStatus } from '../api/status';
+import ReminderOffer from '../components/ReminderOffer.vue';
 import { deriveDue, type HomeStatus } from '../due-local';
 import { formatDayMonth, formatLongDate, formatTenths, formatWeekdayDayMonth } from '../format';
 import { t } from '../i18n';
@@ -289,6 +290,7 @@ onUnmounted(() => {
       <RouterLink to="/analysis" class="button button--secondary" data-test="analysis">
         {{ t('homeAnalysis') }}
       </RouterLink>
+      <ReminderOffer />
     </main>
     <p v-else-if="dueFailed" class="notice" role="alert">{{ t('connectionFailed') }}</p>
 
@@ -302,7 +304,6 @@ onUnmounted(() => {
             t('versionLine', { version: status.version, date: formatLongDate(status.build_date) })
           }}
         </p>
-        <p class="commit">{{ status.commit }}</p>
       </template>
     </footer>
   </div>
@@ -372,9 +373,11 @@ onUnmounted(() => {
 
 .version {
   margin-top: auto;
+  text-align: center;
 }
 
-.commit {
-  font-variant-numeric: tabular-nums;
+/* Beiwerk: so klein, wie der Styleguide für Beschriftungen erlaubt (18 px); das Commit-Kürzel steht auf der Über-Seite. */
+.version p {
+  font-size: 1.125rem;
 }
 </style>

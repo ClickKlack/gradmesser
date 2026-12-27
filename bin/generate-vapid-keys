@@ -1,0 +1,26 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+// Erzeugt VAPID-Schlüssel für die Push-Erinnerungen (SPEC 5.7) und gibt sie
+// als Zeilen für local/config.php aus. Einmal je Installation ausführen.
+
+use Gradmesser\Cli\VapidKeysCommand;
+use Gradmesser\Push\VapidKeys;
+
+$projectRoot = dirname(__DIR__);
+require $projectRoot . '/vendor/autoload.php';
+
+try {
+    $command = new VapidKeysCommand(
+        static fn (): array => VapidKeys::create(),
+        static function (string $text): void {
+            fwrite(STDOUT, $text);
+        },
+    );
+    exit($command->run());
+} catch (Throwable $exception) {
+    fwrite(STDERR, 'Schlüssel ließen sich nicht erzeugen: ' . $exception->getMessage() . "\n");
+    exit(1);
+}

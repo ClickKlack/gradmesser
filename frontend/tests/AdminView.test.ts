@@ -5,6 +5,7 @@ import {
   createPairingCode,
   fetchPairingStatus,
   fetchRecorders,
+  fetchTasks,
 } from '../src/api/admin';
 import { fetchAllDevices, revokeDevice, type AdminDeviceInfo } from '../src/api/devices';
 import { logout } from '../src/api/session';
@@ -19,7 +20,17 @@ vi.mock('../src/api/admin', () => ({
   createPairingCode: vi.fn(),
   fetchPairingStatus: vi.fn(),
   cancelPairingCode: vi.fn(),
+  fetchTasks: vi.fn(),
+  sendTestMail: vi.fn(),
+  fetchReportStatus: vi
+    .fn()
+    .mockResolvedValue({ recipient: null, deliveries: [], max_attempts: 5 }),
+  sendReport: vi.fn(),
 }));
+vi.mock('../src/api/settings', async () => {
+  const { settingsData } = await import('./support/settings-data');
+  return { fetchSettings: vi.fn().mockResolvedValue(settingsData()), saveReportRecipient: vi.fn() };
+});
 vi.mock('../src/api/devices', () => ({ fetchAllDevices: vi.fn(), revokeDevice: vi.fn() }));
 vi.mock('../src/api/session', () => ({ logout: vi.fn() }));
 
@@ -74,6 +85,12 @@ describe('AdminView', () => {
     vi.mocked(fetchAllDevices).mockReset().mockResolvedValue(devices);
     vi.mocked(revokeDevice).mockReset().mockResolvedValue();
     vi.mocked(logout).mockReset().mockResolvedValue();
+    vi.mocked(fetchTasks)
+      .mockReset()
+      .mockResolvedValue({
+        cron: { last_run_at: '2027-03-14T14:45:00Z', stale: false },
+        tasks: [],
+      });
   });
 
   afterEach(() => {

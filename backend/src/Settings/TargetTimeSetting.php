@@ -9,7 +9,7 @@ use Gradmesser\Repository\SettingsRepository;
 use InvalidArgumentException;
 
 /**
- * Richtwert für die Ablesezeit, in den Einstellungen änderbar, Standard 17:00 (SPEC 5.1).
+ * Ablesezeit, in den Einstellungen änderbar, Standard 17:00 (SPEC 5.1).
  */
 final class TargetTimeSetting
 {
