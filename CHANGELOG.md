@@ -2,6 +2,16 @@
 
 Jeder Eintrag beschreibt in Alltagssprache, was sich für die Nutzer ändert. Die Über-Seite zeigt die letzten fünf Einträge.
 
+## 0.8.0 – 2026-12-27
+
+- Neue Auswertungen unter „Mehr Auswertungen“: ein Monat über alle Jahre, Jahreszeiten, Jahrzehnte, Trend seit 1979, Vergleich zweier Jahre oder Zeiträume und die Vollständigkeit der Reihe. Am PC zusätzlich Heatmap und Verteilung.
+- Was als „üblich“ gilt, lässt sich in den Einstellungen festlegen: der Vergleichszeitraum und ab wie vielen Werten ein Jahr zählt.
+- Am PC gibt es links eine feste Leiste mit allen Ansichten. Die Startseite zeigt dort alles auf einen Blick: Jahresverlauf, alle Monate seit 1979, laufenden Monat, Jahresmittel bisher, Rekorde sowie Frost und Hitze.
+- Die Knöpfe tragen jetzt ein Symbol vor dem Text. Die Einstellungen oben rechts am Handy sind nur noch ein Symbol.
+- Unter „Daten exportieren“ lassen sich alle Werte als CSV-Datei oder als gewohnte Excel-Liste mitnehmen, auch nur für einzelne Jahre oder Werte.
+- Unter jeder Auswertung speichert „Als Excel“ die angezeigten Tabellen und „Drucken“ öffnet eine Druckansicht. Jedes Diagramm lässt sich als Bild speichern. Am Handy öffnet sich dafür der Teilen-Dialog.
+- In der Verwaltung lassen sich alle Daten für Umzug und Sicherung herunterladen.
+
 ## 0.7.0 – 2026-12-27
 
 - Erinnerung per Nachricht aufs Handy: kurz vor der Ablesezeit und noch einmal am Abend, wenn die Werte fehlen. Beide lassen sich einzeln abschalten, Vorlauf und Uhrzeit sind einstellbar.
