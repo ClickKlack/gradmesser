@@ -303,7 +303,18 @@
   display: none;
 }
 
+/* Breite Tabellen scrollen in ihrer Karte, statt unter das Nachbarfeld zu laufen. */
+.table-scroll {
+  overflow-x: auto;
+  max-width: 100%;
+}
+
 @container stats (min-width: 64rem) {
+  /* Vergleiche haben breite Tabellen: Tabelle und Diagramm teilen sich die Breite. */
+  .stats-grid.compare-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
   .stats-grid {
     display: grid;
     grid-template-columns: minmax(30rem, 1fr) minmax(0, 2fr);

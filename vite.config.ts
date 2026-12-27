@@ -4,6 +4,7 @@ import vue from '@vitejs/plugin-vue';
 import { defineConfig, type Plugin } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 import { aboutPlugin } from './frontend/build/about-plugin.ts';
+import { devServiceWorkerPlugin } from './frontend/build/dev-service-worker.ts';
 
 const projectRoot = fileURLToPath(new URL('.', import.meta.url));
 const publicDir = fileURLToPath(new URL('./public', import.meta.url));
@@ -96,7 +97,7 @@ export default defineConfig(({ command }) => ({
   root: 'frontend',
   // Im Entwicklungsserver liefert public/ die Icons aus. Beim Bauen ist public/ das Ziel.
   publicDir: command === 'serve' ? publicDir : false,
-  plugins: [vue(), cleanPreviousBuild(), aboutPlugin(projectRoot), pwa()],
+  plugins: [vue(), cleanPreviousBuild(), aboutPlugin(projectRoot), devServiceWorkerPlugin(), pwa()],
   define: { __APP_BUILD__: JSON.stringify(buildId()) },
   build: {
     outDir: publicDir,

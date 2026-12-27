@@ -13,6 +13,8 @@ import AddDeviceView from './views/AddDeviceView.vue';
 import AdminView from './views/AdminView.vue';
 import AnalysisView from './views/AnalysisView.vue';
 import CaptureView from './views/CaptureView.vue';
+import ComparePeriodsView from './views/ComparePeriodsView.vue';
+import CompareYearsView from './views/CompareYearsView.vue';
 import CompletenessView from './views/CompletenessView.vue';
 import DayView from './views/DayView.vue';
 import DecadesView from './views/DecadesView.vue';
@@ -81,6 +83,8 @@ export const routes: RouteRecordRaw[] = [
     props: true,
   },
   { path: '/seasons', name: 'seasons', component: SeasonsView },
+  { path: '/compare/years', name: 'compare-years', component: CompareYearsView },
+  { path: '/compare/periods', name: 'compare-periods', component: ComparePeriodsView },
   { path: '/decades', name: 'decades', component: DecadesView },
   { path: '/trend', name: 'trend', component: TrendView },
   { path: '/completeness', name: 'completeness', component: CompletenessView },

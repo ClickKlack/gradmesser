@@ -18,6 +18,16 @@ const thisMonth = Number(berlinClock(new Date()).date.slice(5, 7));
       <RouterLink :to="`/months/${thisMonth}`" class="button button--secondary" data-test="months">
         {{ t('analysisMonths') }}
       </RouterLink>
+      <RouterLink to="/compare/years" class="button button--secondary" data-test="compare-years">
+        {{ t('analysisCompareYears') }}
+      </RouterLink>
+      <RouterLink
+        to="/compare/periods"
+        class="button button--secondary"
+        data-test="compare-periods"
+      >
+        {{ t('analysisComparePeriods') }}
+      </RouterLink>
       <RouterLink to="/seasons" class="button button--secondary" data-test="seasons">
         {{ t('analysisSeasons') }}
       </RouterLink>

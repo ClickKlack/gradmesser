@@ -15,6 +15,7 @@ use Gradmesser\Http\Action\Admin\TasksAction;
 use Gradmesser\Http\Action\Admin\ReportDeliveryAction;
 use Gradmesser\Http\Action\Admin\ReportPreviewAction;
 use Gradmesser\Http\Action\Admin\TestMailAction;
+use Gradmesser\Http\Action\ComparisonAction;
 use Gradmesser\Http\Action\CronAction;
 use Gradmesser\Http\Action\CsrfTokenAction;
 use Gradmesser\Http\Action\DevicesAction;
@@ -102,6 +103,8 @@ final class AppFactory
                 $signedIn->get('/readings/ranges', ReadingRangesAction::class);
                 $signedIn->get('/readings', ReadingsAction::class . ':list');
                 $signedIn->get('/readings/{date}', ReadingsAction::class . ':show');
+                $signedIn->get('/statistics/compare-years', ComparisonAction::class . ':years');
+                $signedIn->get('/statistics/compare-periods', ComparisonAction::class . ':periods');
                 $signedIn->get('/statistics/{view}', StatisticsAction::class);
                 $signedIn->get('/tables/{view}', TablesAction::class);
                 $signedIn->put('/readings/{date}', PutReadingAction::class);

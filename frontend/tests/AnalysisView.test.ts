@@ -74,6 +74,10 @@ describe('AnalysisView', () => {
     expect(wrapper.get('[data-test="tables"]').attributes('href')).toBe('/tables');
     expect(wrapper.get('[data-test="trend"]').attributes('href')).toBe('/trend');
     expect(wrapper.get('[data-test="seasons"]').attributes('href')).toBe('/seasons');
+    expect(wrapper.get('[data-test="compare-years"]').attributes('href')).toBe('/compare/years');
+    expect(wrapper.get('[data-test="compare-periods"]').attributes('href')).toBe(
+      '/compare/periods',
+    );
     expect(wrapper.get('[data-test="decades"]').attributes('href')).toBe('/decades');
     expect(wrapper.find('[data-test="completeness"]').exists()).toBe(false);
   });
