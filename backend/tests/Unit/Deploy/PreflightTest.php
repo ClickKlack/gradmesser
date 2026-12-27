@@ -146,4 +146,16 @@ final class PreflightTest extends TestCase
 
         self::assertContains("  ✗ Arbeitsstand entspricht dem Commit aaaaaaa\n", self::lines($checks));
     }
+
+    public function testSameVersionPassesWhenAnInterruptedDeploymentResumes(): void
+    {
+        $checks = self::preflight(new ScriptedRunner(self::greenGit()))
+            ->run(self::release(), SemanticVersion::parse('0.9.0'), resuming: true);
+
+        self::assertTrue(Preflight::passed($checks));
+        self::assertContains(
+            "  ✓ Version 0.9.0: abgebrochenes Deployment wird fortgesetzt\n",
+            self::lines($checks),
+        );
+    }
 }

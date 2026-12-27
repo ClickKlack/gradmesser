@@ -22,7 +22,7 @@ final class Preflight
     /**
      * @return list<Check>
      */
-    public function run(Release $release, ?SemanticVersion $serverVersion): array
+    public function run(Release $release, ?SemanticVersion $serverVersion, bool $resuming = false): array
     {
         $branch = $this->git->branch();
         $headTree = $this->git->tree('HEAD');
@@ -42,7 +42,7 @@ final class Preflight
                 $tag === $release->revision,
                 $tag === null ? 'Tag fehlt' : '',
             ),
-            $this->versionCheck($release->version, $serverVersion),
+            $this->versionCheck($release->version, $serverVersion, $resuming),
             new Check('Backend-Prüfungen grün (composer check)', $this->runner->stream(['composer', 'check']) === 0),
             new Check('Frontend-Prüfungen grün (npm run check)', $this->runner->stream(['npm', 'run', 'check']) === 0),
         ];
@@ -62,10 +62,13 @@ final class Preflight
         return true;
     }
 
-    private function versionCheck(SemanticVersion $version, ?SemanticVersion $serverVersion): Check
+    private function versionCheck(SemanticVersion $version, ?SemanticVersion $serverVersion, bool $resuming): Check
     {
         if ($serverVersion === null) {
             return new Check('Version ' . $version, true, 'erstes Deployment');
+        }
+        if ($resuming) {
+            return new Check('Version ' . $version, true, 'abgebrochenes Deployment wird fortgesetzt');
         }
 
         return new Check(

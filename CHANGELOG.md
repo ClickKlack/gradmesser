@@ -2,6 +2,12 @@
 
 Jeder Eintrag beschreibt in Alltagssprache, was sich für die Nutzer ändert. Die Über-Seite zeigt die letzten fünf Einträge.
 
+## 0.9.2 – 2026-12-27
+
+- Ein abgebrochenes Deployment lässt sich mit demselben Stand wiederholen, auch das erste.
+- Das Deployment prüft vorher, ob der Server seine Konfiguration lesen kann, und bricht sonst ab, ohne etwas zu ändern.
+- Die Umgebungsprüfung verweist für Cronlauf und Testmail auf die Admin-Seite.
+
 ## 0.9.1 – 2026-12-27
 
 - Das Ausliefern erkennt den geprüften Stand jetzt auch direkt nach dem Zusammenführen richtig.

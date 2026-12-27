@@ -101,4 +101,22 @@ final class RemoteShellTest extends TestCase
 
         self::shell(new ScriptedRunner())->backup();
     }
+
+    public function testListsPendingMigrations(): void
+    {
+        $runner = new ScriptedRunner([
+            self::PHP . "'bin/migrate' '--status'" => new CommandResult(0, "Ausstehend:\n  0001_a\n  0002_b\n"),
+        ]);
+
+        self::assertSame(['0001_a', '0002_b'], self::shell($runner)->pendingMigrations());
+    }
+
+    public function testCurrentDatabaseHasNoPendingMigrations(): void
+    {
+        $runner = new ScriptedRunner([
+            self::PHP . "'bin/migrate' '--status'" => new CommandResult(0, "Datenbank ist aktuell.\n"),
+        ]);
+
+        self::assertSame([], self::shell($runner)->pendingMigrations());
+    }
 }
