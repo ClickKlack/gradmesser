@@ -238,6 +238,20 @@ final class StatisticsApiTest extends TestCase
         self::assertSame(1, $trend['year_threshold']);
     }
 
+    public function testOverview(): void
+    {
+        $response = $this->app->request('GET', '/api/v1/statistics/overview');
+
+        self::assertSame(200, $response->getStatusCode());
+        $overview = AppHarness::json($response);
+        self::assertSame(2027, $overview['years'][48]);
+        // März 2027 hat nur zwei Werte und bleibt weiß.
+        self::assertSame(['anomaly_tenths' => null, 'n' => 2], $overview['months']['current'][48][2]);
+        // Gemeinsam mit 2026 nur der 5. März: 50 gegen 60.
+        self::assertSame(1, $overview['year_to_date']['current']['paired_n']);
+        self::assertEquals(-10, $overview['year_to_date']['current']['difference_tenths']);
+    }
+
     public function testHeatmap(): void
     {
         $response = $this->app->request('GET', '/api/v1/statistics/heatmap');

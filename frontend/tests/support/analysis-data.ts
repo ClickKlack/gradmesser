@@ -1,5 +1,6 @@
 import type { Distribution, DistributionMonth } from '../../src/api/distribution';
 import type { Heatmap, HeatmapField } from '../../src/api/heatmap';
+import type { Overview } from '../../src/api/overview';
 
 /** Erfundene Werte: 2026 vollständig bis auf eine Lücke, 2027 läuft (14 Stichtage vorbei). */
 function heatmapField(offset: number): HeatmapField {
@@ -63,4 +64,34 @@ export function distributionData(): Distribution {
     months: Array.from({ length: 12 }, (_, index) => month(index, offset + 10 * index)),
   });
   return { bin_tenths: 10, current: field(0), min: field(-50), max: field(50) };
+}
+
+/** Erfundene Übersicht: 2025 vollständig, 2026 läuft, Februar 2026 mit zu wenigen Werten. */
+export function overviewData(): Overview {
+  const row = (offset: number, gap: number | null) =>
+    Array.from({ length: 12 }, (_, index) => ({
+      anomaly_tenths: index === gap ? null : offset + index * 2.5,
+      n: index === gap ? 2 : 6,
+    }));
+  const months = (offset: number) => [row(offset, null), row(offset - 30, 1)];
+  const toDate = (mean: number | null, difference: number | null) => ({
+    n: 70,
+    mean_tenths: mean,
+    paired_n: 68,
+    paired_mean_tenths: mean,
+    previous_mean_tenths: mean === null ? null : mean - 5,
+    difference_tenths: difference,
+  });
+  return {
+    reference_period: { start_year: 1996, end_year: 2025 },
+    years: [2025, 2026],
+    months: { current: months(0), min: months(-10), max: months(10) },
+    year_to_date: {
+      year: 2026,
+      previous_year: 2025,
+      current: toDate(105.25, 5),
+      min: toDate(52, -12.5),
+      max: toDate(null, null),
+    },
+  };
 }

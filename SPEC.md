@@ -395,8 +395,8 @@ Der Monitor des Vaters hat **2560 × 1080 px**. Die Oberfläche nutzt die **voll
 |---|---|---|
 | 1 Navigation | etwa 240 px | Symbol, Name, die Hauptansichten als beschriftete Knöpfe mit Symbol vor dem Text, immer sichtbar: Übersicht, Zahlentabellen, Ein Tag, Dieser Monat, Dieses Jahr, Rekorde, Frost und Hitze, Mehr Auswertungen, Einstellungen; ganz unten Über Gradmesser mit der Version |
 | 2 Hauptbereich | restliche Breite | oben Jahresverlauf mit Umschaltern, darunter „Alle Monate seit 1979“ |
-| 3 Aktuelles | etwa 380 px | letzte Ablesung, laufender Monat, Jahresmittel bisher |
-| 4 Überblick | etwa 380 px | Rekorde, Frost und Hitze je Jahr |
+| 3 Aktuelles | etwa 380 px | Ablesestatus mit dem Knopf zum Eintragen, letzte Ablesung, laufender Monat, Jahresmittel bisher |
+| 4 Überblick | etwa 380 px | Rekorde (drei höchste HT, drei tiefste NT), Frost und Hitze der letzten zehn Jahre |
 
 - **Alle Monate seit 1979:** 48 Jahre als Spalten, 12 Monate als Zeilen. Die Farbe zeigt die mittlere Slot-Abweichung des Monats vom Referenzzeitraum, von Blau (kälter) über neutral bis Rostbraun (wärmer), begrenzt bei ±6 °C. Monate mit weniger als drei Werten bleiben weiß. Zeigen oder Antippen nennt Monat, Jahr und Abweichung in Klartext. Die Umschalter für Stichtag, NT und HT gelten für beide Diagramme.
 - **Jahresmittel bisher:** Der Vorjahreswert umfasst nur dieselben Stichtage, sonst wäre der Vergleich verzerrt.
@@ -503,7 +503,7 @@ Der Monitor des Vaters hat **2560 × 1080 px**. Die Oberfläche nutzt die **voll
 **Startseite der Auswertung**
 
 - Handy: fünf große Knöpfe: *Ein Tag*, *Dieser Monat*, *Dieses Jahr*, *Rekorde*, *Frost und Hitze*. Darunter „Mehr Auswertungen“.
-- Desktop: Übersicht nach 6.4
+- Desktop: Übersicht nach 6.4. Sie ist dort zugleich die Startseite „/“.
 
 ### 7.4 Diagramme
 
@@ -948,6 +948,7 @@ Die Coding-KI kann Produktionsdaten lesen und nach ausdrücklicher Freigabe korr
 - Referenzzeitraum und Schwellwert für belastbare Jahre stehen in den Einstellungen und gelten für alle Geräte und Auswertungen. Vater und Admin dürfen sie ändern. Der Zeitraum liegt zwischen 1979 und dem letzten abgeschlossenen Jahr und umfasst mindestens 10 Jahre.
 - Eine Jahreszeit zählt für Ranglisten mit demselben Anteil an Stichtagen wie ein Jahr, aufgerundet: bei 58 von 72 also ab 15 von 18. Ein Monat über die Jahre (A6) zählt wie in den Zahlentabellen ab 3 Werten.
 - Einzige Ausnahme von „keine Symbole ohne Text“ (6.1): Der Knopf „Einstellungen“ oben rechts im Kopf der Handy-Ansicht zeigt nur das Symbol, damit er nicht zu präsent ist. Er bleibt 64 × 64 px groß und heißt für Bildschirmleser „Einstellungen“.
+- Am Desktop ist die Übersicht nach 6.4 die Startseite „/“. Der Ablesestatus mit dem Knopf zum Eintragen steht dort unter „Aktuelles“. Das Jahresmittel bisher wird mit dem Vorjahr nur über Stichtage verglichen, die in beiden Jahren einen Wert haben.
 - Die Navigation am Desktop zeigt nur die Hauptansichten, damit sie mit Knöpfen nach 6.1 ohne Scrollen passt. Die übrigen Auswertungen stehen unter „Mehr Auswertungen“.
 - Heatmap (A9): Die Farbe reicht wie in 6.4 von Blau über Grau zu Rostbraun, bei der Abweichung begrenzt auf ±6 °C, beim Wert auf ±25 °C um 0 °C. Lücken sind schraffiert, Stichtage, die noch kommen, bleiben leer.
 - Verteilung (A13) umfasst alle Jahre. Der Boxplot zeigt den Kasten vom unteren bis zum oberen Viertel mit dem Median und Antennen bis zum tiefsten und höchsten Wert, ohne eigene Ausreißer. Das Histogramm hat Klassen zu 1 °C.

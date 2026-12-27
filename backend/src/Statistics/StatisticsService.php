@@ -169,6 +169,21 @@ final class StatisticsService
     }
 
     /**
+     * Bausteine der Desktop-Übersicht (SPEC 6.4).
+     *
+     * @return array<string, mixed>
+     */
+    public function overview(): array
+    {
+        return OverviewStatistics::build(
+            $this->readings->findSeries(),
+            $this->analysis->referencePeriod(),
+            $this->analysis->completeness(),
+            $this->today(),
+        );
+    }
+
+    /**
      * Heatmap A9.
      *
      * @return array<string, mixed>

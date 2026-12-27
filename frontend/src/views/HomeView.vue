@@ -5,6 +5,7 @@ import { fetchDueStatus, type DueStatus } from '../api/due';
 import { fetchRanges } from '../api/ranges';
 import { fetchStatus, type ServerStatus } from '../api/status';
 import ReminderOffer from '../components/ReminderOffer.vue';
+import DesktopOverview from '../components/DesktopOverview.vue';
 import NavIcon from '../components/NavIcon.vue';
 import { deriveDue, type HomeStatus } from '../due-local';
 import { formatDayMonth, formatLongDate, formatTenths, formatWeekdayDayMonth } from '../format';
@@ -14,7 +15,10 @@ import { cacheDue, cacheRanges, readCachedDue } from '../offline/due-cache';
 import { refreshRecentReadings } from '../offline/recent-readings';
 import type { QueuedReading } from '../offline/store';
 import { berlinClock, formatTargetTime, targetDistance, type LocalClock } from '../target-time';
+import { useWideScreen } from '../wide-screen';
 
+// Am Desktop ist die Startseite die Übersicht (SPEC 6.4); der Ablesestatus steht dort unter „Aktuelles“.
+const wide = useWideScreen();
 const status = ref<ServerStatus | null>(null);
 const unreachable = ref(false);
 const base = ref<DueStatus | null>(null);
@@ -158,150 +162,158 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div class="page">
-    <main v-if="due" class="stack">
-      <p class="today" data-test="today">{{ formatWeekdayDayMonth(due.today) }}</p>
-      <p v-if="offline" class="notice" role="status" data-test="offline">{{ t('homeOffline') }}</p>
-      <p v-if="pendingCount > 0" class="notice" role="status" data-test="pending">
-        {{
-          pendingCount === 1
-            ? t('homePendingOne')
-            : t('homePendingMany', { count: String(pendingCount) })
-        }}
-      </p>
-      <section v-if="toCheck.length > 0" class="card stack" data-test="to-check">
-        <h2 class="section-title">{{ t('homeCheckTitle') }}</h2>
-        <div v-for="entry in toCheck" :key="entry.readingDate" class="missed-row">
-          <span>{{ t('homeCheckEntry', { date: formatDayMonth(entry.readingDate) }) }}</span>
-          <RouterLink :to="`/capture/${entry.readingDate}`" class="button button--small">
-            {{ t('homeCheckOpen') }}
-          </RouterLink>
-        </div>
-      </section>
-      <template v-if="open?.state === 'today'">
-        <section class="card stack" data-test="due-today">
-          <h1 class="home-title">{{ t('homeDueToday') }}</h1>
-          <p class="clock" aria-live="off">
-            <span>{{ t('homeNow', { time: clock.time }) }}</span>
-            <span v-if="distance">{{ t(distance.key, distance.values) }}</span>
-          </p>
-        </section>
-        <RouterLink :to="`/capture/${open.reading_date}`" class="button button--primary">
-          {{ t('homeEnterValues') }}
-        </RouterLink>
-      </template>
-
-      <template v-else-if="open?.state === 'late'">
-        <section class="card stack" data-test="late">
-          <h1 class="home-title">
-            {{ t('homeOverdue', { date: formatDayMonth(open.reading_date) }) }}
-          </h1>
-          <p>{{ t('homeLateUntil', { date: formatWeekdayDayMonth(open.window_end) }) }}</p>
-        </section>
-        <RouterLink :to="`/capture/${open.reading_date}`" class="button button--primary">
-          {{ t('homeCatchUp') }}
-        </RouterLink>
-      </template>
-
-      <template v-else-if="open?.state === 'early'">
-        <section class="card stack" data-test="early">
-          <h1 class="home-title">{{ t('homeEarlyTitle') }}</h1>
-          <p>
-            {{
-              t('homeNext', {
-                date: formatWeekdayDayMonth(open.reading_date),
-                target: formatTargetTime(due.target_time),
-              })
-            }}
-          </p>
-        </section>
-        <RouterLink :to="`/capture/${open.reading_date}`" class="button button--primary">
-          {{ t('homeEnterEarly', { date: formatDayMonth(open.reading_date) }) }}
-        </RouterLink>
-      </template>
-
-      <template v-else>
-        <section class="card stack" data-test="all-done">
-          <h1 class="home-title">{{ t('homeAllDone') }}</h1>
-          <p>
-            {{
-              t('homeNext', {
-                date: formatWeekdayDayMonth(due.next),
-                target: formatTargetTime(due.target_time),
-              })
-            }}
-          </p>
-        </section>
-        <RouterLink
-          v-if="due.last_reading"
-          :to="`/day/${due.last_reading.reading_date}`"
-          class="button button--primary"
-          data-test="last-values"
-        >
-          {{ t('homeLastValues') }}
-        </RouterLink>
-      </template>
-
-      <section v-if="due.missed.length > 0" class="card stack" data-test="missed">
-        <h2 class="section-title">{{ t('homeMissedTitle') }}</h2>
-        <div v-for="date in due.missed" :key="date" class="missed-row">
-          <span>{{ formatDayMonth(date) }}</span>
-          <RouterLink :to="`/capture/${date}`" class="button button--small">
-            {{ t('homeFromPaper') }}
-          </RouterLink>
-        </div>
-      </section>
-
-      <section v-if="due.last_reading" class="card stack" data-test="last-reading">
-        <p>
+  <div class="page" :class="{ 'page--wide': wide }">
+    <component :is="wide ? DesktopOverview : 'div'" class="home-current">
+      <main v-if="due" class="stack">
+        <p class="today" data-test="today">{{ formatWeekdayDayMonth(due.today) }}</p>
+        <p v-if="offline" class="notice" role="status" data-test="offline">
+          {{ t('homeOffline') }}
+        </p>
+        <p v-if="pendingCount > 0" class="notice" role="status" data-test="pending">
           {{
-            due.last_reading.reading_time && due.last_reading.read_on
-              ? t('homeLastReadingWithTime', {
-                  date: formatDayMonth(due.last_reading.reading_date),
-                  readOn: formatDayMonth(due.last_reading.read_on),
-                  time: due.last_reading.reading_time,
-                })
-              : t('homeLastReading', { date: formatDayMonth(due.last_reading.reading_date) })
+            pendingCount === 1
+              ? t('homePendingOne')
+              : t('homePendingMany', { count: String(pendingCount) })
           }}
         </p>
-        <p v-if="due.lastReadingPending" data-test="last-pending">
-          {{ t('homeLastReadingPending') }}
-        </p>
-        <dl class="values">
-          <div>
-            <dt>{{ t('readingCurrent') }}</dt>
-            <dd class="value value--current">
-              {{ formatTenths(due.last_reading.current_tenths) }}
-            </dd>
+        <section v-if="toCheck.length > 0" class="card stack" data-test="to-check">
+          <h2 class="section-title">{{ t('homeCheckTitle') }}</h2>
+          <div v-for="entry in toCheck" :key="entry.readingDate" class="missed-row">
+            <span>{{ t('homeCheckEntry', { date: formatDayMonth(entry.readingDate) }) }}</span>
+            <RouterLink :to="`/capture/${entry.readingDate}`" class="button button--small">
+              {{ t('homeCheckOpen') }}
+            </RouterLink>
           </div>
-          <div>
-            <dt>{{ t('readingMin') }}</dt>
-            <dd class="value value--min">{{ formatTenths(due.last_reading.min_tenths) }}</dd>
-          </div>
-          <div>
-            <dt>{{ t('readingMax') }}</dt>
-            <dd class="value value--max">{{ formatTenths(due.last_reading.max_tenths) }}</dd>
-          </div>
-        </dl>
-      </section>
+        </section>
+        <template v-if="open?.state === 'today'">
+          <section class="card stack" data-test="due-today">
+            <h1 class="home-title">{{ t('homeDueToday') }}</h1>
+            <p class="clock" aria-live="off">
+              <span>{{ t('homeNow', { time: clock.time }) }}</span>
+              <span v-if="distance">{{ t(distance.key, distance.values) }}</span>
+            </p>
+          </section>
+          <RouterLink :to="`/capture/${open.reading_date}`" class="button button--primary">
+            {{ t('homeEnterValues') }}
+          </RouterLink>
+        </template>
 
-      <RouterLink to="/history" class="button button--secondary" data-test="history">
-        <NavIcon name="history" />
-        {{ t('homeHistory') }}
-      </RouterLink>
-      <RouterLink to="/analysis" class="button button--secondary" data-test="analysis">
-        <NavIcon name="analysis" />
-        {{ t('homeAnalysis') }}
-      </RouterLink>
-      <ReminderOffer />
-    </main>
-    <p v-else-if="dueFailed" class="notice" role="alert">{{ t('connectionFailed') }}</p>
+        <template v-else-if="open?.state === 'late'">
+          <section class="card stack" data-test="late">
+            <h1 class="home-title">
+              {{ t('homeOverdue', { date: formatDayMonth(open.reading_date) }) }}
+            </h1>
+            <p>{{ t('homeLateUntil', { date: formatWeekdayDayMonth(open.window_end) }) }}</p>
+          </section>
+          <RouterLink :to="`/capture/${open.reading_date}`" class="button button--primary">
+            {{ t('homeCatchUp') }}
+          </RouterLink>
+        </template>
+
+        <template v-else-if="open?.state === 'early'">
+          <section class="card stack" data-test="early">
+            <h1 class="home-title">{{ t('homeEarlyTitle') }}</h1>
+            <p>
+              {{
+                t('homeNext', {
+                  date: formatWeekdayDayMonth(open.reading_date),
+                  target: formatTargetTime(due.target_time),
+                })
+              }}
+            </p>
+          </section>
+          <RouterLink :to="`/capture/${open.reading_date}`" class="button button--primary">
+            {{ t('homeEnterEarly', { date: formatDayMonth(open.reading_date) }) }}
+          </RouterLink>
+        </template>
+
+        <template v-else>
+          <section class="card stack" data-test="all-done">
+            <h1 class="home-title">{{ t('homeAllDone') }}</h1>
+            <p>
+              {{
+                t('homeNext', {
+                  date: formatWeekdayDayMonth(due.next),
+                  target: formatTargetTime(due.target_time),
+                })
+              }}
+            </p>
+          </section>
+          <RouterLink
+            v-if="due.last_reading"
+            :to="`/day/${due.last_reading.reading_date}`"
+            class="button button--primary"
+            data-test="last-values"
+          >
+            {{ t('homeLastValues') }}
+          </RouterLink>
+        </template>
+
+        <section v-if="due.missed.length > 0" class="card stack" data-test="missed">
+          <h2 class="section-title">{{ t('homeMissedTitle') }}</h2>
+          <div v-for="date in due.missed" :key="date" class="missed-row">
+            <span>{{ formatDayMonth(date) }}</span>
+            <RouterLink :to="`/capture/${date}`" class="button button--small">
+              {{ t('homeFromPaper') }}
+            </RouterLink>
+          </div>
+        </section>
+
+        <section v-if="due.last_reading" class="card stack" data-test="last-reading">
+          <p>
+            {{
+              due.last_reading.reading_time && due.last_reading.read_on
+                ? t('homeLastReadingWithTime', {
+                    date: formatDayMonth(due.last_reading.reading_date),
+                    readOn: formatDayMonth(due.last_reading.read_on),
+                    time: due.last_reading.reading_time,
+                  })
+                : t('homeLastReading', { date: formatDayMonth(due.last_reading.reading_date) })
+            }}
+          </p>
+          <p v-if="due.lastReadingPending" data-test="last-pending">
+            {{ t('homeLastReadingPending') }}
+          </p>
+          <dl class="values">
+            <div>
+              <dt>{{ t('readingCurrent') }}</dt>
+              <dd class="value value--current">
+                {{ formatTenths(due.last_reading.current_tenths) }}
+              </dd>
+            </div>
+            <div>
+              <dt>{{ t('readingMin') }}</dt>
+              <dd class="value value--min">{{ formatTenths(due.last_reading.min_tenths) }}</dd>
+            </div>
+            <div>
+              <dt>{{ t('readingMax') }}</dt>
+              <dd class="value value--max">{{ formatTenths(due.last_reading.max_tenths) }}</dd>
+            </div>
+          </dl>
+        </section>
+
+        <!-- Am Desktop führt die Navigation links dorthin. -->
+        <template v-if="!wide">
+          <RouterLink to="/history" class="button button--secondary" data-test="history">
+            <NavIcon name="history" />
+            {{ t('homeHistory') }}
+          </RouterLink>
+          <RouterLink to="/analysis" class="button button--secondary" data-test="analysis">
+            <NavIcon name="analysis" />
+            {{ t('homeAnalysis') }}
+          </RouterLink>
+        </template>
+        <ReminderOffer />
+      </main>
+      <p v-else-if="dueFailed" class="notice" role="alert">{{ t('connectionFailed') }}</p>
+    </component>
 
     <footer class="version">
       <p v-if="unreachable && !connectionNoticeShown" class="notice" role="alert">
         {{ t('serverUnreachable') }}
       </p>
-      <template v-else-if="status">
+      <!-- Am Desktop steht die Version unten in der Navigation. -->
+      <template v-else-if="status && !wide">
         <p>
           {{
             t('versionLine', { version: status.version, date: formatLongDate(status.build_date) })

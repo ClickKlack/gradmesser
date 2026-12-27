@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { boxplotOption, histogramOption } from '../src/charts/distribution-chart';
 import { init } from '../src/charts/echarts';
 import { heatmapChartOption } from '../src/charts/heatmap-chart';
+import { monthMapOption } from '../src/charts/month-map-chart';
 import { yearChartOption } from '../src/charts/year-chart';
 import { yearsChartOption } from '../src/charts/years-chart';
 import { distributionData } from './support/analysis-data';
@@ -141,6 +142,24 @@ describe('Heatmap und Verteilung mit echtem ECharts', () => {
       true,
     );
     expect(element.textContent).toContain('Anzahl');
+    chart.dispose();
+  });
+
+  it('zeichnet „Alle Monate seit 1979“', () => {
+    const element = document.createElement('div');
+    const chart = init(element, undefined, { renderer: 'svg', width: 1200, height: 400 });
+    chart.setOption(
+      monthMapOption({
+        years: [1979, 1980],
+        rows: [Array.from({ length: 12 }, (_, i) => i * 5), Array.from({ length: 12 }, () => null)],
+        monthLabels: Array.from({ length: 12 }, (_, i) => `M${i + 1}`),
+        coldLabel: 'kälter',
+        warmLabel: 'wärmer',
+      }),
+    );
+
+    expect(element.textContent).toContain('M12');
+    expect(element.textContent).toContain('1980');
     chart.dispose();
   });
 });

@@ -73,6 +73,12 @@ describe('HomeView', () => {
 
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'Date'] });
+    // Handy-Ansicht; die Übersicht am Desktop prüft HomeDesktop.test.ts.
+    vi.stubGlobal('matchMedia', () => ({
+      matches: false,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }));
     // 15:55 Uhr in Berlin (Winterzeit, UTC+1).
     vi.setSystemTime(new Date('2026-12-20T14:55:00Z'));
     vi.mocked(fetchDueStatus).mockReset();
@@ -86,7 +92,10 @@ describe('HomeView', () => {
     });
   });
 
-  afterEach(() => vi.useRealTimers());
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
 
   it('zeigt Symbole vor „Frühere Werte“ und „Auswertung“', async () => {
     const wrapper = await render();
