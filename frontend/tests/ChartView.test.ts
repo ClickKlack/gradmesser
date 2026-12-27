@@ -54,6 +54,19 @@ describe('ChartView', () => {
     expect(wrapper.emitted('point')).toEqual([[2]]);
   });
 
+  it('meldet die gezeigte oder angetippte Zelle', async () => {
+    const wrapper = mount(ChartView, { props: { option, label: 'Heatmap' } });
+    await flushPromises();
+
+    handlers.mouseover?.({ value: [3, 1, -2.5] });
+    handlers.click?.({ value: [4, 0] });
+    handlers.click?.({ value: 7 });
+    handlers.mouseover?.({ value: [1, 'x'] });
+    handlers.mouseover?.({});
+
+    expect(wrapper.emitted('item')).toEqual([[[3, 1, -2.5]], [[4, 0]]]);
+  });
+
   it('zeichnet neu, wenn sich die Optionen ändern, und passt sich der Breite an', async () => {
     vi.stubGlobal('ResizeObserver', undefined);
     const wrapper = mount(ChartView, { props: { option, label: 'Verlauf' } });

@@ -80,6 +80,8 @@ describe('AnalysisView', () => {
     );
     expect(wrapper.get('[data-test="decades"]').attributes('href')).toBe('/decades');
     expect(wrapper.find('[data-test="completeness"]').exists()).toBe(false);
+    expect(wrapper.find('[data-test="heatmap"]').exists()).toBe(false);
+    expect(wrapper.find('[data-test="distribution"]').exists()).toBe(false);
   });
 
   it('führt zum laufenden Monat über die Jahre', async () => {
@@ -89,10 +91,12 @@ describe('AnalysisView', () => {
     expect(wrapper.get('[data-test="months"]').attributes('href')).toBe('/months/8');
   });
 
-  it('bietet am Desktop auch die Vollständigkeit', async () => {
+  it('bietet am Desktop auch Vollständigkeit, Heatmap und Verteilung', async () => {
     wide = true;
     const wrapper = await render(MoreAnalysisView);
 
     expect(wrapper.get('[data-test="completeness"]').attributes('href')).toBe('/completeness');
+    expect(wrapper.get('[data-test="heatmap"]').attributes('href')).toBe('/heatmap');
+    expect(wrapper.get('[data-test="distribution"]').attributes('href')).toBe('/distribution');
   });
 });

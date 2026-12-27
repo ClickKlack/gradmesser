@@ -37,7 +37,7 @@ const thisMonth = Number(berlinClock(new Date()).date.slice(5, 7));
       <RouterLink to="/trend" class="button button--secondary" data-test="trend">
         {{ t('analysisTrend') }}
       </RouterLink>
-      <!-- Vollständigkeit gibt es nur am Desktop (SPEC 7.3). -->
+      <!-- Vollständigkeit, Heatmap und Verteilung gibt es nur am Desktop (SPEC 7.3). -->
       <RouterLink
         v-if="wide"
         to="/completeness"
@@ -46,8 +46,18 @@ const thisMonth = Number(berlinClock(new Date()).date.slice(5, 7));
       >
         {{ t('analysisCompleteness') }}
       </RouterLink>
+      <RouterLink v-if="wide" to="/heatmap" class="button button--secondary" data-test="heatmap">
+        {{ t('analysisHeatmap') }}
+      </RouterLink>
+      <RouterLink
+        v-if="wide"
+        to="/distribution"
+        class="button button--secondary"
+        data-test="distribution"
+      >
+        {{ t('analysisDistribution') }}
+      </RouterLink>
     </nav>
-    <p>{{ t('analysisMoreLater') }}</p>
   </div>
 </template>
 

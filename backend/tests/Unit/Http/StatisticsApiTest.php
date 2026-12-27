@@ -238,6 +238,31 @@ final class StatisticsApiTest extends TestCase
         self::assertSame(1, $trend['year_threshold']);
     }
 
+    public function testHeatmap(): void
+    {
+        $response = $this->app->request('GET', '/api/v1/statistics/heatmap');
+
+        self::assertSame(200, $response->getStatusCode());
+        $heatmap = AppHarness::json($response);
+        self::assertSame(['start_year' => 1996, 'end_year' => 2025], $heatmap['reference_period']);
+        self::assertSame(['year' => 2027, 'due' => 14], $heatmap['years'][48]);
+        // 5. März ist Stichtag Nummer 13; Referenz 4,0 °C aus dem Jahr 2000.
+        self::assertSame(50, $heatmap['current']['values'][48][12]);
+        self::assertEquals(10, $heatmap['current']['anomalies'][48][12]);
+        self::assertNull($heatmap['current']['anomalies'][48][13]);
+    }
+
+    public function testDistribution(): void
+    {
+        $response = $this->app->request('GET', '/api/v1/statistics/distribution');
+
+        self::assertSame(200, $response->getStatusCode());
+        $march = AppHarness::json($response)['current']['months'][2];
+        self::assertSame(4, $march['n']);
+        self::assertSame(-5, $march['min_tenths']);
+        self::assertSame(60, $march['max_tenths']);
+    }
+
     public function testCompleteness(): void
     {
         $response = $this->app->request('GET', '/api/v1/statistics/completeness');

@@ -58,6 +58,12 @@ final class StatisticsAction
         if ($args['view'] === 'trend') {
             return $this->responder->respond($response, $this->statistics->trend());
         }
+        if ($args['view'] === 'heatmap') {
+            return $this->responder->respond($response, $this->statistics->heatmap());
+        }
+        if ($args['view'] === 'distribution') {
+            return $this->responder->respond($response, $this->statistics->distribution());
+        }
         if ($args['view'] === 'completeness') {
             return $this->responder->respond($response, $this->statistics->completeness());
         }

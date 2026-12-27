@@ -73,6 +73,10 @@ Ist doch etwas Vertrauliches ins Git geraten: sofort stoppen und melden. Das Sec
 | Hitzezeitraum (HT ≥ 30 °C) | `hot` |
 | Winter (1.7. bis 30.6.) | `winter` |
 | Folge aufeinanderfolgender Stichtage | `run` |
+| Heatmap | `heatmap` |
+| Verteilung | `distribution` |
+| Histogramm, Klasse | `histogram`, `bin` |
+| Lücke (fehlende Ablesung) | `gap` |
 
 Fehlt ein Begriff, hier ergänzen, bevor er im Code benutzt wird.
 

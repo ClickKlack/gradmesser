@@ -7,8 +7,14 @@ const props = defineProps<{ option: Record<string, unknown>; label: string }>();
 const emit = defineEmits<{
   /** Wert der x-Achse am angetippten Punkt: Jahr oder Index des Stichtags. */
   point: [value: number];
+  /** Wert der gezeigten oder angetippten Zelle, etwa [Stichtag, Zeile, °C] in der Heatmap. */
+  item: [value: number[]];
 }>();
 const element = ref<HTMLDivElement | null>(null);
+
+interface ItemEvent {
+  value?: unknown;
+}
 
 interface AxisPointerEvent {
   axesInfo?: { axisDim: string; value: number }[];
@@ -29,6 +35,12 @@ function pointed(event: AxisPointerEvent): void {
   }
 }
 
+function itemPointed(event: ItemEvent): void {
+  if (Array.isArray(event.value) && event.value.every((part) => typeof part === 'number')) {
+    emit('item', event.value as number[]);
+  }
+}
+
 onMounted(async () => {
   const { init } = await import('../charts/echarts');
   if (disposed || element.value === null) {
@@ -37,6 +49,9 @@ onMounted(async () => {
   const instance = init(element.value, undefined, { renderer: 'svg' });
   instance.setOption(props.option, true);
   instance.on('updateAxisPointer', (event) => pointed(event as AxisPointerEvent));
+  // Zeigen am Desktop und Antippen am Touchscreen nennen dieselbe Zelle.
+  instance.on('mouseover', (event) => itemPointed(event as ItemEvent));
+  instance.on('click', (event) => itemPointed(event as ItemEvent));
   chart = instance;
   // Die Breite hängt am Layout drumherum, nicht nur am Fenster.
   if (typeof ResizeObserver === 'function') {

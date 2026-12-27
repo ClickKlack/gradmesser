@@ -10,7 +10,7 @@ use Gradmesser\Repository\ReadingRepository;
 use Gradmesser\Settings\AnalysisSetting;
 
 /**
- * Auswertungen A2 bis A8, A10 bis A12 und A14 (SPEC 7.3). Rechnet immer über die ganze Reihe, weil
+ * Auswertungen A2 bis A14 (SPEC 7.3). Rechnet immer über die ganze Reihe, weil
  * Referenz und Vorjahr außerhalb des gewählten Zeitraums liegen.
  */
 final class StatisticsService
@@ -166,6 +166,30 @@ final class StatisticsService
     public function comparePeriods(ReferencePeriod $a, ReferencePeriod $b): array
     {
         return PeriodComparison::build($a, $b, $this->readings->findSeries());
+    }
+
+    /**
+     * Heatmap A9.
+     *
+     * @return array<string, mixed>
+     */
+    public function heatmap(): array
+    {
+        return HeatmapStatistics::build(
+            $this->readings->findSeries(),
+            $this->analysis->referencePeriod(),
+            $this->today(),
+        );
+    }
+
+    /**
+     * Verteilung A13.
+     *
+     * @return array<string, mixed>
+     */
+    public function distribution(): array
+    {
+        return DistributionStatistics::build($this->readings->findSeries());
     }
 
     /**

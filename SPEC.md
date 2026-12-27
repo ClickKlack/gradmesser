@@ -947,6 +947,8 @@ Die Coding-KI kann Produktionsdaten lesen und nach ausdrücklicher Freigabe korr
 - Beide Mittelwertspalten der Excel-Liste umfassen alle Jahre.
 - Referenzzeitraum und Schwellwert für belastbare Jahre stehen in den Einstellungen und gelten für alle Geräte und Auswertungen. Vater und Admin dürfen sie ändern. Der Zeitraum liegt zwischen 1979 und dem letzten abgeschlossenen Jahr und umfasst mindestens 10 Jahre.
 - Eine Jahreszeit zählt für Ranglisten mit demselben Anteil an Stichtagen wie ein Jahr, aufgerundet: bei 58 von 72 also ab 15 von 18. Ein Monat über die Jahre (A6) zählt wie in den Zahlentabellen ab 3 Werten.
+- Heatmap (A9): Die Farbe reicht wie in 6.4 von Blau über Grau zu Rostbraun, bei der Abweichung begrenzt auf ±6 °C, beim Wert auf ±25 °C um 0 °C. Lücken sind schraffiert, Stichtage, die noch kommen, bleiben leer.
+- Verteilung (A13) umfasst alle Jahre. Der Boxplot zeigt den Kasten vom unteren bis zum oberen Viertel mit dem Median und Antennen bis zum tiefsten und höchsten Wert, ohne eigene Ausreißer. Das Histogramm hat Klassen zu 1 °C.
 - Zahlentabellen mit Jahren als Spalten sind eine eigene Hauptansicht. Monatswert ist standardmäßig der Durchschnitt.
 - Code, Datenbank und Schnittstelle sind englisch, Kommentare und Oberfläche deutsch.
 - Entwickelt wird in gebündelten Branches. Jeder Commit braucht grüne Tests und einen Smoke-Test durch den Menschen. Eine eigene Versionsnummer gibt es je Auslieferung, nicht je Commit.

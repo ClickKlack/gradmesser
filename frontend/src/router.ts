@@ -19,7 +19,9 @@ import CompletenessView from './views/CompletenessView.vue';
 import DayView from './views/DayView.vue';
 import DecadesView from './views/DecadesView.vue';
 import DevicesView from './views/DevicesView.vue';
+import DistributionView from './views/DistributionView.vue';
 import FrostView from './views/FrostView.vue';
+import HeatmapView from './views/HeatmapView.vue';
 import HistoryView from './views/HistoryView.vue';
 import HomeView from './views/HomeView.vue';
 import LoginView from './views/LoginView.vue';
@@ -88,6 +90,8 @@ export const routes: RouteRecordRaw[] = [
   { path: '/decades', name: 'decades', component: DecadesView },
   { path: '/trend', name: 'trend', component: TrendView },
   { path: '/completeness', name: 'completeness', component: CompletenessView },
+  { path: '/heatmap', name: 'heatmap', component: HeatmapView },
+  { path: '/distribution', name: 'distribution', component: DistributionView },
   { path: '/devices/add', name: 'add-device', component: AddDeviceView },
   { path: '/pair', name: 'pair', component: PairView, meta: { public: true, bare: true } },
   { path: '/login', name: 'login', component: LoginView, meta: { public: true, bare: true } },
