@@ -1,5 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
-import { api, ApiError, createApiClient, setUnauthenticatedHandler } from '../src/api/client';
+import {
+  api,
+  ApiError,
+  createApiClient,
+  setUnauthenticatedHandler,
+  setUpdatingHandler,
+} from '../src/api/client';
 
 const TOKEN = { csrf_name: 'csrf1', csrf_value: 'wert' };
 
@@ -238,5 +244,43 @@ describe('download', () => {
       createApiClient(fetchFn).download('POST', '/export/table', {}),
     ).rejects.toBeInstanceOf(ApiError);
     expect(fetchFn).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('Aktualisierung des Servers', () => {
+  it('meldet 503 „updating“ und danach den nächsten Erfolg', async () => {
+    const onUpdating = vi.fn();
+    const fetchFn = fetchSequence(json({ code: 'updating' }, 503), json({ ok: true }));
+    const client = createApiClient(fetchFn, undefined, onUpdating);
+
+    await expect(client.request('GET', '/due')).rejects.toEqual(
+      new ApiError(503, 'updating', { code: 'updating' }),
+    );
+    expect(onUpdating).toHaveBeenLastCalledWith(true);
+    await client.request('GET', '/due');
+    expect(onUpdating).toHaveBeenLastCalledWith(false);
+  });
+
+  it('hält andere Serverfehler nicht für eine Aktualisierung', async () => {
+    const onUpdating = vi.fn();
+    const client = createApiClient(fetchSequence(json({ code: 'x' }, 503)), undefined, onUpdating);
+
+    await expect(client.request('GET', '/due')).rejects.toBeInstanceOf(ApiError);
+    expect(onUpdating).not.toHaveBeenCalled();
+  });
+
+  it('gibt die Meldung im gemeinsamen Client an die App weiter', async () => {
+    const handler = vi.fn();
+    setUpdatingHandler(handler);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => json({ code: 'updating' }, 503)),
+    );
+
+    await expect(api.request('GET', '/due')).rejects.toBeInstanceOf(ApiError);
+
+    expect(handler).toHaveBeenCalledWith(true);
+    vi.unstubAllGlobals();
+    setUpdatingHandler(() => undefined);
   });
 });

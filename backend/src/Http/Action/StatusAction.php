@@ -6,6 +6,7 @@ namespace Gradmesser\Http\Action;
 
 use Gradmesser\Build\BuildInfo;
 use Gradmesser\Config\Config;
+use Gradmesser\Deploy\UpdateLock;
 use Gradmesser\Http\JsonResponder;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -22,6 +23,7 @@ final class StatusAction
     public function __construct(
         private readonly BuildInfo $buildInfo,
         private readonly Config $config,
+        private readonly UpdateLock $lock,
         private readonly JsonResponder $responder,
     ) {
     }
@@ -30,7 +32,11 @@ final class StatusAction
     {
         return $this->responder->respond(
             $response,
-            [...$this->buildInfo->toArray(), 'repository_url' => $this->config->repositoryUrl()]
+            [
+                ...$this->buildInfo->toArray(),
+                'repository_url' => $this->config->repositoryUrl(),
+                'updating' => $this->lock->isActive(),
+            ]
         );
     }
 }

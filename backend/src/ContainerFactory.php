@@ -9,6 +9,8 @@ use Gradmesser\Build\BuildInfo;
 use Gradmesser\Clock\Clock;
 use Gradmesser\Clock\SystemClock;
 use Gradmesser\Config\Config;
+use Gradmesser\Database\Migrator;
+use Gradmesser\Deploy\UpdateLock;
 use Gradmesser\Http\Csrf\CsrfStorage;
 use Gradmesser\Http\Csrf\SessionCsrfStorage;
 use Gradmesser\Mail\Mailer;
@@ -92,6 +94,12 @@ final class ContainerFactory
                     // true: PHPMailer meldet Fehler als Ausnahme statt nur über ErrorInfo.
                     : new SmtpMailer($settings, static fn (): PHPMailer => new PHPMailer(true));
             },
+            Migrator::class => static fn (Container $c): Migrator => new Migrator(
+                $c->get(PDO::class),
+                dirname(__DIR__) . '/migrations',
+                $c->get(Clock::class),
+            ),
+            UpdateLock::class => static fn (): UpdateLock => UpdateLock::inProject(dirname(__DIR__, 2)),
             // Reihenfolge wie in SPEC 9a: Erinnerungen immer zuerst.
             Scheduler::class => static fn (Container $c): Scheduler => new Scheduler(
                 [

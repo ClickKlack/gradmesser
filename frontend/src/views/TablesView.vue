@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ConnectionFailed from '../components/ConnectionFailed.vue';
 import { computed, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { api } from '../api/client';
@@ -419,7 +420,7 @@ watch(
       </button>
     </nav>
 
-    <p v-if="failed" class="notice" role="alert">{{ t('connectionFailed') }}</p>
+    <ConnectionFailed v-if="failed" />
 
     <template v-else-if="table && table.view !== 'years'">
       <NumberTable

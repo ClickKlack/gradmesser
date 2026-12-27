@@ -69,7 +69,7 @@ Einfaches Shared Webhosting. Die App MUSS ohne Anpassung am Code auf verschieden
 | Bereich | Festlegung |
 |---|---|
 | Backend | PHP ab 8.2, **Slim 4** als schlankes Framework, PDO, keine ORM-Schicht |
-| Backend-Bausteine | `php-di/php-di` (Abhängigkeiten), `slim/csrf`, `symfony/rate-limiter`, `monolog/monolog`, `phpseclib/phpseclib` (nur Deployment) |
+| Backend-Bausteine | `php-di/php-di` (Abhängigkeiten), `slim/csrf`, `symfony/rate-limiter`, `monolog/monolog`; für das Deployment das `sftp` des Systems mit einem Host-Eintrag aus der SSH-Konfiguration |
 | Datenbank | **SQLite** |
 | Frontend | **Vue 3**, Vite, TypeScript, Vue Router; eigenes CSS nach Styleguide, kein CSS-Framework |
 | PWA | Web App Manifest (`name` und `short_name`: „Gradmesser“), Service Worker (Workbox), IndexedDB |
@@ -805,6 +805,9 @@ JSON unter `/api/v1`. Temperaturen als ganze Zehntel, Datumswerte im ISO-Format.
 | GET | `/export/csv`, `/export/xlsx` mit `?from=&to=&fields=` | Datenexport als CSV oder gewohnte Liste |
 | GET | `/export/json` | vollständige Daten, nur Admin |
 | POST | `/export/table` | Excel der aktuellen Ansicht aus den angezeigten Tabellen |
+| GET | `/deploy/state` | Stand für das Deployskript: Version, laufende Aktualisierung, anstehende Migrationen; eigener Deployschlüssel |
+| POST | `/deploy/backup` | Sicherung vor dem Deployment, eigener Deployschlüssel |
+| POST | `/deploy/migrate` | anstehende Migrationen ausführen, eigener Deployschlüssel |
 | GET | `/maintenance/read/{resource}` | Lesezugriff für Wartung, eigener Leseschlüssel |
 | POST | `/maintenance/plans` | Korrektur prüfen, liefert Vorher/Nachher; Leseschlüssel genügt |
 | POST | `/maintenance/plans/{hash}/apply` | geprüfte Korrektur ausführen, eigener Schreibschlüssel |
@@ -908,6 +911,14 @@ Die Sollwerte stehen in `local/reference-values.md`: 13.1 Import, 13.2 Grundkenn
 - Während Hochladen und Migration zeigt die App einen Wartungshinweis. Die Erfassung läuft offline weiter.
 - Zugangsdaten erscheinen nie in der Ausgabe.
 
+**Aufbau auf dem Server.** Der Webroot zeigt auf `public/`. Daneben liegen `backend/`, `vendor/`, `bin/` und `build-info.json`, die das Skript pflegt. `.deploy/` gehört dem Skript: Dort stehen die Liste der hochgeladenen Dateien mit ihren SHA-256-Werten und während eines Deployments die Datei `updating`. `local/` mit `config.php`, Datenbank, Sicherungen und Logs legt der Mensch an; das Skript fasst es nie an.
+
+**Aktualisierungsmodus.** Solange `.deploy/updating` existiert, antworten die Schnittstelle und der Cron-Aufruf mit `503` und `code: "updating"` samt `Retry-After`, `bin/cron.php` überspringt seinen Lauf und `/status` meldet `updating: true`. Die App zeigt dann einen Hinweis, sammelt Ablesungen in der Warteschlange und fragt alle 30 Sekunden nach, bis der Server wieder bereit ist.
+
+**Deployschlüssel.** `bin/generate-deploy-token` erzeugt einen zufälligen Schlüssel aus 64 Hexzeichen. Der Schlüssel steht nur in `local/deploy.env` auf dem Rechner, von dem aus deployt wird, auf dem Server nur sein SHA-256-Hash als `deploy_token_hash`. Ohne Hash antworten die Aufrufe unter `/deploy` mit `404`, bei falschem Schlüssel mit `403` und nach zu vielen Fehlversuchen mit `429`. Die Sicherung vor einem Deployment heißt `gradmesser-deploy-…` und wird beim Aufräumen alter Sicherungen nicht gelöscht.
+
+**Hochladen.** Das Skript nutzt das `sftp` des Systems mit einem Host-Eintrag aus der SSH-Konfiguration. Hostschlüssel und Anmeldung prüft SSH selbst, ein Passwort steht nirgends. Parallele Release-Ordner gibt es nicht, weil sich der Webroot per SFTP nicht umschalten lässt. Ein Rollback baut den vorigen Tag neu und lädt den Unterschied hoch.
+
 ### 13.8 Zugriff auf Produktionsdaten
 
 Die Coding-KI kann Produktionsdaten lesen und nach ausdrücklicher Freigabe korrigieren. Der Weg führt über die geschützte Wartungsschnittstelle `/maintenance`, nicht über SSH oder die Datenbankdatei.
@@ -967,6 +978,7 @@ Die Coding-KI kann Produktionsdaten lesen und nach ausdrücklicher Freigabe korr
 - Entwickelt wird in gebündelten Branches. Jeder Commit braucht grüne Tests und einen Smoke-Test durch den Menschen. Eine eigene Versionsnummer gibt es je Auslieferung, nicht je Commit.
 - Framework ist Slim 4 mit Vue 3, nicht Laravel.
 - Die Coding-KI darf nach ausdrücklicher Freigabe deployen und Produktionsdaten korrigieren. Lesen darf sie ohne Freigabe.
+- Deployt wird per `sftp` des Systems statt mit `phpseclib`, weil SSH-Konfiguration und `known_hosts` Host und Schlüssel bereits sicher regeln und so kein Passwort gespeichert werden muss. Das Skript steuert den Server über einen eigenen Deployschlüssel, von dem der Server nur den Hash kennt.
 - Das Repository ist öffentlich. Messdaten und Referenzwerte liegen nur lokal.
 - Umgebungsangaben, Zugangsdaten, Namen und Messdatei kommen nicht ins Git.
 

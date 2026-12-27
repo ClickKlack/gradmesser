@@ -1,5 +1,6 @@
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { updating } from '../src/updating';
 import {
   deleteReading,
   fetchReadingDetail,
@@ -444,6 +445,17 @@ describe('DayView', () => {
       expect(offline.text()).toContain('Nachgetragen');
       expect(wrapper.find('[data-test="figures"]').exists()).toBe(false);
       expect(wrapper.find('[role="alert"]').exists()).toBe(false);
+    });
+
+    it('sagt während einer Aktualisierung nicht „Kein Internet“', async () => {
+      updating.value = true;
+      const { wrapper } = await render();
+      await settle();
+
+      const offline = wrapper.get('[data-test="offline"]');
+      expect(offline.text()).not.toContain('Kein Internet');
+      expect(offline.findAll('dd')).toHaveLength(3);
+      updating.value = false;
     });
 
     it('sagt, wenn an dem Stichtag nichts eingetragen ist', async () => {

@@ -4,6 +4,8 @@ export interface ServerStatus {
   build_date: string;
   commit: string;
   repository_url: string | null;
+  /** Ein Deployment läuft gerade (SPEC 13.7). */
+  updating: boolean;
 }
 
 function isServerStatus(value: unknown): value is ServerStatus {
@@ -15,7 +17,9 @@ function isServerStatus(value: unknown): value is ServerStatus {
     typeof record.version === 'string' &&
     typeof record.build_date === 'string' &&
     typeof record.commit === 'string' &&
-    (typeof record.repository_url === 'string' || record.repository_url === null)
+    (typeof record.repository_url === 'string' || record.repository_url === null) &&
+    // Ältere Server kennen das Feld nicht; nach einem Rollback muss die Update-Prüfung weiterlaufen.
+    (typeof record.updating === 'boolean' || record.updating === undefined)
   );
 }
 
@@ -31,5 +35,5 @@ export async function fetchStatus(fetchFn: typeof fetch = fetch): Promise<Server
   if (!isServerStatus(data)) {
     throw new Error('Status hat ein unerwartetes Format');
   }
-  return data;
+  return { ...data, updating: data.updating === true };
 }

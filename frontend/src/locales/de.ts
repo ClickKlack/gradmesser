@@ -97,6 +97,10 @@ export const de = {
   serverUnreachable: 'Der Server ist gerade nicht erreichbar. Bitte später noch einmal öffnen.',
   back: 'Zurück',
   settingsTitle: 'Einstellungen',
+  updatingRetry:
+    'Gradmesser wird gerade aktualisiert. Bitte in einer Minute noch einmal versuchen.',
+  updatingNotice:
+    'Gradmesser wird gerade aktualisiert. Eintragen geht weiter, die Werte werden danach übertragen.',
   navLabel: 'Ansichten',
   navOverview: 'Übersicht',
   navVersion: 'Version {version}',

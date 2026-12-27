@@ -20,6 +20,8 @@ node_modules/
 *.sqlite3
 *.db
 *.log
+# Zustand des Deployskripts, lokal nur zum Ausprobieren des Aktualisierungsmodus
+/.deploy/
 
 # System / Editor
 .DS_Store

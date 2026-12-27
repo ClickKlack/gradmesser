@@ -61,6 +61,7 @@ describe('Startseite am Desktop', () => {
       build_date: '2026-12-26',
       commit: 'abc1234',
       repository_url: null,
+      updating: false,
     });
   });
 

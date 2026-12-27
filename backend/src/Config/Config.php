@@ -70,6 +70,8 @@ final class Config
             );
         }
 
+        self::assertDeployTokenHash($values['deploy_token_hash'] ?? null);
+
         /** @var array<string, mixed> $values */
         $config = new self($values);
         $config->mailSettings = self::parseMailSettings($values);
@@ -227,6 +229,28 @@ final class Config
     public function cronToken(): ?string
     {
         return $this->optionalString('cron_token');
+    }
+
+    /**
+     * SHA-256 des Deployschlüssels oder null, wenn das Deployskript den Server nicht
+     * steuern darf (SPEC 13.7). Der Schlüssel selbst liegt nur in local/deploy.env.
+     */
+    public function deployTokenHash(): ?string
+    {
+        return $this->optionalString('deploy_token_hash');
+    }
+
+    /** Ein falsch kopierter Hash soll beim Start auffallen, nicht erst beim Deployment. */
+    private static function assertDeployTokenHash(mixed $value): void
+    {
+        if ($value === null || (is_string($value) && trim($value) === '')) {
+            return;
+        }
+        if (!is_string($value) || preg_match('/^[0-9a-f]{64}$/', trim($value)) !== 1) {
+            throw new ConfigException(
+                'deploy_token_hash muss der SHA-256-Hash aus bin/generate-deploy-token sein (64 Zeichen 0-9, a-f).'
+            );
+        }
     }
 
     /**

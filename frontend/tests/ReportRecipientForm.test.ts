@@ -1,5 +1,6 @@
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { updating } from '../src/updating';
 import { ApiError } from '../src/api/client';
 import { fetchSettings, saveReportRecipient } from '../src/api/settings';
 import ReportRecipientCard from '../src/components/ReportRecipientCard.vue';
@@ -90,5 +91,32 @@ describe('ReportRecipientForm', () => {
     expect(card.get('h2').text()).toBe('Monatsliste per Mail');
     expect(card.text()).toContain('Am Anfang jedes Monats');
     expect(card.find('[data-test="report-recipient"]').exists()).toBe(true);
+  });
+  describe('Während einer Aktualisierung', () => {
+    afterEach(() => {
+      updating.value = false;
+    });
+
+    it('meldet einen Ladefehler nicht zusätzlich zum Hinweis der App', async () => {
+      vi.mocked(fetchSettings).mockRejectedValue(new Error('offline'));
+      updating.value = true;
+
+      const wrapper = await render();
+
+      expect(wrapper.find('[role="alert"]').exists()).toBe(false);
+    });
+
+    it('sagt beim Speichern, dass gleich ein neuer Versuch klappt', async () => {
+      vi.mocked(saveReportRecipient).mockRejectedValue(
+        new ApiError(503, 'updating', { code: 'updating' }),
+      );
+      const wrapper = await render();
+      await wrapper.get('form').trigger('submit');
+      await flushPromises();
+
+      expect(wrapper.get('[role="alert"]').text()).toBe(
+        'Gradmesser wird gerade aktualisiert. Bitte in einer Minute noch einmal versuchen.',
+      );
+    });
   });
 });

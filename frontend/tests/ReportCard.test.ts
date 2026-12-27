@@ -1,5 +1,7 @@
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { ApiError } from '../src/api/client';
+import { updating } from '../src/updating';
 import { fetchReportStatus, sendReport, type ReportStatus } from '../src/api/admin';
 import { fetchSettings } from '../src/api/settings';
 import ReportCard from '../src/components/ReportCard.vue';
@@ -178,5 +180,30 @@ describe('ReportCard', () => {
     await flushPromises();
 
     expect(fetchReportStatus).toHaveBeenCalledTimes(2);
+  });
+  describe('Monatsliste während einer Aktualisierung', () => {
+    afterEach(() => {
+      updating.value = false;
+    });
+
+    it('meldet einen Ladefehler nicht zusätzlich zum Hinweis der App', async () => {
+      vi.mocked(fetchReportStatus).mockRejectedValue(new Error('offline'));
+      updating.value = true;
+
+      const wrapper = await render();
+
+      expect(wrapper.find('[role="alert"]').exists()).toBe(false);
+    });
+
+    it('sagt beim Senden, dass gleich ein neuer Versuch klappt', async () => {
+      vi.mocked(sendReport).mockRejectedValue(new ApiError(503, 'updating', { code: 'updating' }));
+      const wrapper = await render();
+      await wrapper.get('[data-test="report-send"]').trigger('click');
+      await flushPromises();
+
+      expect(wrapper.get('[role="alert"]').text()).toBe(
+        'Gradmesser wird gerade aktualisiert. Bitte in einer Minute noch einmal versuchen.',
+      );
+    });
   });
 });

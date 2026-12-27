@@ -71,6 +71,8 @@ function fileNameOf(response: Response): string {
 export function createApiClient(
   fetchFn: typeof fetch = (...args) => fetch(...args),
   onUnauthenticated: () => void = () => undefined,
+  /** Meldet, ob der Server gerade aktualisiert wird (503 „updating“, SPEC 13.7). */
+  onUpdating: (active: boolean) => void = () => undefined,
 ): ApiClient & FileClient {
   let token: CsrfToken | null = null;
 
@@ -107,8 +109,12 @@ export function createApiClient(
       if (response.status === 401 && code === 'unauthenticated') {
         onUnauthenticated();
       }
+      if (response.status === 503 && code === 'updating') {
+        onUpdating(true);
+      }
       throw new ApiError(response.status, code, data);
     }
+    onUpdating(false);
     return response;
   }
 
@@ -162,4 +168,15 @@ export function setUnauthenticatedHandler(handler: () => void): void {
   unauthenticatedHandler = handler;
 }
 
-export const api = createApiClient(undefined, () => unauthenticatedHandler());
+let updatingHandler: (active: boolean) => void = () => undefined;
+
+/** Legt fest, wie die App zeigt, dass der Server gerade aktualisiert wird. */
+export function setUpdatingHandler(handler: (active: boolean) => void): void {
+  updatingHandler = handler;
+}
+
+export const api = createApiClient(
+  undefined,
+  () => unauthenticatedHandler(),
+  (active) => updatingHandler(active),
+);

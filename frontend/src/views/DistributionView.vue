@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ConnectionFailed from '../components/ConnectionFailed.vue';
 import { computed, onMounted, ref } from 'vue';
 import { api } from '../api/client';
 import { fetchDistribution, type Distribution } from '../api/distribution';
@@ -93,7 +94,7 @@ onMounted(async () => {
     <PageHeader :title="t('distributionTitle')" back-to="/analysis/more" follow-history />
     <FieldChoice v-model="field" />
 
-    <p v-if="failed" class="notice" role="alert">{{ t('connectionFailed') }}</p>
+    <ConnectionFailed v-if="failed" />
 
     <div v-if="distribution" class="stats-grid">
       <div class="stack stats-side">

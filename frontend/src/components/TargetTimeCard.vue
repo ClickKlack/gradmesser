@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { failureKey, hiddenWhileUpdating } from '../updating';
 import { onMounted, ref } from 'vue';
 import { ApiError, api } from '../api/client';
 import { fetchSettings, saveTargetTime } from '../api/settings';
@@ -43,7 +44,7 @@ async function save(): Promise<void> {
     error.value =
       exception instanceof ApiError && exception.code === 'target_time_invalid'
         ? 'targetTimeInvalid'
-        : 'connectionFailed';
+        : failureKey(exception);
   } finally {
     busy.value = false;
   }
@@ -75,7 +76,7 @@ async function save(): Promise<void> {
       {{ t('targetTimeChange') }}
     </button>
     <p v-if="saved" role="status">{{ t('targetTimeSaved') }}</p>
-    <p v-if="error" class="notice" role="alert">{{ t(error) }}</p>
+    <p v-if="error && !hiddenWhileUpdating(error)" class="notice" role="alert">{{ t(error) }}</p>
   </section>
 </template>
 

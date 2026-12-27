@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ConnectionFailed from '../components/ConnectionFailed.vue';
 import { ref } from 'vue';
 import { api } from '../api/client';
 import { FROST_KINDS, fetchFrostAndHeat, type FrostAndHeat, type FrostKind } from '../api/records';
@@ -42,7 +43,7 @@ void load();
   <div class="page page--wide frost">
     <PageHeader :title="t('frostTitle')" back-to="/analysis" follow-history />
 
-    <p v-if="failed" class="notice" role="alert">{{ t('connectionFailed') }}</p>
+    <ConnectionFailed v-if="failed" />
 
     <template v-else-if="data">
       <div class="pair">

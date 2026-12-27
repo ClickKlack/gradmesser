@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { failureKey } from '../updating';
 import { onMounted, ref } from 'vue';
 import { api } from '../api/client';
 import { fetchSettings } from '../api/settings';
@@ -70,8 +71,8 @@ async function enable(key: string): Promise<void> {
         : result.kind === 'denied'
           ? 'reminderDenied'
           : 'reminderUnavailable';
-  } catch {
-    message.value = 'connectionFailed';
+  } catch (error) {
+    message.value = failureKey(error);
   } finally {
     busy.value = false;
   }

@@ -1,5 +1,6 @@
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { ApiError } from '../src/api/client';
 import { fetchSettings } from '../src/api/settings';
 import ReminderOffer from '../src/components/ReminderOffer.vue';
 import { enablePush, pushSupport, pushSynced, syncPush } from '../src/push-device';
@@ -176,5 +177,18 @@ describe('ReminderOffer', () => {
     await render();
 
     expect(syncPush).not.toHaveBeenCalled();
+  });
+  describe('Angebot während einer Aktualisierung', () => {
+    it('sagt beim Einschalten, dass gleich ein neuer Versuch klappt', async () => {
+      vi.mocked(enablePush).mockRejectedValue(new ApiError(503, 'updating', { code: 'updating' }));
+      const wrapper = await render();
+
+      await buttonWithText(wrapper, 'Erinnerung einschalten').trigger('click');
+      await flushPromises();
+
+      expect(wrapper.get('[data-test="reminder-offer"] [role="alert"]').text()).toBe(
+        'Gradmesser wird gerade aktualisiert. Bitte in einer Minute noch einmal versuchen.',
+      );
+    });
   });
 });

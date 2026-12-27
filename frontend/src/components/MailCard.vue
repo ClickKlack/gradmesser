@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ConnectionFailed from './ConnectionFailed.vue';
 import { ref } from 'vue';
 import { sendTestMail, type TestMailResult } from '../api/admin';
 import { api } from '../api/client';
@@ -36,6 +37,6 @@ async function send(): Promise<void> {
     <p v-else-if="result?.kind === 'failed'" class="notice" role="alert">
       {{ t('adminMailFailed', { detail: result.detail }) }}
     </p>
-    <p v-if="failed" class="notice" role="alert">{{ t('connectionFailed') }}</p>
+    <ConnectionFailed v-if="failed" />
   </section>
 </template>

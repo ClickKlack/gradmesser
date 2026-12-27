@@ -1,5 +1,6 @@
 import { enableAutoUnmount, flushPromises } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { updating } from '../src/updating';
 import { ApiError } from '../src/api/client';
 import { fetchDevices, removeDevice, renameDevice, type DeviceInfo } from '../src/api/devices';
 import DevicesView from '../src/views/DevicesView.vue';
@@ -79,6 +80,7 @@ describe('DevicesView', () => {
   it.each([
     [new ApiError(422, 'label_invalid'), 'Bitte einen Namen mit 1 bis 40 Zeichen eingeben.'],
     [new TypeError('offline'), 'Keine Verbindung'],
+    [new ApiError(503, 'updating', { code: 'updating' }), 'in einer Minute noch einmal'],
   ])('meldet Fehler beim Umbenennen', async (error, text) => {
     vi.mocked(renameDevice).mockRejectedValue(error);
     const wrapper = await render();
@@ -128,5 +130,34 @@ describe('DevicesView', () => {
     vi.mocked(fetchDevices).mockRejectedValue(new Error('offline'));
     const failed = await render();
     expect(failed.get('[role="alert"]').text()).toContain('Keine Verbindung');
+  });
+  describe('Geräte während einer Aktualisierung', () => {
+    afterEach(() => {
+      updating.value = false;
+    });
+
+    it('meldet einen Ladefehler nicht zusätzlich zum Hinweis der App', async () => {
+      vi.mocked(fetchDevices).mockRejectedValue(new Error('offline'));
+      updating.value = true;
+
+      const wrapper = await render();
+
+      expect(wrapper.find('[role="alert"]').exists()).toBe(false);
+    });
+
+    it('sagt beim Entfernen, dass gleich ein neuer Versuch klappt', async () => {
+      vi.mocked(removeDevice).mockRejectedValue(
+        new ApiError(503, 'updating', { code: 'updating' }),
+      );
+      const wrapper = await render();
+      await buttonWithText(wrapper, 'Entfernen').trigger('click');
+      await buttonWithText(wrapper, 'Ja, entfernen').trigger('click');
+      await flushPromises();
+
+      const alerts = wrapper.findAll('[role="alert"]').map((alert) => alert.text());
+      expect(alerts).toContain(
+        'Gradmesser wird gerade aktualisiert. Bitte in einer Minute noch einmal versuchen.',
+      );
+    });
   });
 });

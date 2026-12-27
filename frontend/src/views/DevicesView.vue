@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { failureKey, hiddenWhileUpdating } from '../updating';
 import { onMounted, ref } from 'vue';
 import { api, ApiError } from '../api/client';
 import { fetchDevices, removeDevice, renameDevice, type DeviceInfo } from '../api/devices';
@@ -46,7 +47,7 @@ async function saveRename(id: number): Promise<void> {
     error.value =
       caught instanceof ApiError && caught.code === 'label_invalid'
         ? 'devicesLabelInvalid'
-        : 'connectionFailed';
+        : failureKey(caught);
   }
 }
 
@@ -55,8 +56,8 @@ async function confirmRemove(id: number): Promise<void> {
     await removeDevice(api, id);
     devices.value = (devices.value ?? []).filter((device) => device.id !== id);
     reset();
-  } catch {
-    error.value = 'connectionFailed';
+  } catch (caught) {
+    error.value = failureKey(caught);
   }
 }
 
@@ -73,7 +74,7 @@ onMounted(load);
   <div class="page">
     <PageHeader :title="t('devicesTitle')" back-to="/settings" />
 
-    <p v-if="error" class="notice" role="alert">{{ t(error) }}</p>
+    <p v-if="error && !hiddenWhileUpdating(error)" class="notice" role="alert">{{ t(error) }}</p>
 
     <section v-for="device in devices ?? []" :key="device.id" class="card stack" data-test="device">
       <h2 class="section-title">

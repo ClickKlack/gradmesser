@@ -29,8 +29,22 @@ final class BackupService
      */
     public function create(string $directory, string $date): string
     {
+        return $this->write($directory, 'gradmesser-' . $date . '.sqlite');
+    }
+
+    /**
+     * Eigene Sicherung vor einem Deployment (SPEC 13.7). Der Name passt nicht zum
+     * Muster der Tagesstände, deshalb räumt prune() sie nie weg.
+     */
+    public function createBeforeDeploy(string $directory, DateTimeImmutable $localNow): string
+    {
+        return $this->write($directory, 'gradmesser-deploy-' . $localNow->format('Y-m-d-His') . '.sqlite');
+    }
+
+    private function write(string $directory, string $fileName): string
+    {
         self::assertDirectory($directory);
-        $target = rtrim($directory, '/') . '/gradmesser-' . $date . '.sqlite';
+        $target = rtrim($directory, '/') . '/' . $fileName;
         $temporary = $target . '.tmp';
         if (is_file($temporary)) {
             unlink($temporary);

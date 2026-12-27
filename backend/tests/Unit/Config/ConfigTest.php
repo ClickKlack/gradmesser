@@ -165,6 +165,36 @@ final class ConfigTest extends TestCase
         self::assertSame('geheim', $config->cronToken());
     }
 
+    public function testDeployTokenHashIsOptional(): void
+    {
+        self::assertNull(Config::fromArray(self::VALID)->deployTokenHash());
+        self::assertNull(Config::fromArray(self::VALID + ['deploy_token_hash' => ' '])->deployTokenHash());
+        $hash = str_repeat('ab', 32);
+        self::assertSame($hash, Config::fromArray(self::VALID + ['deploy_token_hash' => " $hash "])->deployTokenHash());
+    }
+
+    /**
+     * @return array<string, array{mixed}>
+     */
+    public static function invalidDeployTokenHashes(): array
+    {
+        return [
+            'zu kurz' => [str_repeat('a', 63)],
+            'Großbuchstaben' => [str_repeat('A', 64)],
+            'Schlüssel statt Hash' => ['geheim'],
+            'Zahl' => [42],
+        ];
+    }
+
+    #[DataProvider('invalidDeployTokenHashes')]
+    public function testInvalidDeployTokenHashStopsStartup(mixed $value): void
+    {
+        $this->expectException(ConfigException::class);
+        $this->expectExceptionMessage('deploy_token_hash muss der SHA-256-Hash aus bin/generate-deploy-token sein');
+
+        Config::fromArray(self::VALID + ['deploy_token_hash' => $value]);
+    }
+
     public function testMailIsOffWithoutHost(): void
     {
         self::assertNull(Config::fromArray(self::VALID)->mailSettings());

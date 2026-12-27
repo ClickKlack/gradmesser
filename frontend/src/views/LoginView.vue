@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { failureKey } from '../updating';
 import { ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { api, ApiError } from '../api/client';
@@ -31,7 +32,7 @@ async function submit(): Promise<void> {
     await router.push({ name: 'admin' });
   } catch (caught) {
     const apiCode = caught instanceof ApiError ? caught.code : null;
-    error.value = (apiCode !== null ? ERROR_TEXTS[apiCode] : undefined) ?? 'connectionFailed';
+    error.value = (apiCode !== null ? ERROR_TEXTS[apiCode] : undefined) ?? failureKey(caught);
   } finally {
     busy.value = false;
   }

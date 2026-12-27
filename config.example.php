@@ -34,6 +34,12 @@ return [
     // kann: /api/v1/cron?token=… Leer lassen, wenn bin/cron.php per Kommandozeile läuft.
     'cron_token' => '',
 
+    // Optional. Hash des Schlüssels, mit dem bin/deploy den Server steuert (Sicherung,
+    // Migration, Stand). Erzeugt mit bin/generate-deploy-token; der Schlüssel selbst
+    // steht nur in local/deploy.env auf dem Rechner, von dem aus deployt wird.
+    // Leer lassen, wenn nicht per bin/deploy ausgeliefert wird.
+    'deploy_token_hash' => '',
+
     // Optional. Mailversand per SMTP. Leerer mail_host schaltet ihn ab; dann gibt
     // es keine Testmail, keine Mail bei neuer Kopplung und keinen Monatsversand.
     // Ist mail_host gesetzt, sind alle folgenden Werte Pflicht.

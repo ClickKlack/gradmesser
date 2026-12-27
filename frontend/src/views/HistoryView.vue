@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { updating } from '../updating';
+import ConnectionFailed from '../components/ConnectionFailed.vue';
 import { computed, ref, watch } from 'vue';
 import { useRoute, useRouter, type RouteLocationRaw } from 'vue-router';
 import { api } from '../api/client';
@@ -194,11 +196,21 @@ watch(month, () => void load(), { immediate: true });
           </RouterLink>
         </nav>
 
-        <p v-if="failed" class="notice" role="alert">{{ t('connectionFailed') }}</p>
-        <p v-else-if="offlineState === 'outside'" class="notice" role="status" data-test="offline">
+        <ConnectionFailed v-if="failed" />
+        <p
+          v-else-if="offlineState === 'outside' && !updating"
+          class="notice"
+          role="status"
+          data-test="offline"
+        >
           {{ t('historyOfflineOutside') }}
         </p>
-        <p v-if="offlineState === 'copy'" class="notice" role="status" data-test="offline">
+        <p
+          v-if="offlineState === 'copy' && !updating"
+          class="notice"
+          role="status"
+          data-test="offline"
+        >
           {{ t('historyOfflineCopy') }}
         </p>
         <div v-if="!failed && readings" class="card">

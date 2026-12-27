@@ -1,5 +1,6 @@
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { updating } from '../src/updating';
 import { ApiError, type ApiClient } from '../src/api/client';
 import { fetchSettings, saveTargetTime } from '../src/api/settings';
 import { settingsData } from './support/settings-data';
@@ -59,6 +60,7 @@ describe('TargetTimeCard', () => {
   it.each([
     [new ApiError(422, 'target_time_invalid'), 'Bitte eine Uhrzeit wählen.'],
     [new TypeError('offline'), 'Keine Verbindung'],
+    [new ApiError(503, 'updating', { code: 'updating' }), 'in einer Minute noch einmal'],
   ])('meldet Fehler beim Speichern', async (error, text) => {
     vi.mocked(saveTargetTime).mockRejectedValue(error);
     const wrapper = await render();
@@ -89,6 +91,21 @@ describe('TargetTimeCard', () => {
 
     expect(wrapper.get('[role="alert"]').text()).toContain('Keine Verbindung');
     expect(wrapper.text()).not.toContain('Ändern');
+  });
+
+  describe('Ablesezeit während einer Aktualisierung', () => {
+    afterEach(() => {
+      updating.value = false;
+    });
+
+    it('meldet einen Ladefehler nicht zusätzlich zum Hinweis der App', async () => {
+      vi.mocked(fetchSettings).mockRejectedValue(new Error('offline'));
+      updating.value = true;
+
+      const wrapper = await render();
+
+      expect(wrapper.find('[role="alert"]').exists()).toBe(false);
+    });
   });
 });
 

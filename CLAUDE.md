@@ -80,6 +80,8 @@ Ist doch etwas Vertrauliches ins Git geraten: sofort stoppen und melden. Das Sec
 | Export, Datenexport | `export` |
 | Druckansicht | `print` |
 | Bemerkung | `note` |
+| Deployment, Auslieferung | `deploy` |
+| Aktualisierungsmodus während eines Deployments | `updating` |
 
 Fehlt ein Begriff, hier ergänzen, bevor er im Code benutzt wird.
 
