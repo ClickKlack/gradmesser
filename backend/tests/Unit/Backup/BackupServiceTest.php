@@ -220,4 +220,17 @@ final class BackupServiceTest extends TestCase
     {
         return array_values(array_diff(scandir($this->directory->path) ?: [], ['.', '..']));
     }
+
+    public function testKnowsTheKindOfEveryBackupName(): void
+    {
+        self::assertSame('daily', BackupService::kindOf('gradmesser-2024-02-29.sqlite'));
+        self::assertSame('deploy', BackupService::kindOf('gradmesser-deploy-2026-12-28-185431.sqlite'));
+        self::assertSame('maintenance', BackupService::kindOf('gradmesser-maintenance-2026-12-28-182936.sqlite'));
+        foreach (
+            ['gradmesser.sqlite', '../gradmesser-2024-02-29.sqlite', 'gradmesser-2024-02-29.sqlite.tmp',
+            'gradmesser-deploy-2026-12-28.sqlite', 'config.php'] as $other
+        ) {
+            self::assertNull(BackupService::kindOf($other), $other);
+        }
+    }
 }

@@ -1,0 +1,35 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+// Holt eine Sicherung vom Server nach local/prod-backups/ (SPEC 13.8), ohne Angabe
+// die neueste. Nutzt den SSH-Zugang aus local/deploy.env und ändert nichts.
+
+use Gradmesser\Cli\ProdBackupCommand;
+use Gradmesser\Deploy\BackupFetcher;
+use Gradmesser\Deploy\DeployEnvironment;
+use Gradmesser\Deploy\RemoteShell;
+use Gradmesser\Tooling\ProcessCommandRunner;
+
+$projectRoot = dirname(__DIR__);
+require $projectRoot . '/vendor/autoload.php';
+
+$command = new ProdBackupCommand(
+    static fn (): BackupFetcher => new BackupFetcher(
+        new RemoteShell(
+            new ProcessCommandRunner($projectRoot),
+            DeployEnvironment::fromFile($projectRoot . '/local/deploy.env'),
+        ),
+        $projectRoot,
+    ),
+    static function (string $text): void {
+        fwrite(STDOUT, $text);
+    },
+);
+try {
+    exit($command->run(array_values(array_slice($argv, 1))));
+} catch (Throwable $exception) {
+    fwrite(STDERR, 'Abbruch: ' . $exception->getMessage() . "\n");
+    exit(1);
+}

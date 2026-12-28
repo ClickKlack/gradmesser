@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace Gradmesser\Cli;
 
 use Closure;
+use Gradmesser\Backup\BackupCatalog;
+use Gradmesser\Backup\BackupException;
+use Gradmesser\Backup\BackupService;
 use Gradmesser\Maintenance\MaintenanceApplier;
 use Gradmesser\Maintenance\MaintenanceException;
 use Gradmesser\Maintenance\MaintenancePlanner;
@@ -22,7 +25,8 @@ final class MaintenanceCommand
     public const USAGE = "Aufruf: bin/maintenance read <bereich> [--from=JJJJ-MM-TT] [--to=JJJJ-MM-TT] [--limit=N]\n"
         . "        bin/maintenance plan <plan als Base64-JSON>\n"
         . "        bin/maintenance apply <prüfsumme>\n"
-        . '        bin/maintenance revert <prüfsumme>';
+        . "        bin/maintenance revert <prüfsumme>\n"
+        . '        bin/maintenance backup <datei>';
     public const HASH_PATTERN = '/^[0-9a-f]{16}$/';
 
     /**
@@ -31,12 +35,14 @@ final class MaintenanceCommand
      * @param Closure(): MaintenanceReader $reader
      * @param Closure(): MaintenancePlanner $planner
      * @param Closure(): MaintenanceApplier $applier
+     * @param Closure(): BackupCatalog $backups
      * @param Closure(string): void $write
      */
     public function __construct(
         private readonly Closure $reader,
         private readonly Closure $planner,
         private readonly Closure $applier,
+        private readonly Closure $backups,
         private readonly Closure $write,
     ) {
     }
@@ -49,11 +55,12 @@ final class MaintenanceCommand
         $action = array_shift($arguments);
         try {
             // Erst die Argumente prüfen, dann die Datenbank öffnen.
-            $result = match ($action) {
-                'read' => $this->read($arguments),
-                'plan' => $this->plan(self::decodePlan(self::single($arguments))),
-                'revert' => $this->revert(self::hash($arguments)),
-                'apply' => $this->apply(self::hash($arguments)),
+            $output = match ($action) {
+                'read' => self::json($this->read($arguments)),
+                'plan' => self::json($this->plan(self::decodePlan(self::single($arguments)))),
+                'revert' => self::json($this->revert(self::hash($arguments))),
+                'apply' => self::json($this->apply(self::hash($arguments))),
+                'backup' => $this->backupContent(self::backupName($arguments)),
                 default => throw new UsageException(''),
             };
         } catch (UsageException $exception) {
@@ -61,17 +68,45 @@ final class MaintenanceCommand
             ($this->write)(($message === '' ? '' : $message . "\n") . self::USAGE . "\n");
 
             return 2;
-        } catch (MaintenanceException $exception) {
+        } catch (MaintenanceException | BackupException $exception) {
             ($this->write)($exception->getMessage() . "\n");
 
             return 1;
         }
-        ($this->write)(json_encode(
-            $result,
-            JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES,
-        ) . "\n");
+        ($this->write)($output);
 
         return 0;
+    }
+
+    private static function json(mixed $result): string
+    {
+        return json_encode($result, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . "\n";
+    }
+
+    /**
+     * Die Datei unverändert, damit bin/prod-backup sie Byte für Byte ablegen kann.
+     */
+    private function backupContent(string $name): string
+    {
+        $content = file_get_contents(($this->backups)()->path($name));
+        if ($content === false) {
+            throw new BackupException("Sicherung nicht lesbar: {$name}");
+        }
+
+        return $content;
+    }
+
+    /**
+     * @param list<string> $arguments
+     */
+    private static function backupName(array $arguments): string
+    {
+        $name = self::single($arguments);
+        if (BackupService::kindOf($name) === null) {
+            throw new UsageException('Kein Name einer Sicherung: ' . $name);
+        }
+
+        return $name;
     }
 
     /**

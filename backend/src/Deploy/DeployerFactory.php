@@ -30,14 +30,16 @@ final class DeployerFactory
         $runnerIn = static fn (string $directory): CommandRunner => new ProcessCommandRunner($directory);
         $runner = $runnerIn($projectRoot);
         $git = new GitRepository($runner);
+        $remote = new RemoteShell($runner, $environment);
 
         return new Deployer(
             new ReleaseBuilder($projectRoot, $runnerIn, $clock, $write),
             new Preflight($git, $runner),
             $git,
             new StatusPage($http, $environment),
-            new RemoteShell($runner, $environment),
+            $remote,
             new Rsync($runner, $environment),
+            new BackupFetcher($remote, $projectRoot),
             $write,
             $confirm,
         );

@@ -17,8 +17,9 @@ final class BackupService
 {
     public const DAILY_KEEP = 30;
     public const MONTHLY_KEEP = 12;
-    private const PATTERN = '/^gradmesser-(\d{4}-\d{2}-\d{2})\.sqlite$/';
+    public const DAILY_PATTERN = '/^gradmesser-(\d{4}-\d{2}-\d{2})\.sqlite$/';
     public const DEPLOY_PATTERN = '/^gradmesser-deploy-\d{4}-\d{2}-\d{2}-\d{6}\.sqlite$/';
+    public const MAINTENANCE_PATTERN = '/^gradmesser-maintenance-\d{4}-\d{2}-\d{2}-\d{6}\.sqlite$/';
 
     public function __construct(private readonly PDO $pdo)
     {
@@ -49,6 +50,21 @@ final class BackupService
     public function createBeforeMaintenance(string $directory, DateTimeImmutable $localNow): string
     {
         return $this->write($directory, 'gradmesser-maintenance-' . $localNow->format('Y-m-d-His') . '.sqlite');
+    }
+
+    /**
+     * Art einer Sicherung nach ihrem Namen; NULL für jede andere Datei.
+     *
+     * @return 'daily'|'deploy'|'maintenance'|null
+     */
+    public static function kindOf(string $file): ?string
+    {
+        return match (true) {
+            preg_match(self::DAILY_PATTERN, $file) === 1 => 'daily',
+            preg_match(self::DEPLOY_PATTERN, $file) === 1 => 'deploy',
+            preg_match(self::MAINTENANCE_PATTERN, $file) === 1 => 'maintenance',
+            default => null,
+        };
     }
 
     /**
@@ -106,7 +122,7 @@ final class BackupService
         self::assertDirectory($directory);
         $dates = [];
         foreach (scandir($directory) ?: [] as $file) {
-            if (preg_match(self::PATTERN, $file, $match) === 1) {
+            if (preg_match(self::DAILY_PATTERN, $file, $match) === 1) {
                 $dates[$match[1]] = $file;
             }
         }

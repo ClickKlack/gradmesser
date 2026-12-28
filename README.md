@@ -170,7 +170,15 @@ bin/prod-read readings --from=2026-12-01 --limit=20    # Ablesungen, neueste zue
 bin/prod-read history --json                           # Änderungen als JSON
 ```
 
-Bereiche: `status`, `readings`, `history`, `tasks`, `deliveries`, `reminders`, `settings`, `logs`. Die Datenbank wird nur lesend geöffnet; Tokens, Hashes und Push-Schlüssel kommen nie mit.
+Bereiche: `status`, `readings`, `history`, `tasks`, `deliveries`, `reminders`, `settings`, `logs`, `backups`. Die Datenbank wird nur lesend geöffnet; Tokens, Hashes und Push-Schlüssel kommen nie mit.
+
+Sicherungen vom Server landen in `local/prod-backups/`. `bin/deploy` holt die Sicherung vor jedem Deployment automatisch, `bin/prod-backup` holt die neueste auf Abruf:
+
+```sh
+bin/prod-read backups                    # Sicherungen auf dem Server
+bin/prod-backup                          # neueste holen und prüfen
+bin/prod-backup gradmesser-2026-12-28.sqlite
+```
 
 Korrigiert wird in zwei Schritten. Zuerst beschreibt eine Plandatei, was sich ändern soll:
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Gradmesser\Tests\Unit\Cli;
 
+use Gradmesser\Backup\BackupCatalog;
 use Gradmesser\Build\BuildInfo;
 use Gradmesser\Cli\MaintenanceCommand;
 use Gradmesser\Deploy\UpdateLock;
@@ -18,6 +19,7 @@ use Gradmesser\Repository\ReadingRepository;
 use Gradmesser\Repository\SettingsRepository;
 use Gradmesser\Repository\TransactionRunner;
 use Gradmesser\Tests\Support\FixedClock;
+use Gradmesser\Tests\Support\TemporaryDirectory;
 use Gradmesser\Tests\Support\TestDatabase;
 use PDO;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -30,12 +32,19 @@ final class MaintenanceCommandTest extends TestCase
     private bool $opened = false;
     private PDO $pdo;
     private FixedClock $clock;
+    private TemporaryDirectory $backups;
 
     protected function setUp(): void
     {
         $this->pdo = TestDatabase::create();
         $this->pdo->exec("INSERT INTO settings (key, value, updated_at) VALUES ('target_time', '17:00', 'ü')");
         $this->clock = FixedClock::at('2026-12-28T10:00:00Z');
+        $this->backups = new TemporaryDirectory();
+    }
+
+    protected function tearDown(): void
+    {
+        $this->backups->remove();
     }
 
     private function command(): MaintenanceCommand
@@ -70,6 +79,7 @@ final class MaintenanceCommandTest extends TestCase
                     BuildInfo::fromArray(['version' => '0.10.0', 'build_date' => '2026-12-28', 'commit' => 'abc1234']),
                     UpdateLock::inProject('/fehlt'),
                     static fn (): array => [],
+                    new BackupCatalog($this->backups->path),
                 );
             },
             function () use ($planner): MaintenancePlanner {
@@ -82,10 +92,45 @@ final class MaintenanceCommandTest extends TestCase
 
                 return $applier;
             },
+            function (): BackupCatalog {
+                $this->opened = true;
+
+                return new BackupCatalog($this->backups->path);
+            },
             function (string $text): void {
                 $this->output .= $text;
             },
         );
+    }
+
+    public function testBackupComesOutByteForByte(): void
+    {
+        $bytes = "SQLite format 3\0\xff\n";
+        $this->backups->write('gradmesser-deploy-2026-12-28-185431.sqlite', $bytes);
+
+        self::assertSame(0, $this->command()->run(['backup', 'gradmesser-deploy-2026-12-28-185431.sqlite']));
+
+        self::assertSame($bytes, $this->output);
+    }
+
+    public function testMissingBackupIsReported(): void
+    {
+        self::assertSame(1, $this->command()->run(['backup', 'gradmesser-2026-12-27.sqlite']));
+
+        self::assertSame("Keine Sicherung: gradmesser-2026-12-27.sqlite\n", $this->output);
+    }
+
+    public function testUnreadableBackupIsReported(): void
+    {
+        $file = $this->backups->write('gradmesser-2026-12-27.sqlite', 'x');
+        chmod($file, 0);
+        if (is_readable($file)) {
+            self::markTestSkipped('Als root lässt sich jede Datei lesen.');
+        }
+
+        self::assertSame(1, @$this->command()->run(['backup', 'gradmesser-2026-12-27.sqlite']));
+
+        self::assertSame("Sicherung nicht lesbar: gradmesser-2026-12-27.sqlite\n", $this->output);
     }
 
     private static function encode(mixed $plan): string
@@ -148,6 +193,8 @@ final class MaintenanceCommandTest extends TestCase
         yield 'JSON-Zahl' => [['plan', base64_encode('5')], 'Der Plan ist kein gültiges JSON-Objekt.'];
         yield 'Prüfsumme groß' => [['apply', 'ABCDEF0123456789'], 'Ungültige Prüfsumme'];
         yield 'Prüfsumme kurz' => [['revert', 'abc'], 'Ungültige Prüfsumme'];
+        yield 'Sicherung ohne Name' => [['backup'], 'Genau ein Argument erwartet.'];
+        yield 'keine Sicherung' => [['backup', '../config.php'], 'Kein Name einer Sicherung: ../config.php'];
     }
 
     /**
