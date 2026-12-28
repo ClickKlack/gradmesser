@@ -2,6 +2,14 @@
 
 Jeder Eintrag beschreibt in Alltagssprache, was sich für die Nutzer ändert. Die Über-Seite zeigt die letzten fünf Einträge.
 
+## 0.12.0 – 2026-12-28
+
+- Im Admin-Bereich lässt sich eine Wetterstation des Deutschen Wetterdienstes eintragen. Ihre Tages- und Stundenwerte holt der Cron jeden Morgen selbst.
+- Ein Stichtag, Dieser Monat, Dieses Jahr und Monate über Jahre zeigen auf Wunsch die Werte der Wetterstation zum Vergleich, als gestrichelte Linie und mit dem Unterschied zum eigenen Wert.
+- Neue Auswertung „Wetterstation“: eigene Werte und Station je Stichtag nebeneinander, mittlere Unterschiede je Monat und Jahr und die größten Unterschiede seit 1979.
+- Die Startseite zeigt das aktuelle Wetter der Station: Temperatur jetzt, Tief und Hoch seit dem letzten Stichtag und das Wetter als Symbol. Am Desktop sind die Kästen der Übersicht neu angeordnet.
+- Exporte als Excel und Bild nennen die Quelle, wenn die Seite eine zeigt.
+
 ## 0.11.0 – 2026-12-28
 
 - Jedes Deployment holt seine Sicherung der Datenbank zusätzlich auf den eigenen Rechner. So liegt immer eine Kopie außerhalb des Hosters.
