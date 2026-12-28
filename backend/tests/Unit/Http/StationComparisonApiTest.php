@@ -138,4 +138,36 @@ final class StationComparisonApiTest extends TestCase
         self::assertNull($years[1979]['station_mean_tenths']);
         self::assertSame(0, $years[1979]['station_n']);
     }
+
+    public function testStationViewWithoutStation(): void
+    {
+        self::assertSame(['station' => null, 'year' => 2027], $this->get('statistics/station?year=2027'));
+    }
+
+    public function testStationViewComparesTheYear(): void
+    {
+        $this->addStation();
+
+        $view = $this->get('statistics/station?year=2027');
+
+        self::assertSame(['station_id' => '00042', 'station_name' => 'Musterstadt-Süd'], $view['station']);
+        self::assertCount(72, $view['slots']);
+        self::assertSame(8, $view['slots'][12]['anomaly_current_tenths']);
+        self::assertSame(15, $view['slots'][12]['anomaly_max_tenths']);
+        // Der 05.03. hat keine vorige Ablesung und zählt nicht, der 10.03. schon.
+        self::assertTrue($view['slots'][12]['previous_missing']);
+        self::assertSame(['mean_tenths' => -70, 'median_tenths' => -70, 'n' => 1], $view['months'][2]['max']);
+        self::assertSame(1979, $view['years'][0]['year']);
+        self::assertSame(2027, $view['years'][48]['year']);
+        self::assertSame([['reading_date' => '2027-03-10', 'own_tenths' => 20, 'station_tenths' => 90,
+            'anomaly_tenths' => -70]], $view['largest']['max']);
+    }
+
+    public function testStationViewNeedsValidYear(): void
+    {
+        foreach (['', '?year=1978', '?year=2028', '?year=abc'] as $query) {
+            $response = $this->app->request('GET', '/api/v1/statistics/station' . $query);
+            self::assertSame(422, $response->getStatusCode());
+        }
+    }
 }

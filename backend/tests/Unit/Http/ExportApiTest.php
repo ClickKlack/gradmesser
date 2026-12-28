@@ -142,6 +142,20 @@ final class ExportApiTest extends TestCase
         self::assertEquals(7.7, $sheet->getCell('B5')->getValue());
     }
 
+    public function testTableExportTakesTheSource(): void
+    {
+        $response = self::app(Role::Recorder)->request('POST', '/api/v1/export/table', [
+            'title' => 'Dezember 2026',
+            'file_name' => 'Dezember_2026',
+            'tables' => [['name' => 'Stichtage', 'header_rows' => 0, 'rows' => [['5.12.']]]],
+            'source' => 'Quelle: Deutscher Wetterdienst, eigene Auswertung',
+        ]);
+
+        self::assertSame(200, $response->getStatusCode());
+        $sheet = self::workbook($response)->getSheet(0);
+        self::assertSame('Quelle: Deutscher Wetterdienst, eigene Auswertung', $sheet->getCell('A6')->getValue());
+    }
+
     public function testRejectsInvalidTable(): void
     {
         $response = self::app(Role::Recorder)->request('POST', '/api/v1/export/table', [

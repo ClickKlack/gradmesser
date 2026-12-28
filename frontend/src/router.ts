@@ -34,6 +34,7 @@ import RecordsView from './views/RecordsView.vue';
 import SeasonsView from './views/SeasonsView.vue';
 import SettingsView from './views/SettingsView.vue';
 import TablesView from './views/TablesView.vue';
+import StationView from './views/StationView.vue';
 import TrendView from './views/TrendView.vue';
 import YearView from './views/YearView.vue';
 
@@ -91,6 +92,7 @@ export const routes: RouteRecordRaw[] = [
   { path: '/decades', name: 'decades', component: DecadesView },
   { path: '/trend', name: 'trend', component: TrendView },
   { path: '/completeness', name: 'completeness', component: CompletenessView },
+  { path: '/station/:year(\\d{4})', name: 'station', component: StationView, props: true },
   { path: '/heatmap', name: 'heatmap', component: HeatmapView },
   { path: '/distribution', name: 'distribution', component: DistributionView },
   { path: '/export', name: 'export', component: ExportView },

@@ -543,6 +543,8 @@ Basisadresse: `https://opendata.dwd.de/climate_environment/CDC/observations_germ
 - Der Schalter gilt für A2, A3 und A6 gemeinsam, bis die App neu lädt. In A2 kommt mit ihm eine Spalte „Station“ in die Tabelle, in allen drei Ansichten der Stationswert in die Zeile unter dem Diagramm. Beim Stichtagswert steht zusätzlich der Hinweis „Für den Stichtagswert gibt es den Vergleich nur, wenn die Ablesezeit bekannt ist.“, weil importierte Ablesungen keine Uhrzeit haben.
 - A6 vergleicht je Jahr das Mittel der Station über dieselben Stichtage, an denen auch ein eigener Wert vorliegt.
 - **A15:** beide Reihen übereinander, Abweichung je Stichtag, mittlere und mediane Abweichung je Monat und je Jahr, größte Abweichungen, jeweils mit `n`
+- A15 zeigt ein Jahr (`GET /statistics/station?year=`), blättert wie A3 und ist unter „Mehr Auswertungen“ erreichbar. Monate gelten für das gewählte Jahr, Jahre und die zehn größten Unterschiede (nach Betrag) für alle Jahre seit 1979. Stichtage ohne vorige Ablesung stehen mit * in der Tabelle, zählen aber weder für Mittel und Median noch für die größten Unterschiede. Ohne Station verweist die Ansicht auf den Admin-Bereich.
+- Exporte: „Als Excel“ schreibt die Quelle kursiv unter jede Tabelle, sobald die Seite eine zeigt; „Als Bild“ setzt sie als Fußzeile unter das Diagramm; „Drucken“ übernimmt sie von der Seite.
 - Neutrale Worte: „höher“, „niedriger“, „Unterschied“. Nicht: „Fehler“, „falsch“, „unplausibel“. Keine Warnfarben.
 - Hilfetext: „Eine Wetterstation misst an einem anderen Ort und unter genormten Bedingungen. Unterschiede sind normal.“
 - Quellenangabe bei jeder Anzeige und in Exporten: „Quelle: Deutscher Wetterdienst, eigene Auswertung“ (Lizenz CC BY 4.0)

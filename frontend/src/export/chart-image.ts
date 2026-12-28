@@ -21,22 +21,27 @@ function browserEnvironment(): ImageEnvironment {
 export const IMAGE_SCALE = 2;
 export const TITLE_HEIGHT = 48;
 export const PADDING = 16;
+export const SOURCE_HEIGHT = 32;
 const TITLE_FONT = '600 20px system-ui, sans-serif';
+const SOURCE_FONT = 'italic 16px system-ui, sans-serif';
 const TEXT_COLOR = '#1a1a1a';
 
 /**
  * Macht aus dem SVG eines Diagramms ein PNG mit weißem Grund und dem Titel
- * darüber (SPEC 8), damit das Bild auch ohne die App verständlich ist.
+ * darüber (SPEC 8), damit das Bild auch ohne die App verständlich ist. Eine
+ * Quelle steht als Fußzeile darunter, weil das Bild ohne die Seite weitergeht.
  */
 export async function chartPng(
   svgUrl: string,
   size: { width: number; height: number },
   title: string,
+  source: string | null = null,
   environment: ImageEnvironment = browserEnvironment(),
 ): Promise<Blob> {
   const image = await environment.loadImage(svgUrl);
   const width = size.width + 2 * PADDING;
-  const height = size.height + TITLE_HEIGHT + PADDING;
+  const footer = source === null ? 0 : SOURCE_HEIGHT;
+  const height = size.height + TITLE_HEIGHT + PADDING + footer;
   const canvas = environment.createCanvas();
   canvas.width = width * IMAGE_SCALE;
   canvas.height = height * IMAGE_SCALE;
@@ -52,6 +57,10 @@ export async function chartPng(
   context.textBaseline = 'middle';
   context.fillText(title, PADDING, TITLE_HEIGHT / 2, size.width);
   context.drawImage(image, PADDING, TITLE_HEIGHT, size.width, size.height);
+  if (source !== null) {
+    context.font = SOURCE_FONT;
+    context.fillText(source, PADDING, TITLE_HEIGHT + size.height + SOURCE_HEIGHT / 2, size.width);
+  }
   return new Promise((resolve, reject) => {
     canvas.toBlob((blob) => {
       if (blob === null) {

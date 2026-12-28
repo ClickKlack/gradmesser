@@ -435,7 +435,7 @@ watch(
           </p>
           <div class="chart-notes">
             <p>{{ t('stationHelp') }}</p>
-            <p class="chart-source">{{ t('stationComparisonSource') }}</p>
+            <p class="chart-source" data-export-source>{{ t('stationComparisonSource') }}</p>
           </div>
         </section>
 

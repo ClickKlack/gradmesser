@@ -210,6 +210,7 @@ watch(
               v-if="chartOption"
               downloadable
               :option="chartOption"
+              :source="stationName ? t('stationComparisonSource') : null"
               :label="t('monthChartLabel', { field: t(FIELD_KEYS[field]), month: title })"
               @point="point = $event"
             />

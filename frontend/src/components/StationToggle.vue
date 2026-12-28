@@ -20,7 +20,9 @@ defineProps<{ field: ReadingField }>();
     <div v-if="showStation" class="chart-notes">
       <p data-test="station-help">{{ t('stationHelp') }}</p>
       <p v-if="field === 'current'" data-test="station-time-hint">{{ t('stationTimeHint') }}</p>
-      <p class="chart-source" data-test="station-source">{{ t('stationComparisonSource') }}</p>
+      <p class="chart-source" data-test="station-source" data-export-source>
+        {{ t('stationComparisonSource') }}
+      </p>
     </div>
   </div>
 </template>

@@ -20,11 +20,13 @@ final readonly class TableExport
 
     /**
      * @param list<ExportTable> $tables
+     * @param ?string $source Quellenangabe unter jeder Tabelle, etwa für Werte der Wetterstation (SPEC 7.5)
      */
     public function __construct(
         public string $title,
         public string $fileStem,
         public array $tables,
+        public ?string $source = null,
     ) {
     }
 
@@ -36,10 +38,11 @@ final readonly class TableExport
     /**
      * Prüft den Rumpf vollständig; alles Unerwartete führt zu null statt zu einer halben Datei.
      */
-    public static function parse(mixed $title, mixed $fileStem, mixed $tables): ?self
+    public static function parse(mixed $title, mixed $fileStem, mixed $tables, mixed $source = null): ?self
     {
         if (
             !self::isText($title)
+            || ($source !== null && !self::isText($source))
             || !is_string($fileStem)
             || preg_match(self::FILE_STEM, $fileStem) !== 1
             || !is_array($tables)
@@ -58,7 +61,7 @@ final readonly class TableExport
             $parsed[] = $one;
         }
 
-        return new self($title, $fileStem, $parsed);
+        return new self($title, $fileStem, $parsed, $source);
     }
 
     private static function table(mixed $table): ?ExportTable

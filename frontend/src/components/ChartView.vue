@@ -14,8 +14,10 @@ const props = withDefaults(
     label: string;
     /** Knopf „Als Bild“ unter dem Diagramm (SPEC 8); Titel und Dateiname nennen das Diagramm. */
     downloadable?: boolean;
+    /** Quellenangabe als Fußzeile im Bild, wenn das Diagramm Daten Dritter zeigt */
+    source?: string | null;
   }>(),
-  { downloadable: false },
+  { downloadable: false, source: null },
 );
 // Klasse und Stil der Umgebung gelten dem Diagramm, nicht dem Knopf darunter.
 defineOptions({ inheritAttrs: false });
@@ -70,7 +72,7 @@ async function saveImage(): Promise<void> {
   try {
     const url = chart.getDataURL({ type: 'svg', backgroundColor: '#ffffff' });
     const size = { width: chart.getWidth(), height: chart.getHeight() };
-    const blob = await chartPng(url, size, props.label);
+    const blob = await chartPng(url, size, props.label, props.source);
     await deliverFile({ blob, fileName: `${fileStem(props.label)}.png` });
   } catch {
     imageFailed.value = true;

@@ -151,6 +151,26 @@ final class StatisticsService
     }
 
     /**
+     * Vergleich mit der Wetterstation A15: das gewählte Jahr im Einzelnen, Monate und
+     * Jahre als Abweichung, dazu die größten Abweichungen über alle Jahre.
+     *
+     * @return array<string, mixed>
+     */
+    public function station(int $year): array
+    {
+        $currentYear = (int) substr($this->today(), 0, 4);
+        $dates = ReadingDate::range(
+            ReadingDate::fromSlot(self::FIRST_YEAR, 1, 1),
+            ReadingDate::fromSlot($currentYear, 12, ReadingDate::LAST_SLOT),
+        );
+        $series = $this->station->load($dates);
+
+        return $series === null
+            ? ['station' => null, 'year' => $year]
+            : StationComparison::build($year, $dates, $this->readings->findSeries(), $series);
+    }
+
+    /**
      * Ergänzt die Slots einer Ansicht um die Werte der Station, falls eine eingetragen ist.
      *
      * @param array<string, mixed> $result mit `slots` als Liste von Zeilen mit `reading_date`

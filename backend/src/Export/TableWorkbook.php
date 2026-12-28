@@ -41,7 +41,7 @@ final class TableWorkbook
         foreach ($export->tables as $table) {
             $sheet = $book->createSheet();
             $sheet->setTitle(self::sheetTitle($table->name, $used));
-            self::fill($sheet, $export->title, $table);
+            self::fill($sheet, $export->title, $table, $export->source);
         }
         $book->setActiveSheetIndex(0);
 
@@ -68,7 +68,7 @@ final class TableWorkbook
         return $title;
     }
 
-    private static function fill(Worksheet $sheet, string $title, ExportTable $table): void
+    private static function fill(Worksheet $sheet, string $title, ExportTable $table, ?string $source): void
     {
         $sheet->setCellValueExplicit('A1', $title, DataType::TYPE_STRING);
         $sheet->getStyle('A1')->getFont()->setBold(true)->setSize(14);
@@ -82,6 +82,9 @@ final class TableWorkbook
             $columns = max($columns, count($row));
         }
         $lastColumn = Coordinate::stringFromColumnIndex($columns);
+        if ($source !== null) {
+            self::writeSource($sheet, self::FIRST_TABLE_ROW + count($table->rows) + 1, $lastColumn, $source);
+        }
         if ($table->headerRows > 0) {
             $lastHeader = self::FIRST_TABLE_ROW + $table->headerRows - 1;
             $sheet->getStyle('A' . self::FIRST_TABLE_ROW . ":$lastColumn$lastHeader")->getFont()->setBold(true);
@@ -90,6 +93,20 @@ final class TableWorkbook
         }
         for ($column = 1; $column <= $columns; $column++) {
             $sheet->getColumnDimension(Coordinate::stringFromColumnIndex($column))->setAutoSize(true);
+        }
+    }
+
+    /**
+     * Quelle mit einer Leerzeile Abstand, damit sie nicht als Datenzeile gilt. Über die
+     * Tabellenbreite verbunden, sonst machte die lange Zeile die erste Spalte breit.
+     */
+    private static function writeSource(Worksheet $sheet, int $row, string $lastColumn, string $source): void
+    {
+        $cell = 'A' . $row;
+        $sheet->setCellValueExplicit($cell, $source, DataType::TYPE_STRING);
+        $sheet->getStyle($cell)->getFont()->setItalic(true);
+        if ($lastColumn !== 'A') {
+            $sheet->mergeCells($cell . ':' . $lastColumn . $row);
         }
     }
 

@@ -84,6 +84,7 @@ final class ExportAction
             RequestData::field($request, 'title'),
             RequestData::field($request, 'file_name'),
             RequestData::field($request, 'tables'),
+            RequestData::field($request, 'source'),
         );
         if ($export === null) {
             return $this->invalid($response);

@@ -24,13 +24,15 @@ async function saveExcel(): Promise<void> {
   const root = page();
   const title = root?.querySelector('h1')?.textContent?.trim() || t('exportTitle');
   const tables = root === null ? [] : readTables(root, t('exportTableFallback'));
+  // Zeigt die Seite Daten Dritter, gehört ihre Quelle mit in die Datei (SPEC 7.5).
+  const source = root?.querySelector('[data-export-source]')?.textContent?.trim() || null;
   if (tables.length === 0) {
     state.value = 'failed';
     return;
   }
   state.value = 'working';
   try {
-    await deliverFile(await downloadTables(title, fileStem(title), tables));
+    await deliverFile(await downloadTables(title, fileStem(title), tables, source));
     state.value = null;
   } catch {
     state.value = 'failed';
