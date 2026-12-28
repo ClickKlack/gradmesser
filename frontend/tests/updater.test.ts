@@ -37,6 +37,7 @@ function options(changes: Partial<UpdaterOptions> = {}): UpdaterOptions {
     fetchStatus: vi.fn().mockResolvedValue({ version: '0.5.0', commit: 'aaaaaaa' }),
     isBusy: () => busy,
     reload: vi.fn(),
+    report: vi.fn(),
     storage: {
       getItem: (key) => storage.get(key) ?? null,
       setItem: (key, value) => void storage.set(key, value),
@@ -78,6 +79,47 @@ describe('createUpdater', () => {
 
     await expect(updater.start()).resolves.toBeUndefined();
     await expect(updater.check()).resolves.toBeUndefined();
+  });
+
+  it('meldet einen Fehler beim Anmelden in der Konsole', async () => {
+    const error = new Error('kaputt');
+    source.register.mockRejectedValue(error);
+    const opts = options();
+
+    await createUpdater(opts).start();
+
+    expect(opts.report).toHaveBeenCalledWith('Service Worker ließ sich nicht anmelden.', error);
+  });
+
+  it('meldet fehlendes Netz beim Suchen nach Updates nicht', async () => {
+    source.update.mockRejectedValue(new Error('offline'));
+    const opts = options();
+
+    await createUpdater(opts).check();
+
+    expect(opts.report).not.toHaveBeenCalled();
+  });
+
+  it('meldet eine gescheiterte Installation in der Konsole', () => {
+    const opts = options();
+    createUpdater(opts);
+
+    source.emit('redundant');
+
+    expect(opts.report).toHaveBeenCalledWith(
+      'Service Worker ließ sich nicht installieren. Meist fehlt eine Datei aus seiner ' +
+        'Vorab-Liste (404); Einzelheiten in den Entwicklertools unter Service Worker.',
+    );
+  });
+
+  it('meldet einen abgelösten Service Worker nicht', () => {
+    const opts = options();
+    createUpdater(opts);
+
+    source.emit('activated');
+    source.emit('redundant');
+
+    expect(opts.report).not.toHaveBeenCalled();
   });
 
   it('übernimmt ein wartendes Update sofort und lädt nach dem Wechsel neu', () => {

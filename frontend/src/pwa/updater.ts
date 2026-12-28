@@ -16,7 +16,7 @@ import { buildIdOf } from '../build-id';
 
 /** Der Teil von workbox-window, den die App braucht. */
 export interface UpdateSource {
-  addEventListener(type: 'waiting', listener: () => void): void;
+  addEventListener(type: 'waiting' | 'activated' | 'redundant', listener: () => void): void;
   addEventListener(type: 'controlling', listener: (event: { isUpdate?: boolean }) => void): void;
   register(): Promise<unknown>;
   update(): Promise<unknown>;
@@ -31,6 +31,8 @@ export interface UpdaterOptions {
   /** Läuft gerade eine Eingabe, die ein Neuladen stören würde? */
   isBusy: () => boolean;
   reload: () => void;
+  /** Schreibt einen Fehler in die Konsole, damit er beim Einrichten auffällt. */
+  report: (message: string, error?: unknown) => void;
   /** Merkt sich ohne Service Worker, für welche Version schon neu geladen wurde. */
   storage: Pick<Storage, 'getItem' | 'setItem'>;
 }
@@ -43,12 +45,16 @@ export interface Updater {
 }
 
 const RELOADED_FOR = 'gradmesser.reloadedFor';
+const INSTALL_FAILED =
+  'Service Worker ließ sich nicht installieren. Meist fehlt eine Datei aus seiner ' +
+  'Vorab-Liste (404); Einzelheiten in den Entwicklertools unter Service Worker.';
 
 export function createUpdater(options: UpdaterOptions): Updater {
   const { source } = options;
   let waiting = false;
   let skipping = false;
   let reloadPending = false;
+  let activated = false;
 
   function activate(): void {
     if (source === null || options.isBusy()) {
@@ -72,6 +78,17 @@ export function createUpdater(options: UpdaterOptions): Updater {
     if (event.isUpdate === true) {
       reloadPending = true;
       activate();
+    }
+  });
+
+  // Scheitert die Installation, verwirft der Browser den Service Worker still.
+  // Ein schon aktiver, der von einer neuen Version abgelöst wird, ist kein Fehler.
+  source?.addEventListener('activated', () => {
+    activated = true;
+  });
+  source?.addEventListener('redundant', () => {
+    if (!activated) {
+      options.report(INSTALL_FAILED);
     }
   });
 
@@ -102,7 +119,11 @@ export function createUpdater(options: UpdaterOptions): Updater {
     async start() {
       if (source !== null) {
         // register() prüft beim Anmelden selbst auf eine neue Version.
-        await source.register().catch(() => undefined);
+        await source
+          .register()
+          .catch((error: unknown) =>
+            options.report('Service Worker ließ sich nicht anmelden.', error),
+          );
         return;
       }
       await check();

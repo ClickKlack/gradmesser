@@ -2,6 +2,10 @@
 
 Jeder Eintrag beschreibt in Alltagssprache, was sich für die Nutzer ändert. Die Über-Seite zeigt die letzten fünf Einträge.
 
+## 0.9.4 – 2026-12-28
+
+- Lässt sich der Service Worker nicht anmelden oder installieren, steht das jetzt in der Konsole des Browsers, statt still zu scheitern.
+
 ## 0.9.3 – 2026-12-28
 
 - Die App lässt sich auf dem Server wieder installieren: Die Icons liegen unter `/app-icons/`, weil Apache `/icons/` selbst belegt.
