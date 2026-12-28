@@ -160,6 +160,18 @@ bin/deploy --rollback --restore-db   # zusätzlich die Datenbank vom letzten Dep
 
 Bleibt ein Deployment hängen, steht die App im Aktualisierungsmodus: Die Erfassung läuft am Handy weiter und wird später übertragen. Ursache beheben und `bin/deploy` mit demselben Stand erneut ausführen (beim ersten Mal wieder mit `--first`) oder zurückrollen.
 
+## Produktionsdaten lesen
+
+`bin/prod-read` fragt per SSH `bin/maintenance` auf dem Server (SPEC 13.8), mit dem Zugang aus `local/deploy.env`. Es ändert nichts.
+
+```sh
+bin/prod-read status                                   # Version, Aktualisierungsmodus, Migrationen, Ablesungen
+bin/prod-read readings --from=2026-12-01 --limit=20    # Ablesungen, neueste zuerst
+bin/prod-read history --json                           # Änderungen als JSON
+```
+
+Bereiche: `status`, `readings`, `history`, `tasks`, `deliveries`, `reminders`, `settings`, `logs`. Die Datenbank wird nur lesend geöffnet; Tokens, Hashes und Push-Schlüssel kommen nie mit.
+
 ## Versionen
 
 Einzige Quelle ist die Datei `VERSION`. Eine neue Nummer gibt es je Auslieferung: Der letzte Commit eines Bündels erhöht sie genau einmal, bekommt einen Eintrag in `CHANGELOG.md` und automatisch den Tag `v<Version>`. Zwischencommits lassen `VERSION` unverändert und beginnen ohne Nummer. Einzelheiten in [CLAUDE.md](CLAUDE.md), Kapitel 6.

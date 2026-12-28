@@ -1,0 +1,51 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+// Wartungszugriff auf dem Server (SPEC 13.8). Wird von bin/prod-read per SSH
+// aufgerufen und antwortet mit JSON. Öffnet die Datenbank zum Lesen nur lesend.
+
+use Gradmesser\Bootstrap;
+use Gradmesser\Build\BuildInfo;
+use Gradmesser\Cli\MaintenanceCommand;
+use Gradmesser\Clock\SystemClock;
+use Gradmesser\Database\ConnectionFactory;
+use Gradmesser\Database\Migration;
+use Gradmesser\Database\Migrator;
+use Gradmesser\Deploy\UpdateLock;
+use Gradmesser\Maintenance\LogTail;
+use Gradmesser\Maintenance\MaintenanceReader;
+use Gradmesser\Repository\MaintenanceReadRepository;
+
+$projectRoot = dirname(__DIR__);
+require $projectRoot . '/vendor/autoload.php';
+
+try {
+    $configPath = getenv('GRADMESSER_CONFIG');
+    $bootstrap = new Bootstrap($projectRoot, $configPath === false ? null : $configPath);
+    $config = $bootstrap->loadConfig();
+    $command = new MaintenanceCommand(
+        static function () use ($config, $projectRoot): MaintenanceReader {
+            $pdo = ConnectionFactory::openReadOnly($config->databasePath());
+
+            return new MaintenanceReader(
+                new MaintenanceReadRepository($pdo),
+                new LogTail(rtrim($config->logPath(), '/') . '/gradmesser.log'),
+                BuildInfo::fromFile($projectRoot . '/build-info.json'),
+                UpdateLock::inProject($projectRoot),
+                static fn (): array => array_map(
+                    static fn (Migration $migration): string => $migration->label(),
+                    (new Migrator($pdo, $projectRoot . '/backend/migrations', new SystemClock()))->pending(),
+                ),
+            );
+        },
+        static function (string $text): void {
+            fwrite(STDOUT, $text);
+        },
+    );
+    exit($command->run(array_values(array_slice($argv, 1))));
+} catch (Throwable $exception) {
+    fwrite(STDERR, $exception->getMessage() . "\n");
+    exit(1);
+}

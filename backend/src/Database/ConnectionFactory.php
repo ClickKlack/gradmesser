@@ -58,6 +58,30 @@ final class ConnectionFactory
         return $pdo;
     }
 
+    /**
+     * Öffnet die Datenbank nur lesend, für bin/maintenance read (SPEC 13.8). SQLite
+     * selbst verweigert dann jeden Schreibversuch, nicht erst der Code darüber.
+     */
+    public static function openReadOnly(string $path): PDO
+    {
+        if (!is_file($path)) {
+            throw new RuntimeException('Die Datenbank fehlt: ' . $path . '. Bitte database_path prüfen.');
+        }
+        // Die URI-Form statt PDO::SQLITE_ATTR_OPEN_FLAGS: Die Konstante ist ab PHP 8.5
+        // veraltet, ihr Ersatz Pdo\Sqlite fehlt vor 8.4.
+        $uri = 'file:' . strtr($path, ['%' => '%25', '?' => '%3f', '#' => '%23']) . '?mode=ro';
+        $pdo = new PDO('sqlite:' . $uri, null, null, [
+            PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+            PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+            PDO::ATTR_STRINGIFY_FETCHES => false,
+        ]);
+        $version = $pdo->query('SELECT sqlite_version()');
+        self::assertSupportedSqlite($version === false ? '0' : (string) $version->fetchColumn());
+        $pdo->exec('PRAGMA busy_timeout = ' . self::BUSY_TIMEOUT_MS);
+
+        return $pdo;
+    }
+
     public static function supportsSqlite(string $version): bool
     {
         return version_compare($version, self::MINIMUM_SQLITE, '>=');

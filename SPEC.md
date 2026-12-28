@@ -806,9 +806,6 @@ JSON unter `/api/v1`. Temperaturen als ganze Zehntel, Datumswerte im ISO-Format.
 | GET | `/export/csv`, `/export/xlsx` mit `?from=&to=&fields=` | Datenexport als CSV oder gewohnte Liste |
 | GET | `/export/json` | vollständige Daten, nur Admin |
 | POST | `/export/table` | Excel der aktuellen Ansicht aus den angezeigten Tabellen |
-| GET | `/maintenance/read/{resource}` | Lesezugriff für Wartung, eigener Leseschlüssel |
-| POST | `/maintenance/plans` | Korrektur prüfen, liefert Vorher/Nachher; Leseschlüssel genügt |
-| POST | `/maintenance/plans/{hash}/apply` | geprüfte Korrektur ausführen, eigener Schreibschlüssel |
 | * | `/admin/...` | Geräte, Import, Wetterstation, Versand, Sicherungen, Umgebungsprüfung |
 
 `PUT /readings/{date}` antwortet mit:
@@ -921,17 +918,18 @@ Die Sollwerte stehen in `local/reference-values.md`: 13.1 Import, 13.2 Grundkenn
 
 ### 13.8 Zugriff auf Produktionsdaten
 
-Die Coding-KI kann Produktionsdaten lesen und nach ausdrücklicher Freigabe korrigieren. Der Weg führt über die geschützte Wartungsschnittstelle `/maintenance`, nicht über SSH oder die Datenbankdatei.
+Die Coding-KI kann Produktionsdaten lesen und nach ausdrücklicher Freigabe korrigieren. Die Befehle laufen lokal und rufen per SSH `bin/maintenance` auf dem Server auf, mit Host-Eintrag, Basisordner und PHP-Befehl aus `local/deploy.env` wie beim Deployment. Zugangsdaten oder eigene Schlüssel braucht es keine. Einen anderen Weg in die Produktion, etwa freies SSH, die Datenbankdatei oder eigene Skripte, gibt es nicht (`CLAUDE.md`, Kapitel 7).
 
-**Lesen: `bin/prod-read <resource>`**
+**Lesen: `bin/prod-read <bereich>`**
 
-- Bereiche: `status`, `readings`, `history`, `tasks`, `deliveries`, `reminders`, `settings`, `logs`. Filter für Zeitraum und Anzahl, Ausgabe als Tabelle oder JSON.
-- Die Datenbank wird dafür nur lesend geöffnet. Freie SQL-Abfragen gibt es nicht.
-- Token, Hashes, Push-Schlüssel und Zugangsdaten werden nie geliefert, Mailadressen nur gekürzt.
+- Bereiche: `status`, `readings`, `history`, `tasks`, `deliveries`, `reminders`, `settings`, `logs`. Filter `--from=` und `--to=` für den Zeitraum, `--limit=` für die Anzahl (Standard 100, höchstens 1000). Ausgabe als Tabelle oder mit `--json` als JSON.
+- Der Zeitraum gilt bei `readings` und `reminders` für den Stichtag, bei `history` für den Tag der Änderung, bei `deliveries` für den Tag des Anlegens und bei `logs` für den Tag der Logzeile.
+- Die Datenbank wird dafür nur lesend geöffnet. Freie SQL-Abfragen gibt es nicht; jede Abfrage nennt ihre Spalten einzeln.
+- Tokens, Hashes, Push-Schlüssel und Zugangsdaten werden nie geliefert. Alle übrigen Daten kommen vollständig, auch Mailadressen.
 
 **Schreiben in zwei Schritten**
 
-1. `bin/prod-plan <datei.json>`: Der Server prüft die gewünschten Änderungen und antwortet mit Vorher/Nachher-Liste, Warnungen und einer Prüfsumme. Fachdaten bleiben unverändert.
+1. `bin/prod-plan <datei.json>`: Der Server prüft die gewünschten Änderungen, legt den Plan in `maintenance_plans` ab und antwortet mit Vorher/Nachher-Liste, Warnungen und einer Prüfsumme. Fachdaten bleiben unverändert.
 2. `bin/prod-write <prüfsumme>`: Führt nach der Freigabe genau diesen Plan aus.
 
 - Erlaubt sind nur: Ablesungen anlegen, ändern und löschen, dazu eine feste Liste unkritischer Einstellungen. Nie änderbar sind Benutzer, Geräte, Schlüssel, Historie und Datenbankstruktur. Strukturänderungen kommen nur als Migration per Deployment.
@@ -943,9 +941,8 @@ Die Coding-KI kann Produktionsdaten lesen und nach ausdrücklicher Freigabe korr
 
 **Schutz**
 
-- Zwei getrennte, zufällige Schlüssel mit mindestens 256 Bit für Lesen und Schreiben, auf dem Server nur als Hash, lokal in `local/production.env`. Sie sind einzeln austauschbar.
-- Der Schreibzugriff lässt sich im Admin-Bereich abschalten. Zugriffe sind begrenzt und werden protokolliert.
-- `.claude/settings.json` verlangt vor `bin/deploy` und `bin/prod-write` eine Rückfrage.
+- Die Grenzen oben setzt `bin/maintenance` auf dem Server durch, nicht das lokale Skript.
+- `.claude/settings.json` verlangt vor `bin/deploy` und `bin/prod-write` eine Rückfrage. Jede Ausführung von `bin/prod-write` braucht die ausdrückliche Freigabe des Menschen.
 
 ---
 
@@ -979,6 +976,7 @@ Die Coding-KI kann Produktionsdaten lesen und nach ausdrücklicher Freigabe korr
 - Framework ist Slim 4 mit Vue 3, nicht Laravel.
 - Die Coding-KI darf nach ausdrücklicher Freigabe deployen und Produktionsdaten korrigieren. Lesen darf sie ohne Freigabe.
 - Deployt wird per rsync über SSH statt per SFTP mit `phpseclib`: rsync gleicht Änderungen selbst ab und ersetzt alle Dateien fast gleichzeitig, SSH-Konfiguration und `known_hosts` regeln Host und Schlüssel, und kein Passwort muss gespeichert werden. Die Anforderung „kein SSH voraussetzen“ ist damit aufgegeben. Sicherung und Migration laufen per SSH mit dem PHP der Kommandozeile, weil der Cron-Eintrag ohnehin darauf angewiesen ist; eigene HTTP-Aufrufe mit Deployschlüssel sind dadurch überflüssig.
+- Auch der Zugriff auf Produktionsdaten (13.8) läuft per SSH über `bin/maintenance` statt über eine HTTP-Wartungsschnittstelle mit eigenen Lese- und Schreibschlüsseln. Der SSH-Zugang ist für das Deployment ohnehin da; zwei weitere Schlüssel, ihre Hashes und ein Abschalter im Admin-Bereich wären zusätzlicher Aufwand ohne Gewinn. Die Grenzen für Lesen und Schreiben setzt `bin/maintenance` auf dem Server durch.
 - Das Repository ist öffentlich. Messdaten und Referenzwerte liegen nur lokal.
 - Umgebungsangaben, Zugangsdaten, Namen und Messdatei kommen nicht ins Git.
 

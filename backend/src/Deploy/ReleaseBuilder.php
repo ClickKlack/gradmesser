@@ -27,6 +27,7 @@ final class ReleaseBuilder
         'deploy-backup',
         'generate-vapid-keys',
         'import',
+        'maintenance',
         'migrate',
         'restore',
         'send-reminder',

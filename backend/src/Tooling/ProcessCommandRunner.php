@@ -40,7 +40,10 @@ final class ProcessCommandRunner implements CommandRunner
     public function stream(array $command): int
     {
         $pipes = [];
-        $process = proc_open($command, [0 => STDIN, 1 => STDOUT, 2 => STDERR], $pipes, $this->workingDirectory);
+        // Ohne Angaben erbt der Prozess Ein- und Ausgabe direkt. Wer STDOUT durchreicht,
+        // lässt PHP den Dateizeiger auf seine eigene Zählung zurücksetzen; in einer
+        // umgeleiteten Datei überschrieb dann ein Unterprozess das Bisherige.
+        $process = proc_open($command, [], $pipes, $this->workingDirectory);
         if ($process === false) {
             throw new RuntimeException('Befehl ließ sich nicht starten: ' . $command[0]);
         }
