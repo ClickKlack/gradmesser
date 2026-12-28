@@ -11,7 +11,9 @@ use DateTimeImmutable;
  */
 final class ReadRequest
 {
-    public const RESOURCES = ['status', 'readings', 'history', 'tasks', 'deliveries', 'reminders', 'settings', 'logs'];
+    public const RESOURCES = [
+        'status', 'readings', 'history', 'tasks', 'deliveries', 'reminders', 'settings', 'logs', 'backups',
+    ];
     public const DEFAULT_LIMIT = 100;
     public const MAX_LIMIT = 1000;
 

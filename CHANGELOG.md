@@ -2,6 +2,11 @@
 
 Jeder Eintrag beschreibt in Alltagssprache, was sich für die Nutzer ändert. Die Über-Seite zeigt die letzten fünf Einträge.
 
+## 0.11.0 – 2026-12-28
+
+- Jedes Deployment holt seine Sicherung der Datenbank zusätzlich auf den eigenen Rechner. So liegt immer eine Kopie außerhalb des Hosters.
+- Sicherungen vom Server lassen sich jederzeit auf den eigenen Rechner holen und dort auflisten. Jede Kopie wird vorher auf Vollständigkeit geprüft.
+
 ## 0.10.0 – 2026-12-28
 
 - Produktionsdaten lassen sich vom eigenen Rechner aus ansehen: Ablesungen, Verlauf, Aufgaben, Versand, Erinnerungen, Einstellungen und Log, ohne dass sich dabei etwas ändert.

@@ -119,4 +119,30 @@ final class RemoteShellTest extends TestCase
 
         self::assertSame([], self::shell($runner)->pendingMigrations());
     }
+
+    public function testFetchesBackupBytesWithoutMixingInErrors(): void
+    {
+        $runner = new ScriptedRunner([self::PHP . "'bin/maintenance' 'backup'" => new CommandResult(0, "SQLite\0 \n")]);
+
+        self::assertSame("SQLite\0 \n", self::shell($runner)->backupFile(self::BACKUP));
+        self::assertSame([self::PHP . "'bin/maintenance' 'backup' '" . self::BACKUP . "'"], $runner->calls);
+    }
+
+    public function testBackupFailureCarriesTheServerMessage(): void
+    {
+        $runner = new ScriptedRunner([
+            self::PHP . "'bin/maintenance' 'backup'" => new CommandResult(1, "Keine Sicherung: x\n"),
+        ]);
+
+        $this->expectExceptionMessage('Sicherung ließ sich nicht holen: Keine Sicherung: x');
+
+        self::shell($runner)->backupFile(self::BACKUP);
+    }
+
+    public function testBackupFailureWithoutMessage(): void
+    {
+        $this->expectExceptionMessage('Sicherung ließ sich nicht holen.');
+
+        self::shell(new ScriptedRunner())->backupFile(self::BACKUP);
+    }
 }

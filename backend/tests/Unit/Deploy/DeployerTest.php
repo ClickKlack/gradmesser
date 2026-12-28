@@ -97,6 +97,40 @@ final class DeployerTest extends TestCase
         self::assertStringContainsString('Fertig: Version 0.10.0 (aaaaaaa) läuft.', $this->fixture->output);
     }
 
+    public function testCopiesTheBackupRightAfterCreatingIt(): void
+    {
+        $this->fixture->statuses = [self::server('0.9.1'), self::server('0.10.0', DeployFixture::COMMIT)];
+
+        $this->fixture->deployer()->deploy('HEAD', false);
+
+        self::assertStringContainsString(
+            "Gesichert: gradmesser-deploy-2027-03-14-160000.sqlite\n"
+            . "Kopie: local/prod-backups/gradmesser-deploy-2027-03-14-160000.sqlite\n",
+            $this->fixture->output,
+        );
+        self::assertFileExists(
+            $this->fixture->root->path . '/local/prod-backups/gradmesser-deploy-2027-03-14-160000.sqlite',
+        );
+    }
+
+    public function testFailedCopyOnlyWarns(): void
+    {
+        $this->fixture->statuses = [self::server('0.9.1'), self::server('0.10.0', DeployFixture::COMMIT)];
+        $this->fixture->runner->captures[DeployFixture::PHP . "'bin/maintenance' 'backup'"] = new CommandResult(
+            1,
+            'Keine Sicherung',
+        );
+
+        self::assertSame(0, $this->fixture->deployer()->deploy('HEAD', false));
+
+        self::assertSame(['lock', 'backup', 'upload', 'migrate', 'unlock'], $this->fixture->serverChanges());
+        self::assertStringContainsString(
+            'Warnung: Kopie nach local/prod-backups fehlgeschlagen. Sicherung ließ sich nicht holen: Keine'
+            . ' Sicherung Später mit bin/prod-backup gradmesser-deploy-2027-03-14-160000.sqlite nachholen.',
+            $this->fixture->output,
+        );
+    }
+
     public function testFailedChecksStopBeforeTheServerChanges(): void
     {
         $this->fixture->statuses = [self::server('0.10.0')];

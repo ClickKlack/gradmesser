@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Gradmesser\Maintenance;
 
 use Closure;
+use Gradmesser\Backup\BackupCatalog;
 use Gradmesser\Build\BuildInfo;
 use Gradmesser\Deploy\UpdateLock;
 use Gradmesser\Repository\MaintenanceReadRepository;
@@ -24,6 +25,7 @@ final class MaintenanceReader
         private readonly BuildInfo $buildInfo,
         private readonly UpdateLock $lock,
         private readonly Closure $pendingMigrations,
+        private readonly BackupCatalog $backups,
     ) {
     }
 
@@ -42,6 +44,7 @@ final class MaintenanceReader
             'deliveries' => $this->repository->deliveries($from, $to, $limit),
             'reminders' => $this->repository->reminders($from, $to, $limit),
             'settings' => $this->repository->settings(),
+            'backups' => $this->backups->entries($from, $to, $limit),
             default => $this->log->lines($from, $to, $limit),
         };
     }

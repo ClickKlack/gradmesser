@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Gradmesser\Tests\Unit\Deploy;
 
+use Gradmesser\Deploy\BackupFetcher;
 use Gradmesser\Deploy\Deployer;
 use Gradmesser\Deploy\DeployEnvironment;
 use Gradmesser\Deploy\GitRepository;
@@ -12,6 +13,7 @@ use Gradmesser\Deploy\ReleaseBuilder;
 use Gradmesser\Deploy\RemoteShell;
 use Gradmesser\Deploy\Rsync;
 use Gradmesser\Deploy\StatusPage;
+use Gradmesser\Tests\Support\BackupBytes;
 use Gradmesser\Tests\Support\FixedClock;
 use Gradmesser\Tests\Support\TemporaryDirectory;
 use Gradmesser\Tooling\CommandResult;
@@ -62,6 +64,7 @@ final class DeployFixture
             'rsync' => new CommandResult(0, ">f+++++++++ public/index.html\n"),
             self::SSH => new CommandResult(0, ''),
             self::PHP . "'bin/deploy-backup' 2>&1" => self::ok("gradmesser-deploy-2027-03-14-160000.sqlite\n"),
+            self::PHP . "'bin/maintenance' 'backup'" => new CommandResult(0, BackupBytes::valid()),
             self::PHP . "'bin/deploy-backup' '--list'" => self::ok("gradmesser-deploy-2027-03-01-120000.sqlite\n"),
             self::PHP . "'bin/deploy-backup' '--restore'" => new CommandResult(0, "Zurückgespielt.\n"),
             self::PHP . "'bin/migrate' 2>&1" => new CommandResult(0, "Ausgeführt: 0002_b\n"),
@@ -96,6 +99,7 @@ final class DeployFixture
         $environment = DeployEnvironment::fromString(DeployEnvironmentTest::VALID);
         $runner = $this->runner;
         $git = new GitRepository($runner);
+        $remote = new RemoteShell($runner, $environment);
         $http = new MockHttpClient(function (): MockResponse {
             $status = array_shift($this->statuses);
 
@@ -109,8 +113,9 @@ final class DeployFixture
             new Preflight($git, $runner),
             $git,
             new StatusPage($http, $environment),
-            new RemoteShell($runner, $environment),
+            $remote,
             new Rsync($runner, $environment),
+            new BackupFetcher($remote, $this->root->path),
             $this->write(...),
             function (string $question): bool {
                 $this->questions[] = $question;

@@ -894,7 +894,7 @@ Die Sollwerte stehen in `local/reference-values.md`: 13.1 Import, 13.2 Grundkenn
 
 1. **Prüfen:** sauberer Arbeitsstand auf `main`, Version mit passendem Git-Tag, höher als auf dem Server, alle Tests grün, Konfiguration vollständig
 2. **Bauen:** Frontend und `vendor/` ohne Entwicklungspakete in einen frischen Ordner
-3. **Sichern:** Aktualisierungsmodus setzen, dann per SSH `bin/deploy-backup` auf dem Server ausführen und dessen Erfolg abwarten
+3. **Sichern:** Aktualisierungsmodus setzen, dann per SSH `bin/deploy-backup` auf dem Server ausführen und dessen Erfolg abwarten. Danach eine Kopie der Sicherung nach `local/prod-backups/` auf dem Rechner holen
 4. **Hochladen:** per rsync über SSH nur geänderte Dateien, alle erst am Ende auf einmal ersetzt; Hostschlüssel wird geprüft
 5. **Migrieren:** per SSH `bin/migrate` auf dem Server, danach Aktualisierungsmodus aufheben
 6. **Kontrollieren:** Statusseite abrufen, Version und Commit vergleichen, Ergebnis melden
@@ -914,6 +914,8 @@ Die Sollwerte stehen in `local/reference-values.md`: 13.1 Import, 13.2 Grundkenn
 
 **Sicherung vor dem Deployment.** `bin/deploy-backup` legt `gradmesser-deploy-JJJJ-MM-TT-HHMMSS.sqlite` im Ordner der Sicherungen an; das Aufräumen der Tagessicherungen lässt diese Dateien stehen. Mit `--list` zeigt es sie, neueste zuerst, mit `--restore <datei>` spielt es eine davon zurück. Zurückspielen geht nur im Aktualisierungsmodus und nur mit diesen Dateien; der Stand davor landet als `before-restore-….sqlite` daneben.
 
+**Kopie auf dem Rechner.** Damit eine Sicherung auch außerhalb des Hosters liegt, holt `bin/deploy` die eben angelegte Datei über `bin/maintenance backup` nach `local/prod-backups/` (Ordner nur für den Besitzer lesbar). Sie kommt erst unter ihrem Namen an, wenn sie sich als vollständige Gradmesser-Datenbank öffnen lässt; eine schon vorhandene, gültige Kopie bleibt stehen. Scheitert die Kopie, warnt das Skript nur und deployt weiter, denn die Sicherung auf dem Server ist da. `local/` ist nie im Git.
+
 **Hochladen.** Das Skript nutzt `rsync` und `ssh` des Systems mit einem Host-Eintrag aus der SSH-Konfiguration; das `openrsync` von macOS genügt, denn das Ersetzen am Ende übernimmt das rsync auf dem Server als Empfänger. Hostschlüssel und Anmeldung prüft SSH selbst, ein Passwort steht nirgends. rsync vergleicht selbst, welche Dateien sich geändert haben, legt neue Fassungen zunächst als Zwischendateien ab und ersetzt sie erst am Ende alle auf einmal (`--delay-updates`). Dateien, die es nicht mehr gibt, löscht es nur in `public/`, `backend/`, `vendor/` und `bin/`; `local/` und `.deploy/` sind ausgeschlossen. Über SSH setzt und entfernt das Skript `.deploy/updating` und ruft `bin/deploy-backup` und `bin/migrate` auf, mit demselben PHP wie der Cron-Eintrag. Ein Rollback baut den vorigen Tag neu und gleicht ihn genauso ab.
 
 ### 13.8 Zugriff auf Produktionsdaten
@@ -922,10 +924,15 @@ Die Coding-KI kann Produktionsdaten lesen und nach ausdrücklicher Freigabe korr
 
 **Lesen: `bin/prod-read <bereich>`**
 
-- Bereiche: `status`, `readings`, `history`, `tasks`, `deliveries`, `reminders`, `settings`, `logs`. Filter `--from=` und `--to=` für den Zeitraum, `--limit=` für die Anzahl (Standard 100, höchstens 1000). Ausgabe als Tabelle oder mit `--json` als JSON.
-- Der Zeitraum gilt bei `readings` und `reminders` für den Stichtag, bei `history` für den Tag der Änderung, bei `deliveries` für den Tag des Anlegens und bei `logs` für den Tag der Logzeile.
+- Bereiche: `status`, `readings`, `history`, `tasks`, `deliveries`, `reminders`, `settings`, `logs`, `backups`. Filter `--from=` und `--to=` für den Zeitraum, `--limit=` für die Anzahl (Standard 100, höchstens 1000). Ausgabe als Tabelle oder mit `--json` als JSON.
+- Der Zeitraum gilt bei `readings` und `reminders` für den Stichtag, bei `history` für den Tag der Änderung, bei `deliveries` für den Tag des Anlegens, bei `logs` für den Tag der Logzeile und bei `backups` für den Tag der letzten Änderung der Datei (UTC). `backups` nennt Name, Art (`daily`, `deploy`, `maintenance`), Größe und Zeitpunkt, nie den Pfad auf dem Server.
 - Die Datenbank wird dafür nur lesend geöffnet. Freie SQL-Abfragen gibt es nicht; jede Abfrage nennt ihre Spalten einzeln.
 - Tokens, Hashes, Push-Schlüssel und Zugangsdaten werden nie geliefert. Alle übrigen Daten kommen vollständig, auch Mailadressen.
+
+**Sicherungen holen: `bin/prod-backup [<datei>]`**
+
+- Holt eine Sicherung nach `local/prod-backups/`, ohne Angabe die neueste. Übertragen wird sie über `bin/maintenance backup <datei>`, das nur Dateien herausgibt, deren Name einer der drei Arten von Sicherungen entspricht.
+- Die Kopie wird wie beim Deployment geprüft, eine vorhandene gültige Kopie nicht erneut geholt. Auf dem Server ändert sich nichts.
 
 **Schreiben in zwei Schritten**
 

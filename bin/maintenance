@@ -7,6 +7,7 @@ declare(strict_types=1);
 // und bin/prod-write per SSH aufgerufen und antwortet mit JSON. Öffnet die Datenbank
 // zum Lesen nur lesend; Schreibzugriffe gibt es nur für einen geprüften Plan.
 
+use Gradmesser\Backup\BackupCatalog;
 use Gradmesser\Backup\BackupService;
 use Gradmesser\Bootstrap;
 use Gradmesser\Build\BuildInfo;
@@ -53,6 +54,7 @@ try {
                     static fn (Migration $migration): string => $migration->label(),
                     (new Migrator($pdo, $projectRoot . '/backend/migrations', new SystemClock()))->pending(),
                 ),
+                new BackupCatalog($config->backupPath()),
             );
         },
         static fn (): MaintenancePlanner => $bootstrap->createContainer()->get(MaintenancePlanner::class),
@@ -81,6 +83,7 @@ try {
                 $container->get(LoggerInterface::class),
             );
         },
+        static fn (): BackupCatalog => new BackupCatalog($config->backupPath()),
         static function (string $text): void {
             fwrite(STDOUT, $text);
         },

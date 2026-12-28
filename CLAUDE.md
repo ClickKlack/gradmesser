@@ -94,7 +94,7 @@ Fehlt ein Begriff, hier ergänzen, bevor er im Code benutzt wird.
 backend/          PHP: src/, tests/, resources/, migrations/
 frontend/         Vue und TypeScript: src/, tests/
 public/           Webroot
-bin/              cron.php, deploy-check, deploy, deploy-backup, maintenance, prod-read, prod-plan, prod-write
+bin/              cron.php, deploy-check, deploy, deploy-backup, maintenance, prod-read, prod-backup, prod-plan, prod-write
 .claude/          Rechte der KI (settings.json)
 docs/             Anleitungen
 local/            NICHT im Git: alles zur echten Umgebung
@@ -105,9 +105,10 @@ VERSION  CHANGELOG.md  SPEC.md  CLAUDE.md  README.md  LICENSE
 `local/` steht vollständig in `.gitignore`. Darin liegen:
 
 - `environment.md`: Angaben zur Zielumgebung
-- `deploy.env`: Zugang für das Deployskript und für `prod-read`, `prod-plan`, `prod-write`
+- `deploy.env`: Zugang für das Deployskript und für `prod-read`, `prod-backup`, `prod-plan`, `prod-write`
 - `config.php`: lokale Konfiguration
 - `denylist.txt`: Namen, Domains und andere Begriffe, die nie ins Git dürfen
+- `prod-backups/`: Kopien der Sicherungen vom Server
 - `Temperaturen.xlsx`: Originaldatei für Import und Referenztests
 - `reference-values.md`, `reading-times.csv`: Sollwerte und Ablesezeiten
 
@@ -210,6 +211,7 @@ Smoke-Test: bestanden
 | `bin/deploy-check` | prüft und baut, zeigt alle Schritte, ändert nichts auf dem Server | nicht nötig |
 | `bin/deploy` | echtes Deployment, auch `--rollback` | **jedes Mal ausdrücklich** |
 | `bin/prod-read` | liest Produktionsdaten | nicht nötig |
+| `bin/prod-backup` | holt eine Sicherung vom Server nach `local/prod-backups/`, ändert nichts | nicht nötig |
 | `bin/prod-plan` | prüft eine geplante Korrektur und zeigt Vorher/Nachher, ändert keine Fachdaten | nicht nötig |
 | `bin/prod-write` | führt genau einen geprüften Plan aus | **jedes Mal ausdrücklich** |
 

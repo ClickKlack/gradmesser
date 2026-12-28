@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Gradmesser\Tests\Unit\Maintenance;
 
+use Gradmesser\Backup\BackupCatalog;
 use Gradmesser\Build\BuildInfo;
 use Gradmesser\Deploy\UpdateLock;
 use Gradmesser\Maintenance\LogTail;
@@ -52,6 +53,7 @@ final class MaintenanceReaderTest extends TestCase
             BuildInfo::fromArray(['version' => '0.10.0', 'build_date' => '2026-12-28', 'commit' => 'abc1234']),
             UpdateLock::inProject($this->directory->path),
             static fn (): array => ['0006_next'],
+            new BackupCatalog($this->directory->path),
         );
     }
 
@@ -98,6 +100,18 @@ final class MaintenanceReaderTest extends TestCase
         self::assertSame(
             ['[2026-12-27T17:00:00.000000+01:00] gradmesser.INFO: Cron'],
             $reader->read(ReadRequest::fromArguments(['logs'])),
+        );
+    }
+
+    public function testListsBackupsOfTheBackupDirectory(): void
+    {
+        $this->directory->write('gradmesser-2026-12-27.sqlite', 'x');
+        touch($this->directory->path . '/gradmesser-2026-12-27.sqlite', (int) strtotime('2026-12-27T02:00:00Z'));
+
+        self::assertSame(
+            [['name' => 'gradmesser-2026-12-27.sqlite', 'kind' => 'daily', 'size_bytes' => 1,
+                'modified' => '2026-12-27T02:00:00Z']],
+            $this->reader()->read(ReadRequest::fromArguments(['backups'])),
         );
     }
 }

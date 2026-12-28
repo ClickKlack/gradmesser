@@ -31,6 +31,7 @@ final class Deployer
         private readonly StatusPage $status,
         private readonly RemoteShell $remote,
         private readonly Rsync $rsync,
+        private readonly BackupFetcher $backups,
         private readonly Closure $write,
         private readonly Closure $confirm,
     ) {
@@ -81,7 +82,7 @@ final class Deployer
         $this->remote->lock();
         $this->say('Aktualisierungsmodus gesetzt.');
         if (!$first) {
-            $this->guarded(fn () => $this->say('Gesichert: ' . $this->remote->backup()), unlock: true);
+            $this->backUp();
         }
         $this->guarded(fn () => $this->rsync->upload($release));
         $this->say('Dateien abgeglichen.');
@@ -113,7 +114,7 @@ final class Deployer
 
         $this->remote->lock();
         $this->say("Aktualisierungsmodus gesetzt. Zurück von {$current} auf {$target}.");
-        $this->guarded(fn () => $this->say('Gesichert: ' . $this->remote->backup()), unlock: true);
+        $this->backUp();
         if ($backup !== null) {
             $this->guarded(fn () => $this->say($this->remote->restore($backup)));
         }
@@ -203,6 +204,22 @@ final class Deployer
         }
 
         return end($candidates);
+    }
+
+    /**
+     * Sichert auf dem Server und holt eine Kopie nach local/prod-backups/. Scheitert
+     * nur die Kopie, geht es weiter: Die Sicherung auf dem Server ist ja da.
+     */
+    private function backUp(): void
+    {
+        $name = $this->guarded(fn (): string => $this->remote->backup(), unlock: true);
+        $this->say('Gesichert: ' . $name);
+        try {
+            $this->say('Kopie: ' . $this->backups->fetch($name)['file']);
+        } catch (DeployException $exception) {
+            $this->say('Warnung: Kopie nach ' . BackupFetcher::LOCAL_DIRECTORY . ' fehlgeschlagen. '
+                . $exception->getMessage() . ' Später mit bin/prod-backup ' . $name . ' nachholen.');
+        }
     }
 
     /**

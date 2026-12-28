@@ -97,6 +97,21 @@ final class RemoteShell
     }
 
     /**
+     * Inhalt einer Sicherung, Byte für Byte. Ohne 2>&1, damit eine Warnung von PHP
+     * die Datei nicht verdirbt; Fehler meldet bin/maintenance auf der Standardausgabe.
+     */
+    public function backupFile(string $name): string
+    {
+        $result = $this->runner->capture($this->ssh($this->phpCommand(['bin/maintenance', 'backup', $name])));
+        if (!$result->succeeded()) {
+            $output = trim($result->output);
+            throw new DeployException('Sicherung ließ sich nicht holen' . ($output === '' ? '.' : ': ' . $output));
+        }
+
+        return $result->output;
+    }
+
+    /**
      * Führt ein PHP-Skript der App im Basisordner aus. Fehlermeldungen gehen mit
      * in die Ausgabe, damit sie hier ankommen.
      *
@@ -104,16 +119,23 @@ final class RemoteShell
      */
     private function php(array $arguments, string $failure): string
     {
-        $command = 'cd ' . escapeshellarg($this->environment->remoteDirectory)
-            . ' && ' . escapeshellarg($this->environment->php)
-            . ' ' . implode(' ', array_map('escapeshellarg', $arguments)) . ' 2>&1';
-        $result = $this->runner->capture($this->ssh($command));
+        $result = $this->runner->capture($this->ssh($this->phpCommand($arguments) . ' 2>&1'));
         $output = trim($result->output);
         if (!$result->succeeded()) {
             throw new DeployException($failure . ($output === '' ? '.' : ': ' . $output));
         }
 
         return $output;
+    }
+
+    /**
+     * @param list<string> $arguments
+     */
+    private function phpCommand(array $arguments): string
+    {
+        return 'cd ' . escapeshellarg($this->environment->remoteDirectory)
+            . ' && ' . escapeshellarg($this->environment->php)
+            . ' ' . implode(' ', array_map('escapeshellarg', $arguments));
     }
 
     private function run(string $command, string $failure): void
