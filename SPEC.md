@@ -274,7 +274,7 @@ Diese Regeln gelten für alle Ansichten, die der Vater nutzt.
 
 | Thema | Vorgabe |
 |---|---|
-| Schrift | Fließtext mindestens 20 px, Achsenbeschriftung mindestens 18 px, Messwerte in der Eingabe mindestens 56 px |
+| Schrift | Fließtext mindestens 20 px, Achsenbeschriftung mindestens 18 px, Hilfetexte und Quellenangaben zu Diagrammen mindestens 16 px (Quelle kursiv), Messwerte in der Eingabe mindestens 56 px |
 | Knöpfe | mindestens 64 px hoch, Zifferntasten mindestens 72 × 64 px, Abstand mindestens 8 px |
 | Kontrast | Text mindestens 7:1 |
 | Hauptaktion | genau eine je Bildschirm, unten, volle Breite |
@@ -539,6 +539,9 @@ Basisadresse: `https://opendata.dwd.de/climate_environment/CDC/observations_germ
 
 - **A1 Ein Stichtag:** zusätzliche Zeile „Wetterstation [Ort]: 9,8 °C (eigener Wert 2,2 °C höher)“
 - **A2, A3, A6:** Schalter „Wetterstation einblenden“, Standard aus; die Station erscheint als graue, gestrichelte Linie
+- A1 zeigt die Station als eigene Karte: Überschrift „Wetterstation [Ort]“, darunter je Messgröße eine Zeile wie „HT: 9,8 °C (eigener Wert 2,2 °C höher)“. Fehlt der Stationswert: „kein Vergleich“.
+- Der Schalter gilt für A2, A3 und A6 gemeinsam, bis die App neu lädt. In A2 kommt mit ihm eine Spalte „Station“ in die Tabelle, in allen drei Ansichten der Stationswert in die Zeile unter dem Diagramm. Beim Stichtagswert steht zusätzlich der Hinweis „Für den Stichtagswert gibt es den Vergleich nur, wenn die Ablesezeit bekannt ist.“, weil importierte Ablesungen keine Uhrzeit haben.
+- A6 vergleicht je Jahr das Mittel der Station über dieselben Stichtage, an denen auch ein eigener Wert vorliegt.
 - **A15:** beide Reihen übereinander, Abweichung je Stichtag, mittlere und mediane Abweichung je Monat und je Jahr, größte Abweichungen, jeweils mit `n`
 - Neutrale Worte: „höher“, „niedriger“, „Unterschied“. Nicht: „Fehler“, „falsch“, „unplausibel“. Keine Warnfarben.
 - Hilfetext: „Eine Wetterstation misst an einem anderen Ort und unter genormten Bedingungen. Unterschiede sind normal.“

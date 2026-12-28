@@ -4,6 +4,7 @@ import { createMemoryHistory, createRouter } from 'vue-router';
 import { fetchMonthStatistics } from '../src/api/statistics';
 import { routes } from '../src/router';
 import MonthView from '../src/views/MonthView.vue';
+import { showStation } from '../src/station-view';
 import { month } from './support/statistics-data';
 
 vi.mock('../src/api/statistics', async (original) => ({
@@ -40,6 +41,7 @@ describe('MonthView', () => {
     vi.mocked(fetchMonthStatistics).mockReset().mockResolvedValue(month);
     chart.setOption.mockReset();
     handlers.length = 0;
+    showStation.value = false;
   });
 
   afterEach(() => vi.useRealTimers());
@@ -85,6 +87,44 @@ describe('MonthView', () => {
     handlers.forEach((handler) => handler({ axesInfo: [{ axisDim: 'x', value: 2 }] }));
     await flushPromises();
     expect(wrapper.get('[data-test="point"]').text()).toBe('15. Dezember: 3,0 °C, üblich –');
+  });
+
+  it('bietet ohne Station keinen Schalter an', async () => {
+    const { wrapper } = await render();
+
+    expect(wrapper.find('[data-test="station-toggle"]').exists()).toBe(false);
+  });
+
+  it('blendet auf Wunsch die Wetterstation ein', async () => {
+    vi.mocked(fetchMonthStatistics).mockResolvedValue({
+      ...month,
+      station: { station_id: '00042', station_name: 'Musterstadt-Süd' },
+      slots: month.slots.map((slot) => ({
+        ...slot,
+        station_current_tenths: slot.slot === 1 ? 4 : null,
+        station_min_tenths: null,
+        station_max_tenths: null,
+      })),
+    });
+    const { wrapper } = await render();
+
+    expect(chart.setOption.mock.lastCall?.[0].series).toHaveLength(2);
+    expect(wrapper.find('[data-test="station-column"]').exists()).toBe(false);
+
+    await wrapper.get('[data-test="show-station"]').setValue(true);
+    await flushPromises();
+
+    const option = chart.setOption.mock.lastCall?.[0];
+    expect(option.legend.data[2]).toBe('Wetterstation Musterstadt-Süd');
+    expect(option.series[2].data.slice(0, 2)).toEqual([0.4, null]);
+    expect(wrapper.get('[data-test="station-column"]').text()).toBe('Station');
+    const first = wrapper.get('[data-test="slots"]').findAll('tbody tr')[0];
+    expect(cells(first)).toEqual(['5.12.', '1,0', '1,5', '1,3', '0,4', '›']);
+    handlers.forEach((handler) => handler({ axesInfo: [{ axisDim: 'x', value: 1 }] }));
+    await flushPromises();
+    expect(wrapper.get('[data-test="point"]').text()).toBe(
+      '10. Dezember: –, üblich 1,3 °C · Station –',
+    );
   });
 
   it('wechselt die Messgröße in Diagramm und Tabelle', async () => {

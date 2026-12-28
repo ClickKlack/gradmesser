@@ -12,6 +12,7 @@ import {
   TEXT,
   TEXT_STYLE,
   toDegrees,
+  withStation,
   ZERO_LINE,
 } from './common';
 
@@ -23,6 +24,8 @@ export interface YearChartInput {
   seriesName: string;
   medianName: string;
   bandName: string;
+  /** Name der Wetterstation, wenn sie eingeblendet ist */
+  stationName?: string | null;
 }
 
 const BAND_STACK = 'band';
@@ -37,7 +40,7 @@ const BAND_STACK = 'band';
 export function yearChartOption(input: YearChartInput) {
   const bands = input.slots.map((slot) => slot[`band_${input.field}`]);
 
-  return {
+  const option = {
     animation: false,
     grid: { left: 56, right: 16, top: 72, bottom: 36 },
     textStyle: TEXT_STYLE,
@@ -103,4 +106,11 @@ export function yearChartOption(input: YearChartInput) {
       },
     ],
   };
+  return input.stationName
+    ? withStation(
+        option,
+        input.stationName,
+        input.slots.map((slot) => toDegrees(slot[`station_${input.field}_tenths`])),
+      )
+    : option;
 }

@@ -12,9 +12,27 @@ export const COMPARISON = '#6b7f8b';
 export const BAND = '#cfe0ea';
 export const SURFACE = '#ffffff';
 
-/** Linien nach SPEC 6.2: Hauptlinie 4 px, Vergleich gepunktet 3 px. */
+/** Linien nach SPEC 6.2: Hauptlinie 4 px, Vergleich gepunktet 3 px, Wetterstation gestrichelt 3 px. */
 export const MAIN_LINE = { width: 4 };
 export const COMPARISON_LINE = { color: COMPARISON, type: 'dotted', width: 3 };
+export const STATION_LINE = { color: COMPARISON, type: 'dashed', width: 3 };
+
+/**
+ * Reihe der Wetterstation. Kleine Punkte zeigen auch einzelne Werte zwischen
+ * Lücken, die eine Linie allein nicht sichtbar machte.
+ */
+function stationSeries(name: string, data: unknown[]) {
+  return {
+    name,
+    type: 'line',
+    data,
+    connectNulls: false,
+    color: COMPARISON,
+    lineStyle: STATION_LINE,
+    symbol: 'circle',
+    symbolSize: 6,
+  };
+}
 
 export const TEXT_STYLE = {
   fontFamily: "'Source Sans 3', Verdana, sans-serif",
@@ -65,4 +83,24 @@ export function legend(names: string[]) {
     textStyle: { color: TEXT, fontSize: 16 },
     itemWidth: 28,
   };
+}
+
+/** Höhe einer Legendenzeile; auf schmalen Bildschirmen bricht die Legende um. */
+export const LEGEND_ROW = 32;
+
+/**
+ * Hängt die Reihe der Wetterstation an und nennt sie in der Legende. Weil die
+ * Legende damit auf dem Handy in eine weitere Zeile umbricht, rückt das Diagramm
+ * um eine Legendenzeile nach unten. Der Typ der Optionen bleibt der ohne Station,
+ * damit die eigenen Reihen genau typisiert bleiben.
+ */
+export function withStation<
+  T extends { series: unknown[]; legend: { data: string[] }; grid: { top: number } },
+>(option: T, name: string, data: unknown[]): T {
+  return {
+    ...option,
+    grid: { ...option.grid, top: option.grid.top + LEGEND_ROW },
+    legend: { ...option.legend, data: [...option.legend.data, name] },
+    series: [...option.series, stationSeries(name, data)],
+  } as T;
 }

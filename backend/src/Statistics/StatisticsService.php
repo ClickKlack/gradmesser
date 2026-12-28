@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Gradmesser\Statistics;
 
 use Gradmesser\Bootstrap;
+use Gradmesser\Calendar\ReadingDate;
 use Gradmesser\Clock\Clock;
 use Gradmesser\Repository\ReadingRepository;
 use Gradmesser\Settings\AnalysisSetting;
@@ -22,6 +23,7 @@ final class StatisticsService
         private readonly ReadingRepository $readings,
         private readonly Clock $clock,
         private readonly AnalysisSetting $analysis,
+        private readonly StationSeriesLoader $station,
     ) {
     }
 
@@ -36,7 +38,7 @@ final class StatisticsService
      */
     public function month(int $year, int $month): array
     {
-        return MonthStatistics::build(
+        $result = MonthStatistics::build(
             $year,
             $month,
             $this->readings->findSeries(),
@@ -44,6 +46,11 @@ final class StatisticsService
             $this->analysis->completeness(),
             $this->today(),
         );
+
+        return $this->withStation($result, ReadingDate::range(
+            ReadingDate::fromSlot($year, $month, 1),
+            ReadingDate::fromSlot($year, $month, ReadingDate::LAST_SLOT),
+        ));
     }
 
     /**
@@ -51,13 +58,18 @@ final class StatisticsService
      */
     public function year(int $year): array
     {
-        return YearStatistics::build(
+        $result = YearStatistics::build(
             $year,
             $this->readings->findSeries(),
             $this->analysis->referencePeriod(),
             $this->analysis->completeness(),
             $this->today(),
         );
+
+        return $this->withStation($result, ReadingDate::range(
+            ReadingDate::fromSlot($year, 1, 1),
+            ReadingDate::fromSlot($year, 12, ReadingDate::LAST_SLOT),
+        ));
     }
 
     /**
@@ -102,13 +114,60 @@ final class StatisticsService
      */
     public function monthOverYears(int $month): array
     {
-        return MonthOverYears::build(
+        $all = $this->readings->findSeries();
+        $result = MonthOverYears::build(
             $month,
-            $this->readings->findSeries(),
+            $all,
             $this->analysis->referencePeriod(),
             $this->analysis->completeness(),
             $this->today(),
         );
+        $dates = [];
+        for ($year = self::FIRST_YEAR; $year <= (int) substr($this->today(), 0, 4); $year++) {
+            for ($slot = 1; $slot <= ReadingDate::LAST_SLOT; $slot++) {
+                $dates[] = ReadingDate::fromSlot($year, $month, $slot);
+            }
+        }
+        $series = $this->station->load($dates);
+        $result['station'] = $series?->header();
+        if ($series === null) {
+            return $result;
+        }
+        $calendarMonth = $all->forCalendarMonth($month);
+        foreach (Fields::ALL as $field) {
+            /** @var array{years: list<array{year: int}>} $values */
+            $values = $result[$field];
+            foreach ($values['years'] as $index => $row) {
+                $paired = $series->pairedMean($calendarMonth->forYear($row['year']), $field);
+                $values['years'][$index] += [
+                    'station_mean_tenths' => $paired['mean_tenths'],
+                    'station_n' => $paired['n'],
+                ];
+            }
+            $result[$field] = $values;
+        }
+
+        return $result;
+    }
+
+    /**
+     * Ergänzt die Slots einer Ansicht um die Werte der Station, falls eine eingetragen ist.
+     *
+     * @param array<string, mixed> $result mit `slots` als Liste von Zeilen mit `reading_date`
+     * @param list<ReadingDate> $dates
+     * @return array<string, mixed>
+     */
+    private function withStation(array $result, array $dates): array
+    {
+        $series = $this->station->load($dates);
+        $result['station'] = $series?->header();
+        if ($series !== null) {
+            /** @var list<array{reading_date: string}> $slots */
+            $slots = $result['slots'];
+            $result['slots'] = $series->annotate($slots);
+        }
+
+        return $result;
     }
 
     /**

@@ -71,7 +71,52 @@ final class StationValueRepositoryTest extends TestCase
              ('2026-12-15', 2026, 12, 3, 1, NULL, NULL, 'import', 'x', 'x')"
         );
 
-        self::assertSame([['read_on' => '2026-12-21', 'reading_time' => '17:05']], $this->values->readMoments());
+        self::assertSame(
+            [['reading_date' => '2026-12-20', 'read_on' => '2026-12-21', 'reading_time' => '17:05']],
+            $this->values->readMoments(),
+        );
+    }
+
+    public function testDailyBetweenOnlyForTheStationAndRange(): void
+    {
+        $this->values->saveDaily('00042', [
+            ['value_date' => '2026-12-15', 'max_tenths' => 1, 'min_tenths' => 0],
+            ['value_date' => '2026-12-16', 'max_tenths' => null, 'min_tenths' => -12],
+            ['value_date' => '2026-12-20', 'max_tenths' => 30, 'min_tenths' => -5],
+            ['value_date' => '2026-12-21', 'max_tenths' => 2, 'min_tenths' => 1],
+        ]);
+        $this->values->saveDaily('00043', [
+            ['value_date' => '2026-12-17', 'max_tenths' => 9, 'min_tenths' => 9],
+        ]);
+
+        self::assertSame(
+            ['2026-12-16' => ['max' => null, 'min' => -12], '2026-12-20' => ['max' => 30, 'min' => -5]],
+            $this->values->dailyBetween('00042', '2026-12-16', '2026-12-20'),
+        );
+    }
+
+    public function testHourlyAtTheRequestedStamps(): void
+    {
+        $stamps = [];
+        $rows = [];
+        // Mehr als ein Block an Platzhaltern, damit das Aufteilen greift.
+        for ($hour = 0; $hour < 600; $hour++) {
+            $stamp = (new \DateTimeImmutable('2026-01-01T00:00:00Z'))->modify("+{$hour} hours")
+                ->format('Y-m-d\TH:00:00\Z');
+            $rows[] = ['measured_at_utc' => $stamp, 'temperature_tenths' => $hour === 599 ? null : $hour];
+            $stamps[] = $stamp;
+        }
+        $this->values->saveHourly('00042', $rows);
+        $this->values->saveHourly('00043', [
+            ['measured_at_utc' => '2026-01-01T01:00:00Z', 'temperature_tenths' => 99],
+        ]);
+
+        $found = $this->values->hourlyAt('00042', [...$stamps, '2025-01-01T00:00:00Z', $stamps[1]]);
+
+        self::assertCount(600, $found);
+        self::assertSame(1, $found['2026-01-01T01:00:00Z']);
+        self::assertNull($found[$stamps[599]]);
+        self::assertSame([], $this->values->hourlyAt('00042', []));
     }
 
     public function testSummaryPerStation(): void

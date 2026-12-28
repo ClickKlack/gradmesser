@@ -11,6 +11,7 @@ import {
   TEXT,
   TEXT_STYLE,
   toDegrees,
+  withStation,
   ZERO_LINE,
 } from './common';
 
@@ -21,6 +22,8 @@ export interface MonthChartInput {
   labels: string[];
   seriesName: string;
   referenceName: string;
+  /** Name der Wetterstation, wenn sie eingeblendet ist */
+  stationName?: string | null;
 }
 
 /**
@@ -28,7 +31,7 @@ export interface MonthChartInput {
  * im Referenzzeitraum. Eine Messgröße zur Zeit, Lücken bleiben Lücken.
  */
 export function monthChartOption(input: MonthChartInput) {
-  return {
+  const option = {
     animation: false,
     grid: { left: 56, right: 16, top: 72, bottom: 36 },
     textStyle: TEXT_STYLE,
@@ -65,4 +68,11 @@ export function monthChartOption(input: MonthChartInput) {
       },
     ],
   };
+  return input.stationName
+    ? withStation(
+        option,
+        input.stationName,
+        input.slots.map((slot) => toDegrees(slot[`station_${input.field}_tenths`])),
+      )
+    : option;
 }

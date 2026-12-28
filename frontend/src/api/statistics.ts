@@ -1,6 +1,6 @@
 import { ApiError, type ApiClient } from './client';
 import { asFields, isDate, isInt, isListOf, isNumberOrNull, isTenths } from './guards';
-import { READING_FIELDS, type ReadingField } from './history';
+import { isStationHeader, READING_FIELDS, type ReadingField, type StationHeader } from './history';
 
 export type PerField<T> = { [field in ReadingField]: T };
 
@@ -37,6 +37,10 @@ export interface MonthSlot {
   reference_current_tenths: number | null;
   reference_min_tenths: number | null;
   reference_max_tenths: number | null;
+  /** Nur vorhanden, wenn eine Wetterstation eingetragen ist */
+  station_current_tenths?: number | null;
+  station_min_tenths?: number | null;
+  station_max_tenths?: number | null;
 }
 
 export interface MonthStatistics {
@@ -46,6 +50,7 @@ export interface MonthStatistics {
   reference_period: ReferencePeriod;
   slots: MonthSlot[];
   summary: PerField<MonthField>;
+  station: StationHeader | null;
 }
 
 export interface Band {
@@ -64,6 +69,9 @@ export interface YearSlot {
   band_current: Band | null;
   band_min: Band | null;
   band_max: Band | null;
+  station_current_tenths?: number | null;
+  station_min_tenths?: number | null;
+  station_max_tenths?: number | null;
 }
 
 export interface YearMonthField extends FieldSummary {
@@ -90,6 +98,20 @@ export interface YearStatistics {
   slots: YearSlot[];
   months: YearMonth[];
   summary: PerField<YearField>;
+  station: StationHeader | null;
+}
+
+/** Ist eine Station eingetragen, trägt jeder Slot ihre Werte, sonst keiner. */
+function hasStationValues(value: unknown, withStation: boolean): boolean {
+  const fields = asFields(value);
+  return READING_FIELDS.every((field) => {
+    const tenths = fields?.[`station_${field}_tenths`];
+    return withStation ? tenths !== undefined && isTenths(tenths) : tenths === undefined;
+  });
+}
+
+function isStationOrNull(value: unknown): boolean {
+  return value === null || isStationHeader(value);
 }
 
 function isSummary(value: unknown): boolean {
@@ -150,7 +172,9 @@ export function isMonthStatistics(value: unknown): value is MonthStatistics {
     typeof fields.running === 'boolean' &&
     isPeriod(fields.reference_period) &&
     isListOf(fields.slots, isMonthSlot) &&
-    perField(fields.summary, isMonthField)
+    perField(fields.summary, isMonthField) &&
+    isStationOrNull(fields.station) &&
+    isListOf(fields.slots, (slot) => hasStationValues(slot, fields.station !== null))
   );
 }
 
@@ -216,7 +240,9 @@ export function isYearStatistics(value: unknown): value is YearStatistics {
     isPeriod(fields.reference_period) &&
     isListOf(fields.slots, isYearSlot) &&
     isListOf(fields.months, isYearMonth) &&
-    perField(fields.summary, isYearField)
+    perField(fields.summary, isYearField) &&
+    isStationOrNull(fields.station) &&
+    isListOf(fields.slots, (slot) => hasStationValues(slot, fields.station !== null))
   );
 }
 

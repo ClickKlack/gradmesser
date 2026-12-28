@@ -55,6 +55,7 @@ export const month: MonthStatistics = {
   running: false,
   reference_period: { start_year: 1996, end_year: 2025 },
   slots: [1, 2, 3, 4, 5, 6].map((slot) => monthSlot(slot, slot === 2 ? null : slot * 10)),
+  station: null,
   summary: {
     current: monthField,
     min: { ...monthField, n: 2, reliable: false, anomaly_tenths: 0 },
@@ -102,6 +103,7 @@ export const year: YearStatistics = {
   running: true,
   reference_period: { start_year: 1996, end_year: 2025 },
   slots: Array.from({ length: 72 }, (_, index) => yearSlot(index)),
+  station: null,
   months: Array.from({ length: 12 }, (_, index) => yearMonth(index + 1)),
   summary: {
     current: yearField,

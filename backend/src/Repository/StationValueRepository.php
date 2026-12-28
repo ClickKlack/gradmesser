@@ -68,17 +68,63 @@ final class StationValueRepository
      * Ortszeit aller Ablesungen mit bekannter Uhrzeit; nur für diese Tage braucht
      * es Stundenwerte.
      *
-     * @return list<array{read_on: string, reading_time: string}>
+     * @return list<array{reading_date: string, read_on: string, reading_time: string}>
      */
     public function readMoments(): array
     {
         $statement = $this->pdo->prepare(
-            'SELECT read_on, reading_time FROM readings
-             WHERE read_on IS NOT NULL AND reading_time IS NOT NULL ORDER BY read_on'
+            'SELECT reading_date, read_on, reading_time FROM readings
+             WHERE read_on IS NOT NULL AND reading_time IS NOT NULL ORDER BY reading_date'
         );
         $statement->execute();
-        /** @var list<array{read_on: string, reading_time: string}> */
+        /** @var list<array{reading_date: string, read_on: string, reading_time: string}> */
         return $statement->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    /**
+     * Tageswerte einer Station von bis einschließlich.
+     *
+     * @return array<string, array{max: ?int, min: ?int}> Tag => Werte
+     */
+    public function dailyBetween(string $stationId, string $from, string $to): array
+    {
+        $statement = $this->pdo->prepare(
+            'SELECT value_date, max_tenths, min_tenths FROM station_daily_values
+             WHERE station_id = ? AND value_date BETWEEN ? AND ?'
+        );
+        $statement->execute([$stationId, $from, $to]);
+        $days = [];
+        /** @var array{value_date: string, max_tenths: ?int, min_tenths: ?int} $row */
+        foreach ($statement->fetchAll(PDO::FETCH_ASSOC) as $row) {
+            $days[$row['value_date']] = ['max' => $row['max_tenths'], 'min' => $row['min_tenths']];
+        }
+
+        return $days;
+    }
+
+    /**
+     * Stundenwerte einer Station zu den genannten Zeitpunkten in UTC.
+     *
+     * @param list<string> $stamps
+     * @return array<string, ?int> Zeitpunkt => Wert
+     */
+    public function hourlyAt(string $stationId, array $stamps): array
+    {
+        $hours = [];
+        // SQLite begrenzt die Zahl der Platzhalter je Anweisung.
+        foreach (array_chunk(array_values(array_unique($stamps)), 500) as $chunk) {
+            $statement = $this->pdo->prepare(
+                'SELECT measured_at_utc, temperature_tenths FROM station_hourly_values
+                 WHERE station_id = ? AND measured_at_utc IN (' . implode(',', array_fill(0, count($chunk), '?')) . ')'
+            );
+            $statement->execute([$stationId, ...$chunk]);
+            /** @var array{measured_at_utc: string, temperature_tenths: ?int} $row */
+            foreach ($statement->fetchAll(PDO::FETCH_ASSOC) as $row) {
+                $hours[$row['measured_at_utc']] = $row['temperature_tenths'];
+            }
+        }
+
+        return $hours;
     }
 
     /**

@@ -10,11 +10,13 @@ import ExportBar from '../components/ExportBar.vue';
 import ChartView from '../components/ChartView.vue';
 import FieldChoice from '../components/FieldChoice.vue';
 import PageHeader from '../components/PageHeader.vue';
+import StationToggle from '../components/StationToggle.vue';
 import YearRankTable from '../components/YearRankTable.vue';
 import { FIELD_KEYS } from '../fields';
 import { formatDegrees, formatMeanDegrees, formatMonthName } from '../format';
 import { t } from '../i18n';
 import { leftOut, periodChartRows, rankRows } from '../period-rows';
+import { showStation, stationLabel } from '../station-view';
 import { berlinClock } from '../target-time';
 
 /** Ein Monat über alle Jahre, A6 (SPEC 7.3): etwa alle Julis seit 1979. */
@@ -79,6 +81,12 @@ const leftOutLine = computed(() =>
   data.value === null ? '' : leftOut(data.value.years).map(reason).join(', '),
 );
 
+/** Name der Station, solange sie eingeblendet ist, sonst null. */
+const stationName = computed(() => {
+  const station = statistics.value?.station ?? null;
+  return station !== null && showStation.value ? stationLabel(station) : null;
+});
+
 const chartOption = computed(() =>
   statistics.value === null || data.value === null
     ? null
@@ -90,6 +98,13 @@ const chartOption = computed(() =>
         meanLabel: t('dayRowMean', period.value),
         seriesName: t(FIELD_KEYS[field.value]),
         thermometerLabel: t('chartThermometer'),
+        station:
+          stationName.value === null
+            ? null
+            : {
+                name: stationName.value,
+                tenths: data.value.years.map((entry) => entry.station_mean_tenths ?? null),
+              },
       }),
 );
 
@@ -98,12 +113,20 @@ const pointLine = computed(() => {
   if (entry === undefined) {
     return t('chartPointHint');
   }
-  return entry.mean_tenths === null
-    ? t('trendPointEmpty', { year: String(entry.year) })
-    : t('periodPointLine', {
-        name: `${monthName.value} ${entry.year}`,
-        mean: formatMeanDegrees(entry.mean_tenths),
-        n: String(entry.n),
+  const line =
+    entry.mean_tenths === null
+      ? t('trendPointEmpty', { year: String(entry.year) })
+      : t('periodPointLine', {
+          name: `${monthName.value} ${entry.year}`,
+          mean: formatMeanDegrees(entry.mean_tenths),
+          n: String(entry.n),
+        });
+  const station = entry.station_mean_tenths ?? null;
+  return stationName.value === null
+    ? line
+    : t('stationPointValue', {
+        line,
+        value: station === null ? '–' : `${formatMeanDegrees(station)} °C`,
       });
 });
 
@@ -142,6 +165,7 @@ watch(
       </select>
     </label>
     <FieldChoice v-model="field" />
+    <StationToggle v-if="statistics?.station" :field="field" />
 
     <ConnectionFailed v-if="failed" />
 

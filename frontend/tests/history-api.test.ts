@@ -39,6 +39,7 @@ const detail: ReadingDetail = {
   reading_date: '2026-12-20',
   reading,
   period: { start: '2026-12-16', end: '2026-12-20', previous_missing: false },
+  station: null,
   figures: {
     current: figure,
     min: { ...figure, value: null, rank: null },
@@ -67,6 +68,30 @@ describe('fetchReadingDetail', () => {
 
     await expect(fetchReadingDetail(api, '2026-12-20')).resolves.toEqual(detail);
     expect(api.request).toHaveBeenCalledWith('GET', '/readings/2026-12-20');
+  });
+
+  const station = {
+    station_id: '00042',
+    station_name: 'Musterstadt-Süd',
+    current: { station_tenths: 42, difference_tenths: 8 },
+    min: { station_tenths: -5, difference_tenths: null },
+    max: { station_tenths: null, difference_tenths: null },
+  };
+
+  it('nimmt einen Stichtag mit Wetterstation', () => {
+    expect(isReadingDetail({ ...detail, station })).toBe(true);
+  });
+
+  it.each([
+    ['ohne Station', { ...detail, station: undefined }],
+    ['Station ohne Messgröße', { ...detail, station: { ...station, max: undefined } }],
+    [
+      'Unterschied mit Komma',
+      { ...detail, station: { ...station, min: { station_tenths: 1, difference_tenths: 0.5 } } },
+    ],
+    ['Station ohne ID', { ...detail, station: { ...station, station_id: null } }],
+  ])('verwirft einen Stichtag %s', (_label, data) => {
+    expect(isReadingDetail(data)).toBe(false);
   });
 
   it('nimmt einen Stichtag ohne Ablesung', () => {

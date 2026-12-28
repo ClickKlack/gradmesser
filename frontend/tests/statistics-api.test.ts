@@ -45,6 +45,46 @@ describe('fetchMonthStatistics', () => {
   });
 });
 
+describe('Monat und Jahr mit Wetterstation', () => {
+  const station = { station_id: '00042', station_name: 'Musterstadt-Süd' };
+  const values = { station_current_tenths: null, station_min_tenths: -12, station_max_tenths: 40 };
+  const monthWith = {
+    ...month,
+    station,
+    slots: month.slots.map((slot) => ({ ...slot, ...values })),
+  };
+  const yearWith = { ...year, station, slots: year.slots.map((slot) => ({ ...slot, ...values })) };
+
+  it('nimmt Station und ihre Werte je Stichtag an', () => {
+    expect(isMonthStatistics(monthWith)).toBe(true);
+    expect(isYearStatistics(yearWith)).toBe(true);
+    expect(isMonthStatistics({ ...monthWith, station: { ...station, station_name: null } })).toBe(
+      true,
+    );
+  });
+
+  it.each([
+    ['Station ohne ID', { ...monthWith, station: { station_name: 'x' } }],
+    ['Name als Zahl', { ...monthWith, station: { ...station, station_name: 1 } }],
+    ['Station ohne Werte', { ...month, station }],
+    ['Werte ohne Station', { ...monthWith, station: null }],
+    [
+      'Wert mit Komma',
+      { ...monthWith, slots: [{ ...monthWith.slots[0], station_max_tenths: 1.5 }] },
+    ],
+  ])('verwirft einen Monat: %s', (_label, data) => {
+    expect(isMonthStatistics(data)).toBe(false);
+  });
+
+  it.each([
+    ['Station ohne Werte', { ...year, station }],
+    ['Werte ohne Station', { ...yearWith, station: null }],
+    ['Station fehlt', { ...year, station: undefined }],
+  ])('verwirft ein Jahr: %s', (_label, data) => {
+    expect(isYearStatistics(data)).toBe(false);
+  });
+});
+
 describe('fetchYearStatistics', () => {
   it('lädt ein Jahr', async () => {
     const api = client(year);

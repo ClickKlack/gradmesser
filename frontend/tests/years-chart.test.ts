@@ -84,6 +84,36 @@ describe('yearsChartOption', () => {
   });
 });
 
+describe('yearsChartOption mit Wetterstation', () => {
+  it('zeigt die Station gestrichelt mit Legende', () => {
+    const option = yearsChartOption({
+      ...input,
+      station: { name: 'Wetterstation Musterstadt-Süd', tenths: [-25, null, 61] },
+    });
+
+    expect(option.grid.top).toBe(72);
+    expect(option).toMatchObject({
+      legend: { data: ['Abgelesen', 'Wetterstation Musterstadt-Süd'] },
+    });
+    expect(option.series[1]).toMatchObject({
+      data: [
+        [1990, -2.5],
+        [2025, null],
+        [2026, 6.1],
+      ],
+      lineStyle: { type: 'dashed', width: 3 },
+    });
+  });
+
+  it('kommt ohne Station ohne Legende aus', () => {
+    const option = yearsChartOption({ ...input, station: null });
+
+    expect(option.grid.top).toBe(40);
+    expect(option).not.toHaveProperty('legend');
+    expect(option.series).toHaveLength(1);
+  });
+});
+
 describe('Diagramm-Hilfen', () => {
   it('rechnet Zehntel in Grad und lässt Lücken leer', () => {
     expect(toDegrees(-37)).toBe(-3.7);

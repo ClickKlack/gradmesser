@@ -6,6 +6,7 @@ import { routes } from '../src/router';
 import MonthsView from '../src/views/MonthsView.vue';
 import { monthOverYearsData } from './support/period-data';
 
+import { showStation } from '../src/station-view';
 vi.mock('../src/api/periods', async (original) => ({
   ...(await original<typeof import('../src/api/periods')>()),
   fetchMonthOverYears: vi.fn(),
@@ -49,6 +50,7 @@ describe('MonthsView', () => {
     vi.mocked(fetchMonthOverYears).mockReset().mockResolvedValue(monthOverYearsData());
     chart.setOption.mockReset();
     handlers.length = 0;
+    showStation.value = false;
   });
 
   afterEach(() => vi.useRealTimers());
@@ -107,6 +109,35 @@ describe('MonthsView', () => {
 
     expect(await point(wrapper, 2026)).toBe('Juli 2026: Mittel 18,1 °C aus 6 Werten');
     expect(await point(wrapper, 1990)).toContain('tippen');
+  });
+
+  it('blendet auf Wunsch die Wetterstation über dieselben Stichtage ein', async () => {
+    const data = monthOverYearsData();
+    data.station = { station_id: '00042', station_name: 'Musterstadt-Süd' };
+    data.current.years = data.current.years.map((entry) => ({
+      ...entry,
+      station_mean_tenths: entry.year === 2026 ? 170.25 : null,
+      station_n: entry.year === 2026 ? 6 : 0,
+    }));
+    vi.mocked(fetchMonthOverYears).mockResolvedValue(data);
+    const { wrapper } = await render();
+
+    expect(wrapper.find('[data-test="station-help"]').exists()).toBe(false);
+    await wrapper.get('[data-test="show-station"]').setValue(true);
+    await flushPromises();
+
+    const option = chart.setOption.mock.lastCall?.[0];
+    expect(option.legend.data).toEqual(['Abgelesen', 'Wetterstation Musterstadt-Süd']);
+    expect(option.series[1].data).toEqual([
+      [2024, null],
+      [2025, null],
+      [2026, 17.025],
+      [2027, null],
+    ]);
+    expect(await point(wrapper, 2026)).toBe(
+      'Juli 2026: Mittel 18,1 °C aus 6 Werten · Station 17,0 °C',
+    );
+    expect(await point(wrapper, 2025)).toContain('· Station –');
   });
 
   it('nennt ein Jahr ohne Mittel', async () => {

@@ -10,6 +10,7 @@ import ExportBar from '../components/ExportBar.vue';
 import ChartView from '../components/ChartView.vue';
 import FieldChoice from '../components/FieldChoice.vue';
 import PageHeader from '../components/PageHeader.vue';
+import StationToggle from '../components/StationToggle.vue';
 import { FIELD_KEYS } from '../fields';
 import {
   formatDayMonth,
@@ -21,6 +22,7 @@ import {
   formatTenths,
 } from '../format';
 import { t } from '../i18n';
+import { showStation, stationLabel } from '../station-view';
 import { berlinClock } from '../target-time';
 
 /** „JJJJ-MM“ aus der Adresse. */
@@ -86,6 +88,12 @@ const unreliable = computed(() =>
   ),
 );
 
+/** Name der Station, solange sie eingeblendet ist, sonst null. */
+const stationName = computed(() => {
+  const station = statistics.value?.station ?? null;
+  return station !== null && showStation.value ? stationLabel(station) : null;
+});
+
 const chartOption = computed(() =>
   statistics.value === null
     ? null
@@ -95,6 +103,7 @@ const chartOption = computed(() =>
         labels: statistics.value.slots.map((slot) => formatDayMonthShort(slot.reading_date)),
         seriesName: String(year.value),
         referenceName: t('monthReferenceName', period.value),
+        stationName: stationName.value,
       }),
 );
 
@@ -104,11 +113,17 @@ const pointLine = computed(() => {
     return t('chartPointHint');
   }
   const usual = slot[`reference_${field.value}_tenths`];
-  return t('monthPointLine', {
+  const line = t('monthPointLine', {
     date: formatDayMonth(slot.reading_date),
     value: formatTenths(slot[`${field.value}_tenths`]),
     usual: usual === null ? '–' : `${formatMeanDegrees(usual)} °C`,
   });
+  return stationName.value === null
+    ? line
+    : t('stationPointValue', {
+        line,
+        value: formatTenths(slot[`station_${field.value}_tenths`] ?? null),
+      });
 });
 
 async function load(): Promise<void> {
@@ -188,6 +203,7 @@ watch(
       <section class="card stack stats-course">
         <h2 class="section-title">{{ t('monthCourseTitle') }}</h2>
         <FieldChoice v-model="field" />
+        <StationToggle v-if="statistics.station" :field="field" />
         <div class="course">
           <div>
             <ChartView
@@ -207,6 +223,9 @@ watch(
                   <th scope="col">{{ year }}</th>
                   <th scope="col">{{ year - 1 }}</th>
                   <th scope="col">{{ t('monthUsualColumn') }}</th>
+                  <th v-if="stationName" scope="col" data-test="station-column">
+                    {{ t('stationColumn') }}
+                  </th>
                   <th scope="col" data-export="skip">
                     <span class="visually-hidden">{{ t('dayOpen') }}</span>
                   </th>
@@ -222,6 +241,9 @@ watch(
                   <td>{{ formatDegrees(slot[`${field}_tenths`]) }}</td>
                   <td>{{ formatDegrees(slot[`previous_${field}_tenths`]) }}</td>
                   <td>{{ formatMeanDegrees(slot[`reference_${field}_tenths`]) }}</td>
+                  <td v-if="stationName">
+                    {{ formatDegrees(slot[`station_${field}_tenths`] ?? null) }}
+                  </td>
                   <td class="row-chevron" aria-hidden="true">›</td>
                 </tr>
               </tbody>

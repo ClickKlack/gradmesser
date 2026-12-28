@@ -45,8 +45,35 @@ describe('Monate, Jahreszeiten und Jahrzehnte über die Schnittstelle', () => {
         return data;
       },
     ],
+    [
+      'mit Station, aber ohne ihre Werte',
+      () => ({ ...monthOverYearsData(), station: { station_id: '00042', station_name: null } }),
+    ],
+    [
+      'mit Stationswerten, aber ohne Station',
+      () => {
+        const data = monthOverYearsData();
+        patch(data.max.years[0], { station_mean_tenths: 12.5, station_n: 2 });
+        return data;
+      },
+    ],
+    ['mit kaputter Station', () => ({ ...monthOverYearsData(), station: { station_id: 42 } })],
   ])('lehnt einen Monat %s ab', async (_, broken) => {
     await expect(fetchMonthOverYears(client(broken()), 7)).rejects.toMatchObject(rejected);
+  });
+
+  it('liest einen Monat mit Wetterstation', async () => {
+    const data = monthOverYearsData();
+    data.station = { station_id: '00042', station_name: 'Musterstadt-Süd' };
+    for (const field of ['current', 'min', 'max'] as const) {
+      for (const year of data[field].years) {
+        patch(year, { station_mean_tenths: year.year === 1979 ? null : 87.5, station_n: 2 });
+      }
+    }
+
+    await expect(fetchMonthOverYears(client(data), 7)).resolves.toEqual(data);
+    patch(data.current.years[0], { station_n: 'zwei' });
+    await expect(fetchMonthOverYears(client(data), 7)).rejects.toMatchObject(rejected);
   });
 
   it('liest die Jahreszeiten', async () => {
