@@ -11,6 +11,10 @@ return [
     'mail_pairing_body' => "{name} hat am {date} um {time} Uhr das Gerät „{label}“ gekoppelt.\n\n"
         . "War das nicht abgesprochen, lässt sich das Gerät in Gradmesser unter Einstellungen, "
         . "Verwaltung sperren.",
+    'mail_maintenance_subject' => 'Gradmesser: Korrektur ausgeführt',
+    'mail_maintenance_body' => "Am {date} um {time} Uhr wurde der Plan {plan} mit {count} Änderungen ausgeführt.\n\n"
+        . "Begründung: {reason}\n\n"
+        . "Vorher wurde eine Sicherung angelegt. Die Änderungen stehen im Verlauf der Ablesungen.",
     'month_1' => 'Januar',
     'month_2' => 'Februar',
     'month_3' => 'März',

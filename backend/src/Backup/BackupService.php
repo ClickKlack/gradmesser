@@ -43,6 +43,15 @@ final class BackupService
     }
 
     /**
+     * Sicherung vor einer Korrektur per bin/prod-write (SPEC 13.8). Auch sie fällt
+     * nicht unter das Muster der Tagesstände und bleibt beim Aufräumen liegen.
+     */
+    public function createBeforeMaintenance(string $directory, DateTimeImmutable $localNow): string
+    {
+        return $this->write($directory, 'gradmesser-maintenance-' . $localNow->format('Y-m-d-His') . '.sqlite');
+    }
+
+    /**
      * Sicherungen vor Deployments, neueste zuerst. Ein Rollback bietet die neueste an.
      *
      * @return list<string> Dateinamen

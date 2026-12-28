@@ -1,0 +1,32 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+// Prüft eine Korrektur der Produktionsdaten über bin/maintenance auf dem Server
+// (SPEC 13.8) und zeigt die Vorher/Nachher-Liste. Ändert keine Fachdaten.
+
+use Gradmesser\Cli\ProdPlanCommand;
+use Gradmesser\Deploy\DeployEnvironment;
+use Gradmesser\Deploy\RemoteShell;
+use Gradmesser\Tooling\ProcessCommandRunner;
+
+$projectRoot = dirname(__DIR__);
+require $projectRoot . '/vendor/autoload.php';
+
+$command = new ProdPlanCommand(
+    static fn (): RemoteShell => new RemoteShell(
+        new ProcessCommandRunner($projectRoot),
+        DeployEnvironment::fromFile($projectRoot . '/local/deploy.env'),
+    ),
+    static fn (string $path): string|false => is_file($path) ? file_get_contents($path) : false,
+    static function (string $text): void {
+        fwrite(STDOUT, $text);
+    },
+);
+try {
+    exit($command->run(array_values(array_slice($argv, 1))));
+} catch (Throwable $exception) {
+    fwrite(STDERR, 'Abbruch: ' . $exception->getMessage() . "\n");
+    exit(1);
+}

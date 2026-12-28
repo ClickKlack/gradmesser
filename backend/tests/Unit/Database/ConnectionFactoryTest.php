@@ -118,4 +118,29 @@ final class ConnectionFactoryTest extends TestCase
         self::assertNotFalse($version);
         self::assertTrue(ConnectionFactory::supportsSqlite((string) $version->fetchColumn()));
     }
+
+    public function testReadOnlyConnectionReadsButNeverWrites(): void
+    {
+        // Zeichen, die in einer URI etwas bedeuten, dürfen den Pfad nicht verfälschen.
+        mkdir($this->directory->path . '/a %b?c#d');
+        $path = $this->directory->path . '/a %b?c#d/test.sqlite';
+        ConnectionFactory::create($path)->exec('CREATE TABLE t (v INTEGER); INSERT INTO t VALUES (7)');
+
+        $pdo = ConnectionFactory::openReadOnly($path);
+
+        $value = $pdo->query('SELECT v FROM t');
+        self::assertNotFalse($value);
+        self::assertSame(7, $value->fetchColumn());
+        self::assertSame(5000, self::pragma($pdo, 'busy_timeout'));
+        $this->expectException(PDOException::class);
+        $pdo->exec('INSERT INTO t VALUES (8)');
+    }
+
+    public function testReadOnlyConnectionNeedsAnExistingDatabase(): void
+    {
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('Die Datenbank fehlt: ');
+
+        ConnectionFactory::openReadOnly($this->directory->path . '/fehlt.sqlite');
+    }
 }

@@ -82,6 +82,9 @@ Ist doch etwas Vertrauliches ins Git geraten: sofort stoppen und melden. Das Sec
 | Bemerkung | `note` |
 | Deployment, Auslieferung | `deploy` |
 | Aktualisierungsmodus während eines Deployments | `updating` |
+| Wartungszugriff auf die Produktion | `maintenance` |
+| Geprüfter Korrekturplan | `plan` |
+| Gegenplan zum Rückgängigmachen | `revert` |
 
 Fehlt ein Begriff, hier ergänzen, bevor er im Code benutzt wird.
 
@@ -91,7 +94,7 @@ Fehlt ein Begriff, hier ergänzen, bevor er im Code benutzt wird.
 backend/          PHP: src/, tests/, resources/, migrations/
 frontend/         Vue und TypeScript: src/, tests/
 public/           Webroot
-bin/              cron.php, deploy-check, deploy, deploy-backup, prod-read, prod-plan, prod-write
+bin/              cron.php, deploy-check, deploy, deploy-backup, maintenance, prod-read, prod-plan, prod-write
 .claude/          Rechte der KI (settings.json)
 docs/             Anleitungen
 local/            NICHT im Git: alles zur echten Umgebung
@@ -102,14 +105,13 @@ VERSION  CHANGELOG.md  SPEC.md  CLAUDE.md  README.md  LICENSE
 `local/` steht vollständig in `.gitignore`. Darin liegen:
 
 - `environment.md`: Angaben zur Zielumgebung
-- `deploy.env`: Zugang für das Deployskript
-- `production.env`: Adresse und Schlüssel für `prod-read` und `prod-write`
+- `deploy.env`: Zugang für das Deployskript und für `prod-read`, `prod-plan`, `prod-write`
 - `config.php`: lokale Konfiguration
 - `denylist.txt`: Namen, Domains und andere Begriffe, die nie ins Git dürfen
 - `Temperaturen.xlsx`: Originaldatei für Import und Referenztests
 - `reference-values.md`, `reading-times.csv`: Sollwerte und Ablesezeiten
 
-Im Git liegen nur Vorlagen mit erfundenen Werten: `config.example.php`, `deploy.env.example`, `production.env.example`. Jeder neue Schlüssel kommt mit Kommentar in die Vorlage. Fehlt ein Pflichtwert, bricht die Anwendung mit einer klaren Meldung ab. Keine stillen Ersatzwerte für Umgebungsangaben.
+Im Git liegen nur Vorlagen mit erfundenen Werten: `config.example.php`, `deploy.env.example`. Jeder neue Schlüssel kommt mit Kommentar in die Vorlage. Fehlt ein Pflichtwert, bricht die Anwendung mit einer klaren Meldung ab. Keine stillen Ersatzwerte für Umgebungsangaben.
 
 ## 4. Tests
 
@@ -230,7 +232,7 @@ Smoke-Test: bestanden
 ### Umsetzung der Skripte
 
 - Die Skripte liegen im Git und enthalten keine Umgebungsangaben. Alles kommt aus `local/`.
-- Die KI öffnet `local/deploy.env`, `local/production.env` und `local/config.php` nicht. Die Skripte lesen sie selbst und geben Zugangsdaten nie aus.
+- Die KI öffnet `local/deploy.env` und `local/config.php` nicht. Die Skripte lesen sie selbst und geben Zugangsdaten nie aus.
 - Die Logik liegt in testbaren Klassen und wird per Unittest geprüft. SSH, rsync und HTTP werden dabei ersetzt.
 - Einzelheiten in `SPEC.md`, Kapitel 13.7 und 13.8.
 

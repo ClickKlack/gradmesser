@@ -7,9 +7,10 @@ namespace Gradmesser\Deploy;
 use Gradmesser\Tooling\CommandRunner;
 
 /**
- * Alles, was das Deployskript per SSH auf dem Server tut: Aktualisierungsmodus
- * setzen und aufheben, sichern, migrieren und beim Rollback zurückspielen. Die
- * PHP-Befehle laufen mit demselben PHP wie der Cron-Eintrag.
+ * Alles, was die Skripte per SSH auf dem Server tun: Aktualisierungsmodus
+ * setzen und aufheben, sichern, migrieren, beim Rollback zurückspielen und den
+ * Wartungszugriff (SPEC 13.8) aufrufen. Die PHP-Befehle laufen mit demselben
+ * PHP wie der Cron-Eintrag.
  */
 final class RemoteShell
 {
@@ -83,6 +84,16 @@ final class RemoteShell
             $lines,
             static fn (string $line): bool => str_starts_with($line, '  '),
         )));
+    }
+
+    /**
+     * Wartungszugriff für bin/prod-read (SPEC 13.8); liefert die JSON-Antwort.
+     *
+     * @param list<string> $arguments
+     */
+    public function maintenance(array $arguments): string
+    {
+        return $this->php(['bin/maintenance', ...$arguments], 'Wartung auf dem Server schlug fehl');
     }
 
     /**

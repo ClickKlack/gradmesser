@@ -1,0 +1,31 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+// Liest Produktionsdaten über bin/maintenance auf dem Server (SPEC 13.8). Nutzt den
+// SSH-Zugang aus local/deploy.env und gibt nie Zugangsdaten aus. Ändert nichts.
+
+use Gradmesser\Cli\ProdReadCommand;
+use Gradmesser\Deploy\DeployEnvironment;
+use Gradmesser\Deploy\RemoteShell;
+use Gradmesser\Tooling\ProcessCommandRunner;
+
+$projectRoot = dirname(__DIR__);
+require $projectRoot . '/vendor/autoload.php';
+
+$command = new ProdReadCommand(
+    static fn (): RemoteShell => new RemoteShell(
+        new ProcessCommandRunner($projectRoot),
+        DeployEnvironment::fromFile($projectRoot . '/local/deploy.env'),
+    ),
+    static function (string $text): void {
+        fwrite(STDOUT, $text);
+    },
+);
+try {
+    exit($command->run(array_values(array_slice($argv, 1))));
+} catch (Throwable $exception) {
+    fwrite(STDERR, 'Abbruch: ' . $exception->getMessage() . "\n");
+    exit(1);
+}

@@ -1,0 +1,31 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+// Führt genau einen geprüften Plan über bin/maintenance auf dem Server aus (SPEC 13.8).
+// Nur nach ausdrücklicher Freigabe im Gespräch (CLAUDE.md, Kapitel 7).
+
+use Gradmesser\Cli\ProdWriteCommand;
+use Gradmesser\Deploy\DeployEnvironment;
+use Gradmesser\Deploy\RemoteShell;
+use Gradmesser\Tooling\ProcessCommandRunner;
+
+$projectRoot = dirname(__DIR__);
+require $projectRoot . '/vendor/autoload.php';
+
+$command = new ProdWriteCommand(
+    static fn (): RemoteShell => new RemoteShell(
+        new ProcessCommandRunner($projectRoot),
+        DeployEnvironment::fromFile($projectRoot . '/local/deploy.env'),
+    ),
+    static function (string $text): void {
+        fwrite(STDOUT, $text);
+    },
+);
+try {
+    exit($command->run(array_values(array_slice($argv, 1))));
+} catch (Throwable $exception) {
+    fwrite(STDERR, 'Abbruch: ' . $exception->getMessage() . "\n");
+    exit(1);
+}
