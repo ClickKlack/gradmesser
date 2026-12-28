@@ -90,4 +90,32 @@ final class ConnectionFactoryTest extends TestCase
     {
         return Sql::query($pdo, 'PRAGMA ' . $name)->fetchColumn();
     }
+
+    public function testAcceptsCurrentSqlite(): void
+    {
+        ConnectionFactory::assertSupportedSqlite('3.38.0');
+        ConnectionFactory::assertSupportedSqlite('3.55.0');
+
+        self::assertTrue(ConnectionFactory::supportsSqlite('3.38.0'));
+    }
+
+    public function testRejectsOldSqliteWithAClearMessage(): void
+    {
+        self::assertFalse(ConnectionFactory::supportsSqlite('3.37.2'));
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage(
+            'Gradmesser braucht SQLite ab 3.38.0, dieses PHP hat 3.7.17. Bitte ein PHP mit neuerer SQLite wählen.'
+        );
+
+        ConnectionFactory::assertSupportedSqlite('3.7.17');
+    }
+
+    public function testThisPhpHasASupportedSqlite(): void
+    {
+        $pdo = ConnectionFactory::create(ConnectionFactory::IN_MEMORY);
+        $version = $pdo->query('SELECT sqlite_version()');
+
+        self::assertNotFalse($version);
+        self::assertTrue(ConnectionFactory::supportsSqlite((string) $version->fetchColumn()));
+    }
 }

@@ -86,12 +86,13 @@ Einfaches Shared Webhosting. Die App MUSS ohne Anpassung am Code auf verschieden
 **Vorgaben zu SQLite**
 
 - Die Datei liegt außerhalb des Webroots. Geht das nicht, ist der Ordner per `.htaccess` gesperrt, und ein Test prüft, dass der Abruf 403 oder 404 liefert.
+- SQLite ab 3.38 (JSON-Funktionen, Upsert, `VACUUM INTO`). Beim Öffnen der Datenbank bricht die App mit einer klaren Meldung ab, wenn das PHP eine ältere SQLite mitbringt.
 - `foreign_keys=ON`, `busy_timeout=5000`, Schreibzugriffe in Transaktionen
 - `journal_mode` konfigurierbar, Standard `DELETE` (WAL ist auf Netzlaufwerken unsicher)
 - Migrationen als nummerierte SQL-Dateien, ausführbar über die Admin-Oberfläche und die Kommandozeile
 - SQL nur in Repository-Klassen, damit ein Wechsel zu MariaDB überschaubar bleibt
 
-**Umgebungsprüfung:** Eine Admin-Seite prüft PHP-Version, `pdo_sqlite`, `zip`, `mbstring`, `gd`, `xml`, `intl`, `curl`, `openssl`, Schreibrechte, HTTPS, ausgehende HTTPS-Verbindung zu `opendata.dwd.de`, den letzten Cronlauf und den Mailversand (Testmail).
+**Umgebungsprüfung:** Eine Admin-Seite prüft PHP-Version, `pdo_sqlite`, SQLite-Version, `zip`, `mbstring`, `gd`, `xml`, `intl`, `curl`, `openssl`, Schreibrechte, HTTPS, ausgehende HTTPS-Verbindung zu `opendata.dwd.de`, den letzten Cronlauf und den Mailversand (Testmail).
 
 ### 3.3 Grundregeln
 
@@ -381,7 +382,7 @@ Weißes Thermometer mit roter Säule auf Petrolblau. Die folgende SVG-Datei ist 
 | `favicon-32.png`, `favicon-48.png` | 32, 48 px | ältere Browser |
 | `badge-96.png` | 96 px, weiß auf transparent | Symbol in der Statusleiste bei Push |
 
-- Die Dateien liegen in `gradmesser-icons.zip` bei und kommen nach `public/icons/`.
+- Die Dateien liegen in `gradmesser-icons.zip` bei und kommen nach `public/app-icons/`. Nicht `public/icons/`: Apache belegt `/icons/` in seiner Standardkonfiguration selbst.
 - Das Motiv liegt vollständig in der sicheren Zone für runde Android-Symbole (Kreis mit 80 % Durchmesser).
 - Manifest: `theme_color` `#0b4a6f`, `background_color` `#eef4f7`, `display` `standalone`, `lang` `de`
 

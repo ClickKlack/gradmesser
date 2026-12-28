@@ -16,6 +16,12 @@ final class ConnectionFactory
     public const DEFAULT_JOURNAL_MODE = 'DELETE';
     public const JOURNAL_MODES = ['DELETE', 'TRUNCATE', 'PERSIST', 'WAL'];
     public const IN_MEMORY = ':memory:';
+    /**
+     * Ab 3.38 sind die JSON-Funktionen immer eingebaut; Upsert (3.24) und VACUUM INTO
+     * (3.27) für die Sicherung kommen damit sicher mit. Manche Hoster linken ihr PHP
+     * noch gegen SQLite 3.7, dann scheitert sonst erst die erste Migration.
+     */
+    public const MINIMUM_SQLITE = '3.38.0';
 
     private const BUSY_TIMEOUT_MS = 5000;
 
@@ -40,6 +46,8 @@ final class ConnectionFactory
             PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
             PDO::ATTR_STRINGIFY_FETCHES => false,
         ]);
+        $version = $pdo->query('SELECT sqlite_version()');
+        self::assertSupportedSqlite($version === false ? '0' : (string) $version->fetchColumn());
         $pdo->exec('PRAGMA foreign_keys = ON');
         $pdo->exec('PRAGMA busy_timeout = ' . self::BUSY_TIMEOUT_MS);
         if ($path !== self::IN_MEMORY) {
@@ -48,5 +56,20 @@ final class ConnectionFactory
         }
 
         return $pdo;
+    }
+
+    public static function supportsSqlite(string $version): bool
+    {
+        return version_compare($version, self::MINIMUM_SQLITE, '>=');
+    }
+
+    public static function assertSupportedSqlite(string $version): void
+    {
+        if (!self::supportsSqlite($version)) {
+            throw new RuntimeException(
+                'Gradmesser braucht SQLite ab ' . self::MINIMUM_SQLITE . ', dieses PHP hat ' . $version
+                . '. Bitte ein PHP mit neuerer SQLite wählen.'
+            );
+        }
     }
 }

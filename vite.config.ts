@@ -69,16 +69,16 @@ function pwa() {
       theme_color: '#0b4a6f',
       background_color: '#eef4f7',
       icons: [
-        { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
-        { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+        { src: '/app-icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+        { src: '/app-icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
         {
-          src: '/icons/icon-maskable-192.png',
+          src: '/app-icons/icon-maskable-192.png',
           sizes: '192x192',
           type: 'image/png',
           purpose: 'maskable',
         },
         {
-          src: '/icons/icon-maskable-512.png',
+          src: '/app-icons/icon-maskable-512.png',
           sizes: '512x512',
           type: 'image/png',
           purpose: 'maskable',
@@ -87,7 +87,7 @@ function pwa() {
     },
     injectManifest: {
       globDirectory: publicDir,
-      globPatterns: ['index.html', 'assets/*.{js,css,woff2}', 'icons/*.{png,svg}'],
+      globPatterns: ['index.html', 'assets/*.{js,css,woff2}', 'app-icons/*.{png,svg}'],
     },
     devOptions: { enabled: false },
   });

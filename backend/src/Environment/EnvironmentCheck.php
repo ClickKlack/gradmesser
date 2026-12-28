@@ -6,6 +6,7 @@ namespace Gradmesser\Environment;
 
 use Closure;
 use Gradmesser\Config\Config;
+use Gradmesser\Database\ConnectionFactory;
 use Throwable;
 
 /**
@@ -22,12 +23,14 @@ final class EnvironmentCheck
     private const DWD_TIMEOUT_SECONDS = 20;
 
     /**
+     * @param ?string $sqliteVersion null, wenn pdo_sqlite fehlt
      * @param Closure(string): bool $extensionLoaded
      * @param Closure(string): bool $isWritableDirectory
      * @param Closure(): list<string> $pendingMigrations Namen ausstehender Migrationen
      */
     public function __construct(
         private readonly string $phpVersion,
+        private readonly ?string $sqliteVersion,
         private readonly Closure $extensionLoaded,
         private readonly Closure $isWritableDirectory,
         private readonly Closure $pendingMigrations,
@@ -43,6 +46,7 @@ final class EnvironmentCheck
         return [
             $this->phpVersion(),
             ...$this->extensions(),
+            $this->sqlite(),
             $this->writable('Logordner beschreibbar', rtrim($config->logPath(), '/')),
             $this->writable('Datenbankordner beschreibbar', dirname($config->databasePath())),
             $this->migrations(),
@@ -87,6 +91,18 @@ final class EnvironmentCheck
                 : CheckResult::failed('Erweiterung ' . $extension, 'fehlt'),
             self::REQUIRED_EXTENSIONS
         );
+    }
+
+    private function sqlite(): CheckResult
+    {
+        $label = 'SQLite ab ' . ConnectionFactory::MINIMUM_SQLITE;
+        if ($this->sqliteVersion === null) {
+            return CheckResult::failed($label, 'nicht ermittelbar, pdo_sqlite fehlt');
+        }
+
+        return ConnectionFactory::supportsSqlite($this->sqliteVersion)
+            ? CheckResult::ok($label, $this->sqliteVersion)
+            : CheckResult::failed($label, 'vorhanden ist ' . $this->sqliteVersion);
     }
 
     private function writable(string $label, string $directory): CheckResult

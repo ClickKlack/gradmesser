@@ -2,6 +2,11 @@
 
 Jeder Eintrag beschreibt in Alltagssprache, was sich für die Nutzer ändert. Die Über-Seite zeigt die letzten fünf Einträge.
 
+## 0.9.3 – 2026-12-28
+
+- Die App lässt sich auf dem Server wieder installieren: Die Icons liegen unter `/app-icons/`, weil Apache `/icons/` selbst belegt.
+- Hat das PHP eine SQLite älter als 3.38, bricht die App mit einer klaren Meldung ab; die Umgebungsprüfung zeigt die SQLite-Version.
+
 ## 0.9.2 – 2026-12-27
 
 - Ein abgebrochenes Deployment lässt sich mit demselben Stand wiederholen, auch das erste.
