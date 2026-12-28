@@ -5,6 +5,7 @@ import { fetchStation, saveStation } from '../src/api/station';
 const loaded = {
   station_id: '00042',
   station_name: 'Musterstadt-Süd',
+  weather_report_id: 'P0042',
   pending: false,
   historical_loaded_on: '2027-03-14',
   daily: 17167,
@@ -25,8 +26,13 @@ describe('Schnittstelle der Wetterstation', () => {
     expect(api.request).toHaveBeenCalledWith('GET', '/admin/station');
   });
 
-  it('liest „keine Station“', async () => {
-    await expect(fetchStation(client({ station_id: null }))).resolves.toEqual({ station_id: null });
+  it('liest „keine Station“, auch mit gemerkter Kennung', async () => {
+    await expect(
+      fetchStation(client({ station_id: null, weather_report_id: null })),
+    ).resolves.toEqual({ station_id: null, weather_report_id: null });
+    await expect(
+      fetchStation(client({ station_id: null, weather_report_id: 'P0042' })),
+    ).resolves.toEqual({ station_id: null, weather_report_id: 'P0042' });
   });
 
   it('liest eine Station, deren Daten noch fehlen', async () => {
@@ -44,14 +50,20 @@ describe('Schnittstelle der Wetterstation', () => {
     await expect(fetchStation(client(pending))).resolves.toEqual(pending);
   });
 
-  it('speichert die ID und leer als null', async () => {
-    const api = client({ station_id: null });
+  it('speichert ID und Kennung, leer als null', async () => {
+    const api = client({ station_id: null, weather_report_id: null });
 
-    await saveStation(api, '42');
-    await saveStation(api, '');
+    await saveStation(api, '42', 'P0042');
+    await saveStation(api, '', '');
 
-    expect(api.request).toHaveBeenNthCalledWith(1, 'PUT', '/admin/station', { station_id: '42' });
-    expect(api.request).toHaveBeenNthCalledWith(2, 'PUT', '/admin/station', { station_id: null });
+    expect(api.request).toHaveBeenNthCalledWith(1, 'PUT', '/admin/station', {
+      station_id: '42',
+      weather_report_id: 'P0042',
+    });
+    expect(api.request).toHaveBeenNthCalledWith(2, 'PUT', '/admin/station', {
+      station_id: null,
+      weather_report_id: null,
+    });
   });
 
   it.each([
@@ -60,6 +72,8 @@ describe('Schnittstelle der Wetterstation', () => {
     {},
     { ...loaded, station_id: 42 },
     { ...loaded, station_name: 3 },
+    { ...loaded, weather_report_id: 10488 },
+    { station_id: null },
     { ...loaded, pending: 'nein' },
     { ...loaded, historical_loaded_on: 1 },
     { ...loaded, daily: '1' },

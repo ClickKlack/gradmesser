@@ -9,6 +9,7 @@ use Gradmesser\Http\RequestData;
 use Gradmesser\Repository\StationValueRepository;
 use Gradmesser\Settings\StationSetting;
 use Gradmesser\Station\StationId;
+use Gradmesser\Station\WeatherReportId;
 use InvalidArgumentException;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -31,19 +32,40 @@ final class StationAction
         return $this->responder->respond($response, $this->payload());
     }
 
-    /** Leer entfernt die Station; der Vergleich verschwindet dann aus der App. */
+    /**
+     * Leer entfernt die Station; der Vergleich verschwindet dann aus der App. Die
+     * Kennung der Wettermeldung ist freiwillig und ohne sie fehlt nur das Wettersymbol.
+     * Erst wenn beide Eingaben gültig sind, wird gespeichert.
+     */
     public function update(ServerRequestInterface $request, ResponseInterface $response): ResponseInterface
     {
-        $input = RequestData::field($request, 'station_id');
         try {
-            $this->setting->setId(
-                $input === null || $input === '' ? null : StationId::fromInput(is_string($input) ? $input : ''),
+            $station = self::optional(RequestData::field($request, 'station_id'), StationId::fromInput(...));
+            $report = self::optional(
+                RequestData::field($request, 'weather_report_id'),
+                WeatherReportId::fromInput(...),
             );
         } catch (InvalidArgumentException $exception) {
             return $this->responder->respond($response, ['code' => $exception->getMessage()], 422);
         }
+        $this->setting->setId($station);
+        $this->setting->setWeatherReportId($report);
 
         return $this->responder->respond($response, $this->payload());
+    }
+
+    /**
+     * @template T
+     * @param callable(string): T $parse
+     * @return ?T
+     */
+    private static function optional(mixed $input, callable $parse): mixed
+    {
+        if ($input === null || $input === '') {
+            return null;
+        }
+
+        return $parse(is_string($input) ? $input : '');
     }
 
     /**
@@ -53,13 +75,14 @@ final class StationAction
     {
         $id = $this->setting->id();
         if ($id === null) {
-            return ['station_id' => null];
+            return ['station_id' => null, 'weather_report_id' => $this->setting->weatherReportId()?->value];
         }
         $loaded = $this->setting->historicalLoadedOn($id);
 
         return [
             'station_id' => $id->value,
             'station_name' => $this->setting->name(),
+            'weather_report_id' => $this->setting->weatherReportId()?->value,
             'pending' => $loaded === null,
             'historical_loaded_on' => $loaded,
             ...$this->values->summary($id->value),

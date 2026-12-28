@@ -11,6 +11,7 @@ import type { TextKey } from '../locales/de';
 const station = ref<StationStatus | null>(null);
 const editing = ref(false);
 const input = ref('');
+const reportInput = ref('');
 const busy = ref(false);
 const error = ref<TextKey | null>(null);
 
@@ -24,29 +25,42 @@ onMounted(async () => {
 
 function edit(): void {
   input.value = station.value?.station_id ?? '';
+  reportInput.value = station.value?.weather_report_id ?? '';
   editing.value = true;
   error.value = null;
 }
 
 async function save(): Promise<void> {
   const value = input.value.trim();
+  const report = reportInput.value.trim().toUpperCase();
   if (value !== '' && !/^\d{1,5}$/.test(value)) {
     error.value = 'stationIdInvalid';
     return;
   }
+  if (report !== '' && !/^[A-Z0-9_]{5}$/.test(report)) {
+    error.value = 'stationReportInvalid';
+    return;
+  }
   busy.value = true;
   try {
-    station.value = await saveStation(api, value);
+    station.value = await saveStation(api, value, report);
     editing.value = false;
     error.value = null;
   } catch (exception) {
-    error.value =
-      exception instanceof ApiError && exception.code === 'station_id_invalid'
-        ? 'stationIdInvalid'
-        : failureKey(exception);
+    error.value = saveFailure(exception);
   } finally {
     busy.value = false;
   }
+}
+
+function saveFailure(exception: unknown): TextKey {
+  if (exception instanceof ApiError && exception.code === 'station_id_invalid') {
+    return 'stationIdInvalid';
+  }
+  if (exception instanceof ApiError && exception.code === 'weather_report_id_invalid') {
+    return 'stationReportInvalid';
+  }
+  return failureKey(exception);
 }
 </script>
 
@@ -80,6 +94,13 @@ async function save(): Promise<void> {
           </p>
           <p>{{ t('stationHourly', { count: formatCount(station.hourly) }) }}</p>
         </template>
+        <p data-test="station-report">
+          {{
+            station.weather_report_id === null
+              ? t('stationReportNone')
+              : t('stationReportCurrent', { id: station.weather_report_id })
+          }}
+        </p>
       </template>
       <button type="button" class="button button--small" @click="edit">
         {{ t(station.station_id === null ? 'stationAdd' : 'stationChange') }}
@@ -98,6 +119,19 @@ async function save(): Promise<void> {
         />
       </label>
       <p>{{ t('stationEmptyHint') }}</p>
+      <label class="field">
+        <span class="field-label">{{ t('stationReportLabel') }}</span>
+        <input
+          v-model="reportInput"
+          class="text-input"
+          type="text"
+          maxlength="5"
+          autocomplete="off"
+          autocapitalize="characters"
+          data-test="station-report-input"
+        />
+      </label>
+      <p>{{ t('stationReportHint') }}</p>
       <div class="actions">
         <button type="button" class="button button--secondary" @click="editing = false">
           {{ t('stationCancel') }}

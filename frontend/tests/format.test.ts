@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  formatClockTime,
   formatDayMonth,
   formatDayMonthShort,
   formatDegrees,
@@ -124,5 +125,19 @@ describe('formatCount', () => {
     [1234567, '1.234.567'],
   ])('%i wird %s', (value, expected) => {
     expect(formatCount(value)).toBe(expected);
+  });
+});
+
+describe('formatClockTime', () => {
+  it.each([
+    ['2026-12-28T19:50:00Z', '20:50'],
+    ['2026-06-21T19:50:00Z', '21:50'],
+    ['2026-12-31T23:05:00Z', '00:05'],
+  ])('%s ist in Berlin %s', (timestamp, expected) => {
+    expect(formatClockTime(timestamp)).toBe(expected);
+  });
+
+  it('lehnt Unlesbares ab', () => {
+    expect(() => formatClockTime('2026-12-28 19:50')).toThrow('Ungültiger Zeitpunkt');
   });
 });

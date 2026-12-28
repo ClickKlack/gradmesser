@@ -12,6 +12,7 @@ const TASK_NAMES: Record<string, TextKey> = {
   reminders: 'taskReminders',
   backup: 'taskBackup',
   station: 'taskStation',
+  current_weather: 'taskCurrentWeather',
   report: 'taskReport',
   cleanup: 'taskCleanup',
 };

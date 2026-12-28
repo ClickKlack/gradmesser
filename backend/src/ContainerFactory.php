@@ -25,11 +25,14 @@ use Symfony\Component\HttpClient\HttpClient;
 use Symfony\Component\HttpClient\Psr18Client;
 use Gradmesser\Repository\RateLimitRepository;
 use Gradmesser\Repository\ScheduledTaskRepository;
+use Gradmesser\Station\CurrentWeatherUpdater;
 use Gradmesser\Station\DwdClient;
 use Gradmesser\Station\StationUpdater;
 use Gradmesser\Settings\StationSetting;
+use Gradmesser\Repository\CurrentWeatherRepository;
 use Gradmesser\Repository\StationValueRepository;
 use Gradmesser\Repository\TransactionRunner;
+use Gradmesser\Scheduling\CurrentWeatherTask;
 use Gradmesser\Scheduling\StationTask;
 use Gradmesser\Scheduling\BackupTask;
 use Gradmesser\Scheduling\CleanupTask;
@@ -108,6 +111,13 @@ final class ContainerFactory
                 $c->get(TransactionRunner::class),
                 dirname($config->databasePath()),
             ),
+            CurrentWeatherUpdater::class => static fn (Container $c): CurrentWeatherUpdater
+                => new CurrentWeatherUpdater(
+                    $c->get(DwdClient::class),
+                    $c->get(CurrentWeatherRepository::class),
+                    $c->get(TransactionRunner::class),
+                    dirname($config->databasePath()),
+                ),
             UpdateLock::class => static fn (): UpdateLock => UpdateLock::inProject(dirname(__DIR__, 2)),
             // Reihenfolge wie in SPEC 9a: Erinnerungen immer zuerst.
             Scheduler::class => static fn (Container $c): Scheduler => new Scheduler(
@@ -115,6 +125,7 @@ final class ContainerFactory
                     $c->get(ReminderTask::class),
                     $c->get(BackupTask::class),
                     $c->get(StationTask::class),
+                    $c->get(CurrentWeatherTask::class),
                     $c->get(ReportDeliveryTask::class),
                     $c->get(CleanupTask::class),
                 ],

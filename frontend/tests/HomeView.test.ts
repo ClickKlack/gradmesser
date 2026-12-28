@@ -5,6 +5,7 @@ import { fetchDueStatus, type DueStatus, type LastReading } from '../src/api/due
 import { fetchReadings } from '../src/api/history';
 import { fetchRanges } from '../src/api/ranges';
 import { fetchStatus } from '../src/api/status';
+import { fetchCurrentWeather } from '../src/api/current-weather';
 import { offlineStore, syncer } from '../src/offline';
 import type { QueuedReading, QueueState } from '../src/offline/store';
 import { updating } from '../src/updating';
@@ -13,6 +14,7 @@ import { mountWithRouter } from './support/mountWithRouter';
 import { settle } from './support/settle';
 
 vi.mock('../src/api/status', () => ({ fetchStatus: vi.fn() }));
+vi.mock('../src/api/current-weather', () => ({ fetchCurrentWeather: vi.fn() }));
 vi.mock('../src/api/due', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../src/api/due')>()),
   fetchDueStatus: vi.fn(),
@@ -83,6 +85,7 @@ describe('HomeView', () => {
     // 15:55 Uhr in Berlin (Winterzeit, UTC+1).
     vi.setSystemTime(new Date('2026-12-20T14:55:00Z'));
     vi.mocked(fetchDueStatus).mockReset();
+    vi.mocked(fetchCurrentWeather).mockReset().mockResolvedValue(null);
     vi.mocked(fetchRanges).mockReset().mockResolvedValue([]);
     vi.mocked(fetchReadings).mockReset().mockResolvedValue([]);
     vi.mocked(fetchStatus).mockReset().mockResolvedValue({
@@ -97,6 +100,28 @@ describe('HomeView', () => {
   afterEach(() => {
     vi.useRealTimers();
     vi.unstubAllGlobals();
+  });
+
+  it('zeigt das aktuelle Wetter der Station, sobald es eins gibt', async () => {
+    vi.mocked(fetchCurrentWeather).mockResolvedValue({
+      station_name: 'Musterstadt-Süd',
+      temperature: { tenths: 64, measured_at: '2026-12-20T14:50:00Z' },
+      period: null,
+      weather: null,
+    });
+    const wrapper = await render();
+
+    expect(wrapper.get('[data-test="current-weather"]').text()).toContain('Jetzt6,4 °C');
+  });
+
+  it('zeigt ohne Station oder Verbindung keinen Wetterblock', async () => {
+    const without = await render();
+    expect(without.find('[data-test="current-weather"]').exists()).toBe(false);
+
+    vi.mocked(fetchCurrentWeather).mockRejectedValue(new TypeError('offline'));
+    const failed = await render();
+    expect(failed.find('[data-test="current-weather"]').exists()).toBe(false);
+    expect(failed.find('[data-test="today"]').exists()).toBe(true);
   });
 
   it('zeigt Symbole vor „Frühere Werte“ und „Auswertung“', async () => {

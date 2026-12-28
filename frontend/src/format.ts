@@ -105,6 +105,11 @@ export function formatTimestamp(timestamp: string): string {
   return `${shortDate.format(date)}, ${shortTime.format(date)} Uhr`;
 }
 
+/** Uhrzeit eines Zeitpunkts aus der Datenbank in Ortszeit: „20:50“ */
+export function formatClockTime(timestamp: string): string {
+  return shortTime.format(parseTimestamp(timestamp));
+}
+
 function parseTimestamp(timestamp: string): Date {
   const date = new Date(timestamp);
   if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/.test(timestamp) || Number.isNaN(date.getTime())) {

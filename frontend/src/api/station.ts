@@ -2,10 +2,12 @@ import { ApiError, type ApiClient } from './client';
 
 /** Die Wetterstation für den Vergleich (SPEC 7.5), wie sie der Admin sieht. */
 export type StationStatus =
-  | { station_id: null }
+  | { station_id: null; weather_report_id: string | null }
   | {
       station_id: string;
       station_name: string | null;
+      /** Kennung der Wettermeldung für das Wettersymbol, freiwillig. */
+      weather_report_id: string | null;
       pending: boolean;
       historical_loaded_on: string | null;
       daily: number;
@@ -23,8 +25,11 @@ export function parseStation(value: unknown): StationStatus {
     throw new ApiError(500, 'unexpected_response');
   }
   const record = value as Record<string, unknown>;
+  if (!isNullableString(record.weather_report_id)) {
+    throw new ApiError(500, 'unexpected_response');
+  }
   if (record.station_id === null) {
-    return { station_id: null };
+    return { station_id: null, weather_report_id: record.weather_report_id };
   }
   if (
     typeof record.station_id !== 'string' ||
@@ -41,6 +46,7 @@ export function parseStation(value: unknown): StationStatus {
   return {
     station_id: record.station_id,
     station_name: record.station_name,
+    weather_report_id: record.weather_report_id,
     pending: record.pending,
     historical_loaded_on: record.historical_loaded_on,
     daily: record.daily,
@@ -54,11 +60,16 @@ export async function fetchStation(client: ApiClient): Promise<StationStatus> {
   return parseStation(await client.request('GET', '/admin/station'));
 }
 
-/** Leer entfernt die Station. */
-export async function saveStation(client: ApiClient, stationId: string): Promise<StationStatus> {
+/** Leer entfernt die Station oder die Kennung der Wettermeldung. */
+export async function saveStation(
+  client: ApiClient,
+  stationId: string,
+  weatherReportId: string,
+): Promise<StationStatus> {
   return parseStation(
     await client.request('PUT', '/admin/station', {
       station_id: stationId === '' ? null : stationId,
+      weather_report_id: weatherReportId === '' ? null : weatherReportId,
     }),
   );
 }

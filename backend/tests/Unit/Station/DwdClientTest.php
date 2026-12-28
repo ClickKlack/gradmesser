@@ -6,6 +6,7 @@ namespace Gradmesser\Tests\Unit\Station;
 
 use Gradmesser\Station\DwdClient;
 use Gradmesser\Station\StationException;
+use Gradmesser\Station\WeatherReportId;
 use Gradmesser\Tests\Support\TemporaryDirectory;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpClient\Exception\TransportException;
@@ -116,5 +117,37 @@ final class DwdClientTest extends TestCase
         $this->expectExceptionMessage('Zwischendatei für den Abruf ließ sich nicht anlegen.');
 
         @$client->download('daily/kl/recent/', 'a.zip', $this->directory->path . '/fehlt/a.zip');
+    }
+
+    public function testLoadsTheWeatherReport(): void
+    {
+        $client = $this->client(new MockResponse("Kopf\r\nZeile\r\n"));
+
+        self::assertSame("Kopf\r\nZeile\r\n", $client->weatherReport(WeatherReportId::fromInput('P0042')));
+        self::assertSame(DwdClient::WEATHER_REPORT_URL . 'P0042-BEOB.csv', $this->requests[0][1]);
+        self::assertEquals(20, $this->requests[0][2]['max_duration']);
+    }
+
+    public function testMissingWeatherReportIsReported(): void
+    {
+        $client = $this->client(new MockResponse('', ['http_code' => 404]));
+
+        $this->expectException(StationException::class);
+        $this->expectExceptionMessage('Der DWD antwortet mit 404 für P0042-BEOB.csv.');
+
+        $client->weatherReport(WeatherReportId::fromInput('P0042'));
+    }
+
+    public function testBrokenWeatherReportIsReported(): void
+    {
+        $client = $this->client(new MockResponse((static function (): \Generator {
+            yield 'Kopf';
+            throw new TransportException('Verbindung abgebrochen');
+        })()));
+
+        $this->expectException(StationException::class);
+        $this->expectExceptionMessage('Abruf beim DWD schlug fehl: Verbindung abgebrochen');
+
+        $client->weatherReport(WeatherReportId::fromInput('P0042'));
     }
 }

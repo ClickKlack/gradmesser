@@ -18,6 +18,7 @@ use Gradmesser\Http\Action\Admin\ReportPreviewAction;
 use Gradmesser\Http\Action\Admin\TestMailAction;
 use Gradmesser\Http\Action\ComparisonAction;
 use Gradmesser\Http\Action\CronAction;
+use Gradmesser\Http\Action\CurrentWeatherAction;
 use Gradmesser\Http\Action\CsrfTokenAction;
 use Gradmesser\Http\Action\DevicesAction;
 use Gradmesser\Http\Action\LoginAction;
@@ -101,6 +102,7 @@ final class AppFactory
             $api->group('', function (RouteCollectorProxy $signedIn): void {
                 $signedIn->get('/session', ShowSessionAction::class);
                 $signedIn->get('/due', DueStatusAction::class);
+                $signedIn->get('/current-weather', CurrentWeatherAction::class);
                 $signedIn->get('/export/csv', ExportAction::class . ':csv');
                 $signedIn->get('/export/xlsx', ExportAction::class . ':list');
                 $signedIn->get('/export/json', ExportAction::class . ':json')->add(AdminMiddleware::class);

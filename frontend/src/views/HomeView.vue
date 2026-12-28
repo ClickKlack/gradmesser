@@ -3,9 +3,11 @@ import { updating } from '../updating';
 import ConnectionFailed from '../components/ConnectionFailed.vue';
 import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { ApiError, api } from '../api/client';
+import { fetchCurrentWeather, type CurrentWeather } from '../api/current-weather';
 import { fetchDueStatus, type DueStatus } from '../api/due';
 import { fetchRanges } from '../api/ranges';
 import { fetchStatus, type ServerStatus } from '../api/status';
+import CurrentWeatherCard from '../components/CurrentWeatherCard.vue';
 import ReminderOffer from '../components/ReminderOffer.vue';
 import DesktopOverview from '../components/DesktopOverview.vue';
 import NavIcon from '../components/NavIcon.vue';
@@ -28,6 +30,7 @@ const offline = ref(false);
 const queue = ref<QueuedReading[]>([]);
 const dueFailed = ref(false);
 const clock = ref<LocalClock>(berlinClock(new Date()));
+const currentWeather = ref<CurrentWeather | null>(null);
 let timer: ReturnType<typeof setInterval> | undefined;
 let unsubscribe: (() => void) | undefined;
 let loading = false;
@@ -121,10 +124,20 @@ async function loadStatus(): Promise<void> {
   }
 }
 
+/** Ohne Netz oder bei einem Fehler fehlt der Block; veraltete Werte zeigt er nicht. */
+async function loadCurrentWeather(): Promise<void> {
+  try {
+    currentWeather.value = await fetchCurrentWeather(api);
+  } catch {
+    currentWeather.value = null;
+  }
+}
+
 /** Alles neu laden, was vom Server kommt, etwa wenn das Netz zurück ist. */
 function refresh(): void {
   void loadDue();
   void loadStatus();
+  void loadCurrentWeather();
 }
 
 function tick(): void {
@@ -165,7 +178,11 @@ onUnmounted(() => {
 
 <template>
   <div class="page" :class="{ 'page--wide': wide }">
-    <component :is="wide ? DesktopOverview : 'div'" class="home-current">
+    <component
+      :is="wide ? DesktopOverview : 'div'"
+      class="home-current"
+      v-bind="wide ? { weather: currentWeather } : {}"
+    >
       <main v-if="due" class="stack">
         <p class="today" data-test="today">{{ formatWeekdayDayMonth(due.today) }}</p>
         <p v-if="offline && !updating" class="notice" role="status" data-test="offline">
@@ -293,6 +310,9 @@ onUnmounted(() => {
             </div>
           </dl>
         </section>
+
+        <!-- Am Desktop steht das Wetter im Überblick der Übersicht. -->
+        <CurrentWeatherCard v-if="currentWeather && !wide" :weather="currentWeather" />
 
         <!-- Am Desktop führt die Navigation links dorthin. -->
         <template v-if="!wide">

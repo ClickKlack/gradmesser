@@ -7,6 +7,7 @@ namespace Gradmesser\Tests\Unit\Settings;
 use Gradmesser\Repository\SettingsRepository;
 use Gradmesser\Settings\StationSetting;
 use Gradmesser\Station\StationId;
+use Gradmesser\Station\WeatherReportId;
 use Gradmesser\Tests\Support\FixedClock;
 use Gradmesser\Tests\Support\TestDatabase;
 use PHPUnit\Framework\TestCase;
@@ -74,5 +75,25 @@ final class StationSettingTest extends TestCase
         $this->setting->markHistoricalLoaded(StationId::fromInput('42'), '2026-12-28');
 
         self::assertNull($this->setting->historicalLoadedOn(StationId::fromInput('4')));
+    }
+
+    public function testWeatherReportIdIsOptional(): void
+    {
+        self::assertNull($this->setting->weatherReportId());
+
+        $this->setting->setWeatherReportId(WeatherReportId::fromInput('a191_'));
+        self::assertSame('A191_', $this->setting->weatherReportId()?->value);
+
+        $this->setting->setWeatherReportId(null);
+        self::assertNull($this->setting->weatherReportId());
+    }
+
+    public function testNewStationKeepsTheWeatherReportId(): void
+    {
+        $this->setting->setWeatherReportId(WeatherReportId::fromInput('10488'));
+
+        $this->setting->setId(StationId::fromInput('43'));
+
+        self::assertSame('10488', $this->setting->weatherReportId()?->value);
     }
 }

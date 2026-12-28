@@ -58,6 +58,26 @@ final class DwdArchiveBuilder
     }
 
     /**
+     * Lufttemperatur aus 10_minutes/air_temperature/now/, ohne Metadaten wie beim DWD.
+     *
+     * @param list<string> $rows Zeilen ohne Stations-ID, etwa „202612281950;    2;  986.1;   6.9;   6.2;  80.9;   3.9“
+     */
+    public static function tenMinuteTemperatures(string $file, array $rows): string
+    {
+        return self::tenMinutes($file, 'tu', 'STATIONS_ID;MESS_DATUM;  QN;PP_10;TT_10;TM5_10;RF_10;TD_10;eor', $rows);
+    }
+
+    /**
+     * Extreme aus 10_minutes/extreme_temperature/now/.
+     *
+     * @param list<string> $rows Zeilen ohne Stations-ID, etwa „202612281950;    2;   7.0;  -999;   6.9;   6.2“
+     */
+    public static function tenMinuteExtremes(string $file, array $rows): string
+    {
+        return self::tenMinutes($file, 'tx', 'STATIONS_ID;MESS_DATUM;  QN;TX_10;TX5_10;TN_10;TN5_10;eor', $rows);
+    }
+
+    /**
      * @param array<string, string> $files
      */
     public static function write(string $file, array $files): string
@@ -72,6 +92,21 @@ final class DwdArchiveBuilder
         $zip->close();
 
         return $file;
+    }
+
+    /**
+     * @param list<string> $rows
+     */
+    private static function tenMinutes(string $file, string $kind, string $header, array $rows): string
+    {
+        $product = [$header];
+        foreach ($rows as $row) {
+            $product[] = '         42;' . $row . ';eor';
+        }
+
+        return self::write($file, [
+            "produkt_zehn_now_{$kind}_20261228_20261228_00042.txt" => implode("\r\n", $product) . "\r\n",
+        ]);
     }
 
     private static function names(): string

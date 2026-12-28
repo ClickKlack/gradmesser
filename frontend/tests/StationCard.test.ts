@@ -10,6 +10,7 @@ vi.mock('../src/api/station', () => ({ fetchStation: vi.fn(), saveStation: vi.fn
 const loaded: StationStatus = {
   station_id: '00042',
   station_name: 'Musterstadt-Süd',
+  weather_report_id: null,
   pending: false,
   historical_loaded_on: '2027-03-14',
   daily: 17167,
@@ -17,7 +18,7 @@ const loaded: StationStatus = {
   last_daily: '2027-03-13',
   hourly: 67506,
 };
-const pending: StationStatus = {
+const pending = {
   ...loaded,
   station_name: null,
   pending: true,
@@ -26,7 +27,7 @@ const pending: StationStatus = {
   first_daily: null,
   last_daily: null,
   hourly: 0,
-};
+} satisfies StationStatus;
 
 async function render() {
   const wrapper = mount(StationCard);
@@ -38,7 +39,9 @@ describe('StationCard', () => {
   enableAutoUnmount(afterEach);
 
   beforeEach(() => {
-    vi.mocked(fetchStation).mockReset().mockResolvedValue({ station_id: null });
+    vi.mocked(fetchStation)
+      .mockReset()
+      .mockResolvedValue({ station_id: null, weather_report_id: null });
     vi.mocked(saveStation).mockReset().mockResolvedValue(pending);
   });
 
@@ -58,7 +61,7 @@ describe('StationCard', () => {
     await wrapper.get('form').trigger('submit');
     await flushPromises();
 
-    expect(saveStation).toHaveBeenCalledWith(expect.anything(), '42');
+    expect(saveStation).toHaveBeenCalledWith(expect.anything(), '42', '');
     expect(wrapper.text()).toContain('Station 00042: Name folgt mit dem ersten Abruf');
     expect(wrapper.get('[data-test="station-pending"]').text()).toContain('beim nächsten Cronlauf');
     expect(wrapper.find('form').exists()).toBe(false);
@@ -76,7 +79,7 @@ describe('StationCard', () => {
 
   it('lässt die ID ändern und mit leerem Feld entfernen', async () => {
     vi.mocked(fetchStation).mockResolvedValue(loaded);
-    vi.mocked(saveStation).mockResolvedValue({ station_id: null });
+    vi.mocked(saveStation).mockResolvedValue({ station_id: null, weather_report_id: null });
     const wrapper = await render();
 
     await buttonWithText(wrapper, 'Ändern').trigger('click');
@@ -85,7 +88,7 @@ describe('StationCard', () => {
     await wrapper.get('form').trigger('submit');
     await flushPromises();
 
-    expect(saveStation).toHaveBeenCalledWith(expect.anything(), '');
+    expect(saveStation).toHaveBeenCalledWith(expect.anything(), '', '');
     expect(wrapper.text()).toContain('Noch keine Station eingetragen.');
   });
 
@@ -133,5 +136,58 @@ describe('StationCard', () => {
     const wrapper = await render();
 
     expect(wrapper.get('[role="alert"]').text()).toContain('Keine Verbindung');
+  });
+
+  it('zeigt die Kennung der Wettermeldung oder ihr Fehlen', async () => {
+    vi.mocked(fetchStation).mockResolvedValue(loaded);
+    const without = await render();
+    expect(without.get('[data-test="station-report"]').text()).toBe(
+      'Ohne Wettermeldung: kein Wettersymbol auf der Startseite.',
+    );
+
+    vi.mocked(fetchStation).mockResolvedValue({ ...loaded, weather_report_id: 'P0042' });
+    const withReport = await render();
+    expect(withReport.get('[data-test="station-report"]').text()).toBe('Wettermeldung: P0042');
+  });
+
+  it('speichert die Kennung in Großbuchstaben', async () => {
+    vi.mocked(fetchStation).mockResolvedValue({ ...loaded, weather_report_id: 'P0042' });
+    const wrapper = await render();
+
+    await buttonWithText(wrapper, 'Ändern').trigger('click');
+    const report = wrapper.get('[data-test="station-report-input"]');
+    expect((report.element as HTMLInputElement).value).toBe('P0042');
+    await report.setValue(' a191_ ');
+    await wrapper.get('form').trigger('submit');
+    await flushPromises();
+
+    expect(saveStation).toHaveBeenCalledWith(expect.anything(), '00042', 'A191_');
+  });
+
+  it('prüft die Kennung vor dem Senden', async () => {
+    const wrapper = await render();
+
+    await buttonWithText(wrapper, 'Station eintragen').trigger('click');
+    await wrapper.get('input').setValue('42');
+    await wrapper.get('[data-test="station-report-input"]').setValue('10-88');
+    await wrapper.get('form').trigger('submit');
+
+    expect(saveStation).not.toHaveBeenCalled();
+    expect(wrapper.get('[role="alert"]').text()).toBe(
+      'Die Kennung besteht aus fünf Zeichen: Ziffern, Buchstaben oder _.',
+    );
+  });
+
+  it('meldet eine abgelehnte Kennung', async () => {
+    vi.mocked(saveStation).mockRejectedValue(new ApiError(422, 'weather_report_id_invalid'));
+    const wrapper = await render();
+
+    await buttonWithText(wrapper, 'Station eintragen').trigger('click');
+    await wrapper.get('input').setValue('42');
+    await wrapper.get('[data-test="station-report-input"]').setValue('P0042');
+    await wrapper.get('form').trigger('submit');
+    await flushPromises();
+
+    expect(wrapper.get('[role="alert"]').text()).toContain('fünf Zeichen');
   });
 });

@@ -18,6 +18,8 @@ final class StationUpdater
     private const DAILY = 'daily/kl/';
     private const HOURLY = 'hourly/air_temperature/';
 
+    private readonly ArchiveDownload $download;
+
     /**
      * @param string $temporaryDirectory für die geladenen ZIP-Dateien, nie im Webroot
      */
@@ -26,8 +28,9 @@ final class StationUpdater
         private readonly StationValueRepository $values,
         private readonly StationSetting $setting,
         private readonly TransactionRunner $transactions,
-        private readonly string $temporaryDirectory,
+        string $temporaryDirectory,
     ) {
+        $this->download = new ArchiveDownload($dwd, $temporaryDirectory);
     }
 
     /**
@@ -80,24 +83,11 @@ final class StationUpdater
             return static fn (): int => 0;
         }
 
-        return function (callable $work) use ($directory, $file): int {
-            // tempnam wiche bei fehlendem Ordner still ins System-Temp aus.
-            $target = is_dir($this->temporaryDirectory) && is_writable($this->temporaryDirectory)
-                ? tempnam($this->temporaryDirectory, 'gradmesser-dwd-')
-                : false;
-            if ($target === false) {
-                throw new StationException('Zwischendatei für den Abruf ließ sich nicht anlegen.');
-            }
-            try {
-                $this->dwd->download($directory, $file, $target);
-                $archive = new DwdArchive($target);
-
-                return $this->transactions->run(static fn (): int => $work($archive));
-            } finally {
-                unset($archive);
-                unlink($target);
-            }
-        };
+        return fn (callable $work): int => $this->download->open(
+            $directory,
+            $file,
+            fn (DwdArchive $archive): int => $this->transactions->run(static fn (): int => $work($archive)),
+        );
     }
 
     private function rename(DwdArchive $archive): void

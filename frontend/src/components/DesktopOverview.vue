@@ -25,14 +25,19 @@ import {
 } from '../format';
 import { t } from '../i18n';
 import { berlinClock } from '../target-time';
+import type { CurrentWeather } from '../api/current-weather';
 import ChartView from './ChartView.vue';
+import CurrentWeatherCard from './CurrentWeatherCard.vue';
 import FieldChoice from './FieldChoice.vue';
 
 /**
  * Übersicht am Desktop (SPEC 6.4): links der Hauptbereich mit Jahresverlauf und
  * „Alle Monate seit 1979“, daneben „Aktuelles“ und „Überblick“. Was die
  * Startseite ohnehin zeigt (Ablesestatus, letzte Ablesung), kommt über den Slot.
+ * Das aktuelle Wetter steht hier oben im Überblick, damit „Aktuelles“ nicht zu
+ * lang wird.
  */
+defineProps<{ weather?: CurrentWeather | null }>();
 const RECORD_COUNT = 3;
 const FROST_YEARS = 10;
 
@@ -252,6 +257,7 @@ onMounted(() => {
     </div>
 
     <div class="overview-facts stack">
+      <CurrentWeatherCard v-if="weather" :weather="weather" />
       <section v-if="records" class="card stack" data-test="records-card">
         <h2 class="section-title">{{ t('analysisRecords') }}</h2>
         <div v-for="list in recordLists" :key="list.key" class="stack record-list">
@@ -309,15 +315,32 @@ onMounted(() => {
   grid-column: 1 / -1;
 }
 
-/* 1.600 bis 2.199 px: Aktuelles und Überblick werden zu einer Spalte. */
+/*
+ * 1.600 bis 2.199 px: rechts nur Aktuelles; der Überblick steht in Karten
+ * nebeneinander unter den Diagrammen, damit dort keine Fläche leer bleibt.
+ */
 @media (min-width: 100rem) {
   .overview-grid {
     grid-template-columns: minmax(0, 1fr) 23.75rem;
+    grid-template-rows: auto 1fr;
   }
 
   .overview-main {
     grid-column: 1;
+    grid-row: 1;
+  }
+
+  .overview-current {
+    grid-column: 2;
     grid-row: 1 / span 2;
+  }
+
+  .overview-facts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr));
+    align-items: start;
+    grid-column: 1;
+    grid-row: 2;
   }
 }
 
@@ -325,9 +348,16 @@ onMounted(() => {
 @media (min-width: 137.5rem) {
   .overview-grid {
     grid-template-columns: minmax(0, 1fr) 23.75rem 23.75rem;
+    grid-template-rows: auto;
   }
 
-  .overview-main {
+  .overview-current {
+    grid-row: 1;
+  }
+
+  .overview-facts {
+    display: flex;
+    grid-column: 3;
     grid-row: 1;
   }
 }

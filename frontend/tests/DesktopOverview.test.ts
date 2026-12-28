@@ -5,6 +5,7 @@ import { createMemoryHistory, createRouter } from 'vue-router';
 import { fetchOverview } from '../src/api/overview';
 import { fetchFrostAndHeat, fetchRecords, type FrostYear } from '../src/api/records';
 import { fetchMonthStatistics, fetchYearStatistics } from '../src/api/statistics';
+import type { CurrentWeather } from '../src/api/current-weather';
 import DesktopOverview from '../src/components/DesktopOverview.vue';
 import { routes } from '../src/router';
 import { overviewData } from './support/analysis-data';
@@ -39,11 +40,12 @@ function fire(chartIndex: number, name: string, event: unknown): void {
   handlers.filter((entry) => entry.name === name)[chartIndex]?.handler(event);
 }
 
-async function render() {
+async function render(weather: CurrentWeather | null = null) {
   const router = createRouter({ history: createMemoryHistory(), routes });
   await router.push('/');
   const Host = defineComponent({
-    render: () => h(DesktopOverview, null, { default: () => h('p', { class: 'slot' }, 'Status') }),
+    render: () =>
+      h(DesktopOverview, { weather }, { default: () => h('p', { class: 'slot' }, 'Status') }),
   });
   const wrapper = mount(Host, { global: { plugins: [router] } });
   await flushPromises();
@@ -79,6 +81,27 @@ describe('DesktopOverview', () => {
   });
 
   afterEach(() => vi.useRealTimers());
+
+  it('setzt das aktuelle Wetter oben in den Überblick', async () => {
+    const wrapper = await render({
+      station_name: 'Musterstadt-Süd',
+      temperature: { tenths: 64, measured_at: '2026-12-20T08:50:00Z' },
+      period: null,
+      weather: null,
+    });
+
+    const facts = wrapper.get('.overview-facts');
+    expect(facts.element.firstElementChild?.getAttribute('data-test')).toBe('current-weather');
+    expect(wrapper.get('.overview-current').find('[data-test="current-weather"]').exists()).toBe(
+      false,
+    );
+  });
+
+  it('zeigt ohne Wetter keinen Wetterblock', async () => {
+    const wrapper = await render();
+
+    expect(wrapper.find('[data-test="current-weather"]').exists()).toBe(false);
+  });
 
   it('lädt das laufende Jahr, den laufenden Monat und alle Bausteine', async () => {
     const wrapper = await render();
