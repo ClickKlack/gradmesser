@@ -64,6 +64,12 @@ Ist doch etwas Vertrauliches ins Git geraten: sofort stoppen und melden. Das Sec
 | Monatsversand | `reportDelivery` |
 | Empfänger der Monatsliste | `reportRecipient` |
 | Wetterstation | `station` |
+| Stations-ID beim DWD | `stationId` |
+| Tageswert der Station (TXK, TNK) | `stationDaily` |
+| Stundenwert der Station (TT_TU) | `stationHourly` |
+| Abruf der Stationsdaten | `stationUpdate` |
+| Zeitbezug der Stundenwerte (MEZ, UTC) | `timeReference` |
+| Archiv des DWD (`historical/`, `recent/`) | `archive` |
 | Rekord | `record` |
 | Spanne (HT − NT) | `range` |
 | Sprung zwischen Stichtagen | `jump` |

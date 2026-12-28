@@ -554,6 +554,10 @@ Basisadresse: `https://opendata.dwd.de/climate_environment/CDC/observations_germ
 - Dateien zeilenweise lesen, nur Daten ab 1979 speichern. Kein Entpacken in einen öffentlichen Ordner.
 - Ein Ausfall des DWD-Servers darf Erfassung, Statistik und Monatsversand nie stören. Abruf mit Zeitlimit von 20 s, Fehler nur im Admin-Bereich anzeigen.
 - Die Daten werden immer vom eigenen Server geladen, nie direkt vom Handy.
+- Eingetragen wird im Admin-Bereich nur die Stations-ID (bis zu fünf Ziffern, gespeichert fünfstellig). Den Namen liefern die Metadaten im Tages-ZIP. Leeres Feld entfernt die Station, die gespeicherten Werte bleiben.
+- Nach dem Eintragen einer neuen ID lädt der nächste Cronlauf `historical/` und `recent/`, auch außerhalb der 05:00-Regel. Danach läuft der Abruf täglich ab 05:00 Uhr. Wiederholung und Fehlergrenze wie bei den anderen Aufgaben (Kapitel 9a).
+- Stundenwerte werden nur für die Tage gespeichert, auf die bei einer Ablesung mit Uhrzeit die nächstgelegene Stunde fällt, gerechnet in UTC. Gespeichert wird in UTC. Liegen die Stundenwerte laut Metadaten in MEZ, wird eine Stunde abgezogen. Fehlt der Zeitbezug, wird die Stunde verworfen.
+- Fehlt beim DWD das Tagesarchiv der Station, gilt der Abruf als fehlgeschlagen. Fehlen nur die Stundenwerte, wird ohne sie weitergemacht.
 
 **Geprüfte Alternativen**
 

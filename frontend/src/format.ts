@@ -64,6 +64,13 @@ export function formatTenths(tenths: number | null): string {
   return `${tenths < 0 ? '\u2212' : ''}${Math.floor(absolute / 10)},${absolute % 10} °C`;
 }
 
+const count = new Intl.NumberFormat('de-DE');
+
+/** Anzahl mit Tausenderpunkt, etwa „17.167“. */
+export function formatCount(value: number): string {
+  return count.format(value);
+}
+
 const shortDate = new Intl.DateTimeFormat('de-DE', {
   day: '2-digit',
   month: '2-digit',

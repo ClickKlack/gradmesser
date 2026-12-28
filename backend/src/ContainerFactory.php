@@ -25,6 +25,12 @@ use Symfony\Component\HttpClient\HttpClient;
 use Symfony\Component\HttpClient\Psr18Client;
 use Gradmesser\Repository\RateLimitRepository;
 use Gradmesser\Repository\ScheduledTaskRepository;
+use Gradmesser\Station\DwdClient;
+use Gradmesser\Station\StationUpdater;
+use Gradmesser\Settings\StationSetting;
+use Gradmesser\Repository\StationValueRepository;
+use Gradmesser\Repository\TransactionRunner;
+use Gradmesser\Scheduling\StationTask;
 use Gradmesser\Scheduling\BackupTask;
 use Gradmesser\Scheduling\CleanupTask;
 use Gradmesser\Scheduling\ReminderTask;
@@ -93,12 +99,22 @@ final class ContainerFactory
                     // true: PHPMailer meldet Fehler als Ausnahme statt nur über ErrorInfo.
                     : new SmtpMailer($settings, static fn (): PHPMailer => new PHPMailer(true));
             },
+            DwdClient::class => static fn (): DwdClient => new DwdClient(HttpClient::create()),
+            // Zwischendateien neben der Datenbank: sicher außerhalb des Webroots (SPEC 7.5).
+            StationUpdater::class => static fn (Container $c): StationUpdater => new StationUpdater(
+                $c->get(DwdClient::class),
+                $c->get(StationValueRepository::class),
+                $c->get(StationSetting::class),
+                $c->get(TransactionRunner::class),
+                dirname($config->databasePath()),
+            ),
             UpdateLock::class => static fn (): UpdateLock => UpdateLock::inProject(dirname(__DIR__, 2)),
             // Reihenfolge wie in SPEC 9a: Erinnerungen immer zuerst.
             Scheduler::class => static fn (Container $c): Scheduler => new Scheduler(
                 [
                     $c->get(ReminderTask::class),
                     $c->get(BackupTask::class),
+                    $c->get(StationTask::class),
                     $c->get(ReportDeliveryTask::class),
                     $c->get(CleanupTask::class),
                 ],

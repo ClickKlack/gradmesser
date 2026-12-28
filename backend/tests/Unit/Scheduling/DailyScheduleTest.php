@@ -93,4 +93,19 @@ final class DailyScheduleTest extends TestCase
         self::assertSame(0, DailySchedule::failuresOn($state, '2027-01-11'));
         self::assertSame(0, DailySchedule::failuresOn(self::state(), '2027-01-10'));
     }
+
+    public function testAttemptOutsideTheScheduleFollowsTheRetryRules(): void
+    {
+        $schedule = new DailySchedule('05:00');
+        $night = new DateTimeImmutable('2027-01-10T01:00:00Z');
+
+        self::assertTrue($schedule->allowsAttempt(self::state(), $night));
+        self::assertTrue($schedule->allowsAttempt(self::state('2027-01-10T00:30:00Z'), $night));
+        self::assertFalse($schedule->allowsAttempt(self::state(null, '2027-01-10T00:30:00Z', 1), $night));
+        self::assertTrue($schedule->allowsAttempt(self::state(null, '2027-01-09T23:00:00Z', 1), $night));
+        self::assertFalse($schedule->allowsAttempt(
+            self::state(null, '2027-01-09T23:00:00Z', 3),
+            new DateTimeImmutable('2027-01-09T23:59:00Z'),
+        ));
+    }
 }

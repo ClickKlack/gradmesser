@@ -10,6 +10,7 @@ import {
   formatMonthYear,
   formatSignedDegrees,
   formatLongDate,
+  formatCount,
   formatTenths,
   formatWeekdayDayMonth,
 } from '../src/format';
@@ -112,5 +113,16 @@ describe('Monate und Kommazahlen', () => {
     [null, '–'],
   ])('zeigt die Abweichung %s mit Vorzeichen', (tenths, expected) => {
     expect(formatSignedDegrees(tenths)).toBe(expected);
+  });
+});
+
+describe('formatCount', () => {
+  it.each([
+    [0, '0'],
+    [999, '999'],
+    [17167, '17.167'],
+    [1234567, '1.234.567'],
+  ])('%i wird %s', (value, expected) => {
+    expect(formatCount(value)).toBe(expected);
   });
 });
