@@ -30,6 +30,7 @@ connectUpdater(
     fetchStatus: () => fetchStatus(),
     isBusy: () => isBusyRoute(router.currentRoute.value.path),
     reload: () => window.location.reload(),
+    report: (message, error) => console.error(message, ...(error === undefined ? [] : [error])),
     storage: sessionStorage,
   }),
   router,
