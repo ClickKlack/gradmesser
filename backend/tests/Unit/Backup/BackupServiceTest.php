@@ -56,6 +56,19 @@ final class BackupServiceTest extends TestCase
         self::assertSame(['gradmesser-deploy-2027-01-10-210509.sqlite'], $this->files());
     }
 
+    public function testMaintenanceBackupHasOwnNameAndSurvivesPruning(): void
+    {
+        $file = $this->backups->createBeforeMaintenance(
+            $this->directory->path,
+            new DateTimeImmutable('2027-01-10 21:05:09'),
+        );
+
+        self::assertSame($this->directory->path . '/gradmesser-maintenance-2027-01-10-210509.sqlite', $file);
+        BackupService::verify($file);
+        self::assertSame([], $this->backups->prune($this->directory->path));
+        self::assertSame([], BackupService::deployBackups($this->directory->path));
+    }
+
     public function testSecondRunOnSameDayReplacesFile(): void
     {
         $this->backups->create($this->directory->path, '2027-01-10');

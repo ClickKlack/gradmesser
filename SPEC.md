@@ -932,10 +932,18 @@ Die Coding-KI kann Produktionsdaten lesen und nach ausdrücklicher Freigabe korr
 1. `bin/prod-plan <datei.json>`: Der Server prüft die gewünschten Änderungen, legt den Plan in `maintenance_plans` ab und antwortet mit Vorher/Nachher-Liste, Warnungen und einer Prüfsumme. Fachdaten bleiben unverändert.
 2. `bin/prod-write <prüfsumme>`: Führt nach der Freigabe genau diesen Plan aus.
 
-- Erlaubt sind nur: Ablesungen anlegen, ändern und löschen, dazu eine feste Liste unkritischer Einstellungen. Nie änderbar sind Benutzer, Geräte, Schlüssel, Historie und Datenbankstruktur. Strukturänderungen kommen nur als Migration per Deployment.
+Die Plandatei ist ein JSON-Objekt mit `reason` und einer Liste `changes`. Jede Änderung hat eine dieser Formen:
+
+- `{"reading": "JJJJ-MM-TT", "set": {…}}` legt eine Ablesung an oder ändert sie. Erlaubte Felder: `current_tenths`, `min_tenths`, `max_tenths`, `read_on`, `reading_time`, `note`. Nicht genannte Felder bleiben, wie sie sind. `read_on` und `reading_time` gehören zusammen. Mindestens einer der drei Werte bleibt gesetzt.
+- `{"reading": "JJJJ-MM-TT", "delete": true}` löscht eine Ablesung.
+- `{"setting": "…", "value": "…"}` ändert eine Einstellung. `null` stellt den Standardwert wieder her.
+
+Der Stichtag muss gültig sein und sein Zeitfenster schon begonnen haben. Die Plausibilitätsprüfung (Kapitel 5.3) liefert Warnungen, ebenso ein `read_on` außerhalb des Zeitfensters; sie verhindern nichts. Eine per Wartung angelegte oder geänderte Ablesung gilt wie eine in der App geänderte: Ein erneuter Import überschreibt sie nicht.
+
+- Erlaubt sind nur: Ablesungen anlegen, ändern und löschen, dazu die unkritischen Einstellungen `target_time` und `report_recipient`. Nie änderbar sind Benutzer, Geräte, Schlüssel, Historie und Datenbankstruktur. Strukturänderungen kommen nur als Migration per Deployment.
 - Jeder Plan braucht eine Begründung, umfasst höchstens 50 Datensätze, gilt 60 Minuten und lässt sich nur einmal ausführen.
 - Hat sich ein betroffener Datensatz seit der Prüfung geändert (`version`), wird nichts geschrieben.
-- Vor dem Schreiben entsteht eine Datenbanksicherung. Scheitert sie, wird nicht geschrieben. Alle Änderungen laufen in einer Transaktion.
+- Vor dem Schreiben entsteht eine Datenbanksicherung `gradmesser-maintenance-<Zeitpunkt>.sqlite` in `backup_path`. Scheitert sie, wird nicht geschrieben. Während eines Deployments wird nicht geschrieben. Alle Änderungen laufen in einer Transaktion.
 - Jede Änderung steht in `reading_history` mit `actor = 'maintenance'` und Begründung, geänderte Einstellungen im Log. Der Admin bekommt eine kurze Mail.
 - Rückgängig machen: `bin/prod-plan --revert <prüfsumme>` erzeugt den Gegenplan, der wieder freigegeben werden muss.
 

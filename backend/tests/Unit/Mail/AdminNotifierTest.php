@@ -130,4 +130,44 @@ final class AdminNotifierTest extends TestCase
         self::assertSame([], $this->mailer->sent);
         self::assertSame('info', $this->logged[0][0]);
     }
+
+    public function testMaintenanceMailNamesPlanReasonAndBerlinTime(): void
+    {
+        $this->notifier()->maintenanceApplied(
+            'abcdef0123456789',
+            'Tippfehler',
+            3,
+            new DateTimeImmutable('2026-12-28T23:30:00Z'),
+        );
+
+        $mail = $this->mailer->sent[0];
+        self::assertSame('admin@example.org', $mail->to);
+        self::assertSame('Gradmesser: Korrektur ausgeführt', $mail->subject);
+        self::assertStringStartsWith(
+            'Am 29.12.2026 um 00:30 Uhr wurde der Plan abcdef0123456789 mit 3 Änderungen ausgeführt.',
+            $mail->body,
+        );
+        self::assertStringContainsString('Begründung: Tippfehler', $mail->body);
+    }
+
+    public function testMaintenanceMailFailureIsOnlyLogged(): void
+    {
+        $this->mailer->failWith = 'Server antwortet nicht';
+
+        $this->notifier()->maintenanceApplied('abcdef0123456789', 'x', 1, new DateTimeImmutable());
+
+        self::assertSame(
+            [['warning', 'Mail zur Korrektur fehlgeschlagen', ['plan' => 'abcdef0123456789',
+                'error' => 'Server antwortet nicht']]],
+            $this->logged,
+        );
+    }
+
+    public function testMaintenanceWithoutMailConfigurationSendsNothing(): void
+    {
+        $this->notifier(false)->maintenanceApplied('abcdef0123456789', 'x', 1, new DateTimeImmutable());
+
+        self::assertSame([], $this->mailer->sent);
+        self::assertSame('info', $this->logged[0][0]);
+    }
 }

@@ -3,23 +3,38 @@
 
 declare(strict_types=1);
 
-// Wartungszugriff auf dem Server (SPEC 13.8). Wird von bin/prod-read per SSH
-// aufgerufen und antwortet mit JSON. Öffnet die Datenbank zum Lesen nur lesend.
+// Wartungszugriff auf dem Server (SPEC 13.8). Wird von bin/prod-read, bin/prod-plan
+// und bin/prod-write per SSH aufgerufen und antwortet mit JSON. Öffnet die Datenbank
+// zum Lesen nur lesend; Schreibzugriffe gibt es nur für einen geprüften Plan.
 
+use Gradmesser\Backup\BackupService;
 use Gradmesser\Bootstrap;
 use Gradmesser\Build\BuildInfo;
 use Gradmesser\Cli\MaintenanceCommand;
+use Gradmesser\Clock\Clock;
 use Gradmesser\Clock\SystemClock;
 use Gradmesser\Database\ConnectionFactory;
 use Gradmesser\Database\Migration;
 use Gradmesser\Database\Migrator;
 use Gradmesser\Deploy\UpdateLock;
+use Gradmesser\Mail\AdminNotifier;
 use Gradmesser\Maintenance\LogTail;
+use Gradmesser\Maintenance\MaintenanceApplier;
+use Gradmesser\Maintenance\MaintenanceException;
+use Gradmesser\Maintenance\MaintenancePlanner;
 use Gradmesser\Maintenance\MaintenanceReader;
+use Gradmesser\Repository\MaintenancePlanRepository;
 use Gradmesser\Repository\MaintenanceReadRepository;
+use Gradmesser\Repository\MaintenanceWriteRepository;
+use Gradmesser\Repository\ReadingRepository;
+use Gradmesser\Repository\SettingsRepository;
+use Gradmesser\Repository\TransactionRunner;
+use Psr\Log\LoggerInterface;
 
 $projectRoot = dirname(__DIR__);
 require $projectRoot . '/vendor/autoload.php';
+
+date_default_timezone_set(Bootstrap::TIMEZONE);
 
 try {
     $configPath = getenv('GRADMESSER_CONFIG');
@@ -38,6 +53,32 @@ try {
                     static fn (Migration $migration): string => $migration->label(),
                     (new Migrator($pdo, $projectRoot . '/backend/migrations', new SystemClock()))->pending(),
                 ),
+            );
+        },
+        static fn (): MaintenancePlanner => $bootstrap->createContainer()->get(MaintenancePlanner::class),
+        static function () use ($bootstrap, $config): MaintenanceApplier {
+            $container = $bootstrap->createContainer();
+            $pdo = $container->get(PDO::class);
+            $clock = $container->get(Clock::class);
+            $backupPath = $config->backupPath()
+                ?? throw new MaintenanceException('Ohne backup_path in config.php keine Korrektur.');
+
+            return new MaintenanceApplier(
+                new MaintenancePlanRepository($pdo),
+                $container->get(ReadingRepository::class),
+                new MaintenanceWriteRepository($pdo, $clock),
+                $container->get(SettingsRepository::class),
+                new TransactionRunner($pdo),
+                $clock,
+                $container->get(UpdateLock::class),
+                // Nur der Dateiname: Der Serverpfad gehört nicht in die Ausgabe auf dem Rechner.
+                static fn (): string => basename((new BackupService($pdo))->createBeforeMaintenance(
+                    $backupPath,
+                    $clock->now()->setTimezone(new DateTimeZone(Bootstrap::TIMEZONE)),
+                )),
+                static fn (string $plan, string $reason, int $count) => $container->get(AdminNotifier::class)
+                    ->maintenanceApplied($plan, $reason, $count, $clock->now()),
+                $container->get(LoggerInterface::class),
             );
         },
         static function (string $text): void {
