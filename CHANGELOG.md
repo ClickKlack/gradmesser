@@ -2,6 +2,12 @@
 
 Jeder Eintrag beschreibt in Alltagssprache, was sich für die Nutzer ändert. Die Über-Seite zeigt die letzten fünf Einträge.
 
+## 0.10.0 – 2026-12-28
+
+- Produktionsdaten lassen sich vom eigenen Rechner aus ansehen: Ablesungen, Verlauf, Aufgaben, Versand, Erinnerungen, Einstellungen und Log, ohne dass sich dabei etwas ändert.
+- Fehler in Ablesungen auf dem Server lassen sich gezielt korrigieren: erst prüfen mit Vorher/Nachher, dann nach Freigabe genau so ausführen. Vorher entsteht eine Sicherung, jede Änderung steht im Verlauf, der Admin bekommt eine Mail, und jede Korrektur lässt sich rückgängig machen.
+- Die Ausgabe eines Deployments in eine Datei ist wieder vollständig und in der richtigen Reihenfolge.
+
 ## 0.9.4 – 2026-12-28
 
 - Lässt sich der Service Worker nicht anmelden oder installieren, steht das jetzt in der Konsole des Browsers, statt still zu scheitern.
