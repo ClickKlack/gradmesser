@@ -274,7 +274,7 @@ Diese Regeln gelten für alle Ansichten, die der Vater nutzt.
 
 | Thema | Vorgabe |
 |---|---|
-| Schrift | Fließtext mindestens 20 px, Achsenbeschriftung mindestens 18 px, Messwerte in der Eingabe mindestens 56 px |
+| Schrift | Fließtext mindestens 20 px, Achsenbeschriftung mindestens 18 px, Hilfetexte und Quellenangaben zu Diagrammen mindestens 16 px (Quelle kursiv), Messwerte in der Eingabe mindestens 56 px |
 | Knöpfe | mindestens 64 px hoch, Zifferntasten mindestens 72 × 64 px, Abstand mindestens 8 px |
 | Kontrast | Text mindestens 7:1 |
 | Hauptaktion | genau eine je Bildschirm, unten, volle Breite |
@@ -397,7 +397,7 @@ Der Monitor des Vaters hat **2560 × 1080 px**. Die Oberfläche nutzt die **voll
 | 1 Navigation | etwa 240 px | Symbol, Name, die Hauptansichten als beschriftete Knöpfe mit Symbol vor dem Text, immer sichtbar: Übersicht, Zahlentabellen, Ein Tag, Dieser Monat, Dieses Jahr, Rekorde, Frost und Hitze, Mehr Auswertungen, Einstellungen; ganz unten Über Gradmesser mit der Version |
 | 2 Hauptbereich | restliche Breite | oben Jahresverlauf mit Umschaltern, darunter „Alle Monate seit 1979“ |
 | 3 Aktuelles | etwa 380 px | Ablesestatus mit dem Knopf zum Eintragen, letzte Ablesung, laufender Monat, Jahresmittel bisher |
-| 4 Überblick | etwa 380 px | Rekorde (drei höchste HT, drei tiefste NT), Frost und Hitze der letzten zehn Jahre |
+| 4 Überblick | etwa 380 px | aktuelles Wetter der Station (7.5), Rekorde (drei höchste HT, drei tiefste NT), Frost und Hitze der letzten zehn Jahre |
 
 - **Alle Monate seit 1979:** 48 Jahre als Spalten, 12 Monate als Zeilen. Die Farbe zeigt die mittlere Slot-Abweichung des Monats vom Referenzzeitraum, von Blau (kälter) über neutral bis Rostbraun (wärmer), begrenzt bei ±6 °C. Monate mit weniger als drei Werten bleiben weiß. Zeigen oder Antippen nennt Monat, Jahr und Abweichung in Klartext. Die Umschalter für Stichtag, NT und HT gelten für beide Diagramme.
 - **Jahresmittel bisher:** Der Vorjahreswert umfasst nur dieselben Stichtage, sonst wäre der Vergleich verzerrt.
@@ -409,7 +409,7 @@ Der Monitor des Vaters hat **2560 × 1080 px**. Die Oberfläche nutzt die **voll
 
 | Breite | Verhalten |
 |---|---|
-| 1.600 bis 2.199 px | Spalten 3 und 4 werden zu einer; die Seite darf scrollen |
+| 1.600 bis 2.199 px | rechts nur Spalte 3; die Karten von Spalte 4 stehen nebeneinander unter dem Hauptbereich; die Seite darf scrollen |
 | 1.000 bis 1.599 px | Navigation links, alle Karten darunter in ein bis zwei Spalten |
 | unter 1.000 px | Handy-Ansicht |
 
@@ -539,7 +539,12 @@ Basisadresse: `https://opendata.dwd.de/climate_environment/CDC/observations_germ
 
 - **A1 Ein Stichtag:** zusätzliche Zeile „Wetterstation [Ort]: 9,8 °C (eigener Wert 2,2 °C höher)“
 - **A2, A3, A6:** Schalter „Wetterstation einblenden“, Standard aus; die Station erscheint als graue, gestrichelte Linie
+- A1 zeigt die Station als eigene Karte: Überschrift „Wetterstation [Ort]“, darunter je Messgröße eine Zeile wie „HT: 9,8 °C (eigener Wert 2,2 °C höher)“. Fehlt der Stationswert: „kein Vergleich“.
+- Der Schalter gilt für A2, A3 und A6 gemeinsam, bis die App neu lädt. In A2 kommt mit ihm eine Spalte „Station“ in die Tabelle, in allen drei Ansichten der Stationswert in die Zeile unter dem Diagramm. Beim Stichtagswert steht zusätzlich der Hinweis „Für den Stichtagswert gibt es den Vergleich nur, wenn die Ablesezeit bekannt ist.“, weil importierte Ablesungen keine Uhrzeit haben.
+- A6 vergleicht je Jahr das Mittel der Station über dieselben Stichtage, an denen auch ein eigener Wert vorliegt.
 - **A15:** beide Reihen übereinander, Abweichung je Stichtag, mittlere und mediane Abweichung je Monat und je Jahr, größte Abweichungen, jeweils mit `n`
+- A15 zeigt ein Jahr (`GET /statistics/station?year=`), blättert wie A3 und ist unter „Mehr Auswertungen“ erreichbar. Monate gelten für das gewählte Jahr, Jahre und die zehn größten Unterschiede (nach Betrag) für alle Jahre seit 1979. Stichtage ohne vorige Ablesung stehen mit * in der Tabelle, zählen aber weder für Mittel und Median noch für die größten Unterschiede. Ohne Station verweist die Ansicht auf den Admin-Bereich.
+- Exporte: „Als Excel“ schreibt die Quelle kursiv unter jede Tabelle, sobald die Seite eine zeigt; „Als Bild“ setzt sie als Fußzeile unter das Diagramm; „Drucken“ übernimmt sie von der Seite.
 - Neutrale Worte: „höher“, „niedriger“, „Unterschied“. Nicht: „Fehler“, „falsch“, „unplausibel“. Keine Warnfarben.
 - Hilfetext: „Eine Wetterstation misst an einem anderen Ort und unter genormten Bedingungen. Unterschiede sind normal.“
 - Quellenangabe bei jeder Anzeige und in Exporten: „Quelle: Deutscher Wetterdienst, eigene Auswertung“ (Lizenz CC BY 4.0)
@@ -554,6 +559,21 @@ Basisadresse: `https://opendata.dwd.de/climate_environment/CDC/observations_germ
 - Dateien zeilenweise lesen, nur Daten ab 1979 speichern. Kein Entpacken in einen öffentlichen Ordner.
 - Ein Ausfall des DWD-Servers darf Erfassung, Statistik und Monatsversand nie stören. Abruf mit Zeitlimit von 20 s, Fehler nur im Admin-Bereich anzeigen.
 - Die Daten werden immer vom eigenen Server geladen, nie direkt vom Handy.
+- Eingetragen wird im Admin-Bereich nur die Stations-ID (bis zu fünf Ziffern, gespeichert fünfstellig). Den Namen liefern die Metadaten im Tages-ZIP. Leeres Feld entfernt die Station, die gespeicherten Werte bleiben.
+- Nach dem Eintragen einer neuen ID lädt der nächste Cronlauf `historical/` und `recent/`, auch außerhalb der 05:00-Regel. Danach läuft der Abruf täglich ab 05:00 Uhr. Wiederholung und Fehlergrenze wie bei den anderen Aufgaben (Kapitel 9a).
+- Stundenwerte werden nur für die Tage gespeichert, auf die bei einer Ablesung mit Uhrzeit die nächstgelegene Stunde fällt, gerechnet in UTC. Gespeichert wird in UTC. Liegen die Stundenwerte laut Metadaten in MEZ, wird eine Stunde abgezogen. Fehlt der Zeitbezug, wird die Stunde verworfen.
+- Fehlt beim DWD das Tagesarchiv der Station, gilt der Abruf als fehlgeschlagen. Fehlen nur die Stundenwerte, wird ohne sie weitergemacht.
+
+**Aktuelles Wetter auf der Startseite**
+
+- Ist eine Station eingetragen, zeigt die Startseite unter der letzten Ablesung eine Karte „Wetterstation [Ort]“ (am Desktop oben im Überblick, siehe 6.4): Wettersymbol mit Text, „Jetzt“ mit der jüngsten Lufttemperatur, „Tief seit [Tag]“ und „Hoch seit [Tag]“ für den laufenden Zeitraum, „Stand [Uhrzeit] Uhr“ und die Quellenangabe. In der Erfassung steht der Block bewusst nicht, damit der Stationswert die Ablesung nicht beeinflusst.
+- Zeitraum: ab dem Tag nach dem letzten Stichtag bis heute, wie beim Vergleich je Stichtag. Ist heute Stichtag, gehört heute noch dazu.
+- Temperatur und Extreme kommen aus den Zehnminutenwerten `10_minutes/air_temperature/now/10minutenwerte_TU_{ID}_now.zip` (`TT_10`) und `10_minutes/extreme_temperature/now/10minutenwerte_extrema_temp_{ID}_now.zip` (`TX_10`, `TN_10`). Die Zeitstempel liegen in UTC und enthalten nur den heutigen UTC-Tag; gespeichert wird deshalb jeder Abruf, gehalten werden 14 Tage.
+- Tief und Hoch je Tag: Tageswerte aus `recent/` gehen vor, sonst die Zehnminutenwerte des Ortstags. Fehlt für einen vergangenen Tag beides, entfällt die Angabe. Heute darf noch fehlen.
+- Das Wettersymbol kommt aus der Wettermeldung `https://opendata.dwd.de/weather/weather_reports/poi/{Kennung}-BEOB.csv`, Spalte `present_weather` (stündlich, UTC, Fehlwert `---`). Die Codes 1 bis 31 und ihre Texte folgen der DWD-Zuordnung „present_weather (aktuelles Wetter)“, von „wolkenlos“ bis „Böen“. Unbekannte Codes zeigen kein Symbol. Bei klarem oder heiterem Himmel zeigt das Symbol nachts den Mond; Tag und Nacht werden für die Mitte Deutschlands berechnet.
+- Die Kennung der Wettermeldung trägt der Admin freiwillig neben der Stations-ID ein (fünf Zeichen aus Ziffern, Großbuchstaben und `_`, etwa `10488`). Ohne sie gibt es kein Symbol, die Temperaturen bleiben.
+- Werte älter als drei Stunden zeigt die Startseite nicht. Gibt es nichts anzuzeigen, fehlt die Karte, ebenso ohne Netz.
+- Abgerufen wird über den gemeinsamen Cron etwa jede halbe Stunde (frühestens 25 Minuten nach dem letzten Start), mit demselben Zeitlimit von 20 s. Fällt nur die Wettermeldung aus, bleiben die Temperaturen gespeichert. Die Startseite fragt nie selbst beim DWD.
 
 **Geprüfte Alternativen**
 
@@ -680,6 +700,7 @@ Es gibt **genau einen Cron-Eintrag**. Er startet `bin/cron.php`, und dieses Skri
 | Erinnerungen senden (5.7) | 16:45 bis 17:00 und 19:00 bis 21:00 | je Stichtag und Art einmal |
 | Datenbank sichern | ab 03:00 | täglich |
 | Wetterstation aktualisieren (7.5) | ab 05:00 | täglich |
+| Aktuelles Wetter holen (7.5) | immer, wenn eine Station eingetragen ist | etwa halbstündlich |
 | Monatsversand prüfen (9.2) | ab 07:00 | täglich |
 | Aufräumen: Kopplungscodes, alte Sicherungen | ab 03:00 | täglich |
 

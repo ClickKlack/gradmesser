@@ -36,6 +36,17 @@ final class TableExportTest extends TestCase
         self::assertNull($table->rows[2][1]);
     }
 
+    public function testSourceIsOptionalText(): void
+    {
+        $source = 'Quelle: Deutscher Wetterdienst, eigene Auswertung';
+
+        self::assertNull(TableExport::parse('Titel', 'Titel', [self::table()])?->source);
+        self::assertSame($source, TableExport::parse('Titel', 'Titel', [self::table()], $source)?->source);
+        foreach (['', '   ', 5, str_repeat('x', TableExport::MAX_TEXT + 1)] as $invalid) {
+            self::assertNull(TableExport::parse('Titel', 'Titel', [self::table()], $invalid));
+        }
+    }
+
     public function testNumberKeepsDisplayedDecimals(): void
     {
         self::assertSame(-2.5, (new ExportNumber(-25, 1))->value());

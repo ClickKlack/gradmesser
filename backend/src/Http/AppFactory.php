@@ -11,12 +11,14 @@ use Gradmesser\ContainerFactory;
 use Gradmesser\Http\Action\Admin\AdminDevicesAction;
 use Gradmesser\Http\Action\Admin\ListRecordersAction;
 use Gradmesser\Http\Action\Admin\PairingCodeAction;
+use Gradmesser\Http\Action\Admin\StationAction;
 use Gradmesser\Http\Action\Admin\TasksAction;
 use Gradmesser\Http\Action\Admin\ReportDeliveryAction;
 use Gradmesser\Http\Action\Admin\ReportPreviewAction;
 use Gradmesser\Http\Action\Admin\TestMailAction;
 use Gradmesser\Http\Action\ComparisonAction;
 use Gradmesser\Http\Action\CronAction;
+use Gradmesser\Http\Action\CurrentWeatherAction;
 use Gradmesser\Http\Action\CsrfTokenAction;
 use Gradmesser\Http\Action\DevicesAction;
 use Gradmesser\Http\Action\LoginAction;
@@ -100,6 +102,7 @@ final class AppFactory
             $api->group('', function (RouteCollectorProxy $signedIn): void {
                 $signedIn->get('/session', ShowSessionAction::class);
                 $signedIn->get('/due', DueStatusAction::class);
+                $signedIn->get('/current-weather', CurrentWeatherAction::class);
                 $signedIn->get('/export/csv', ExportAction::class . ':csv');
                 $signedIn->get('/export/xlsx', ExportAction::class . ':list');
                 $signedIn->get('/export/json', ExportAction::class . ':json')->add(AdminMiddleware::class);
@@ -136,6 +139,8 @@ final class AppFactory
                     $admin->delete('/users/{id}/pairing-code', PairingCodeAction::class . ':cancel');
                     $admin->get('/devices', AdminDevicesAction::class . ':list');
                     $admin->get('/tasks', TasksAction::class);
+                    $admin->get('/station', StationAction::class . ':show');
+                    $admin->put('/station', StationAction::class . ':update');
                     $admin->post('/mail/test', TestMailAction::class);
                     $admin->get('/report/preview', ReportPreviewAction::class);
                     $admin->get('/report/status', ReportDeliveryAction::class . ':status');

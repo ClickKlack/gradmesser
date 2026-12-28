@@ -38,7 +38,17 @@ final readonly class DailySchedule
         if ($state->lastSuccessAt !== null && self::localDate($state->lastSuccessAt) === $today) {
             return false;
         }
-        if (self::failuresOn($state, $today) >= $this->maxFailuresPerDay) {
+
+        return $this->allowsAttempt($state, $now);
+    }
+
+    /**
+     * Nach einem Fehler frühestens nach einer Stunde, höchstens so oft am Tag wie
+     * erlaubt. Gilt auch für Aufgaben, die außer der Reihe nachgeholt werden.
+     */
+    public function allowsAttempt(TaskState $state, DateTimeImmutable $now): bool
+    {
+        if (self::failuresOn($state, self::localDate($now)) >= $this->maxFailuresPerDay) {
             return false;
         }
 

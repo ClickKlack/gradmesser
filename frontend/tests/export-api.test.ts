@@ -43,12 +43,25 @@ describe('Export-Schnittstelle', () => {
       { name: 'Rekorde', header_rows: 1, rows: [['Rang'], [{ scaled: 1, decimals: 0 }]] },
     ];
 
-    await downloadTables('Rekorde', 'Rekorde', tables, fake);
+    await downloadTables('Rekorde', 'Rekorde', tables, null, fake);
 
     expect(download).toHaveBeenCalledWith('POST', '/export/table', {
       title: 'Rekorde',
       file_name: 'Rekorde',
       tables,
+    });
+  });
+
+  it('schickt eine Quelle mit, wenn die Ansicht eine nennt', async () => {
+    const { client: fake, download } = client();
+
+    await downloadTables('Monat', 'Monat', [], 'Quelle: DWD', fake);
+
+    expect(download).toHaveBeenCalledWith('POST', '/export/table', {
+      title: 'Monat',
+      file_name: 'Monat',
+      tables: [],
+      source: 'Quelle: DWD',
     });
   });
 });

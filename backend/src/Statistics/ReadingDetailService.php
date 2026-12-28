@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Gradmesser\Statistics;
 
 use Gradmesser\Calendar\ReadingDate;
+use Gradmesser\Capture\ReadingValues;
 use Gradmesser\Repository\ReadingRepository;
 use Gradmesser\Settings\AnalysisSetting;
 
@@ -16,6 +17,7 @@ final class ReadingDetailService
     public function __construct(
         private readonly ReadingRepository $readings,
         private readonly AnalysisSetting $analysis,
+        private readonly StationSeriesLoader $station,
     ) {
     }
 
@@ -39,6 +41,31 @@ final class ReadingDetailService
             ],
             'figures' => SlotDetail::figures($date->year, $slot, $this->analysis->referencePeriod()),
             'years' => SlotDetail::years($slot),
+            'station' => $this->station($date, $reading?->values()),
         ];
+    }
+
+    /**
+     * Station und Unterschied je Feld. Der Unterschied ist eigener Wert minus Stationswert.
+     *
+     * @return ?array<string, mixed>
+     */
+    private function station(ReadingDate $date, ?ReadingValues $own): ?array
+    {
+        $series = $this->station->load([$date]);
+        if ($series === null) {
+            return null;
+        }
+        $values = [];
+        foreach (Fields::ALL as $field) {
+            $station = $series->value($date->toDateString(), $field);
+            $value = $own?->get($field);
+            $values[$field] = [
+                'station_tenths' => $station,
+                'difference_tenths' => $station === null || $value === null ? null : $value - $station,
+            ];
+        }
+
+        return [...$series->header(), ...$values];
     }
 }

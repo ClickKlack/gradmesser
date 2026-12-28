@@ -138,6 +138,20 @@ describe('ChartView', () => {
     expect(wrapper.get('.chart-image').attributes('class')).toBe('chart-image');
   });
 
+  it('gibt dem Bild die Quelle mit', async () => {
+    chartPng.mockResolvedValueOnce(new Blob(['png']));
+    deliverFile.mockResolvedValueOnce(undefined);
+    const wrapper = mount(ChartView, {
+      props: { option, label: 'Monat', downloadable: true, source: 'Quelle: DWD' },
+    });
+    await flushPromises();
+
+    await wrapper.get('[data-test="chart-image"]').trigger('click');
+    await flushPromises();
+
+    expect(chartPng.mock.lastCall?.[3]).toBe('Quelle: DWD');
+  });
+
   it('speichert das Diagramm als Bild mit Titel', async () => {
     const blob = new Blob(['png'], { type: 'image/png' });
     chartPng.mockResolvedValueOnce(blob);
@@ -156,6 +170,7 @@ describe('ChartView', () => {
       'data:image/svg+xml;charset=UTF-8,<svg/>',
       { width: 640, height: 288 },
       'Jahresverlauf NT 2026',
+      null,
     );
     expect(deliverFile).toHaveBeenCalledWith({ blob, fileName: 'Jahresverlauf_NT_2026.png' });
     expect(wrapper.find('[data-test="chart-image-failed"]').exists()).toBe(false);

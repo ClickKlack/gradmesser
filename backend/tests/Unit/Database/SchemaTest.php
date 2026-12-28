@@ -36,8 +36,23 @@ final class SchemaTest extends TestCase
         self::assertSame([
             'cron_lock', 'devices', 'maintenance_plans', 'pairing_codes', 'push_subscriptions', 'rate_limits',
             'reading_history', 'readings', 'reminders', 'report_deliveries', 'scheduled_tasks', 'schema_migrations',
-            'settings', 'station_daily_values', 'station_hourly_values', 'sync_operations', 'users',
+            'settings', 'station_daily_values', 'station_hourly_values', 'station_ten_minute_values',
+            'sync_operations', 'users', 'weather_reports',
         ], $tables);
+    }
+
+    public function testWeatherReportAcceptsOnlyCodesOfTheDwdTable(): void
+    {
+        $insert = "INSERT INTO weather_reports (weather_report_id, observed_at_utc, present_weather, updated_at)
+            VALUES ('A191_', ?, ?, 'x')";
+        $statement = $this->pdo->prepare($insert);
+        $statement->execute(['2026-12-28T18:00:00Z', 1]);
+        $statement->execute(['2026-12-28T19:00:00Z', 31]);
+        $statement->execute(['2026-12-28T20:00:00Z', null]);
+
+        $this->expectException(PDOException::class);
+
+        $statement->execute(['2026-12-28T21:00:00Z', 32]);
     }
 
     public function testCronLockHasOnlyOneRow(): void

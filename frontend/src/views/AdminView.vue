@@ -22,6 +22,7 @@ import PairingCodePanel from '../components/PairingCodePanel.vue';
 import DataExportCard from '../components/DataExportCard.vue';
 import MailCard from '../components/MailCard.vue';
 import ReportCard from '../components/ReportCard.vue';
+import StationCard from '../components/StationCard.vue';
 import TasksCard from '../components/TasksCard.vue';
 import { formatTimestampDate } from '../format';
 import { t } from '../i18n';
@@ -203,6 +204,7 @@ onUnmounted(() => stopWatching?.());
     <TasksCard />
     <MailCard />
     <ReportCard />
+    <StationCard />
     <DataExportCard />
 
     <button type="button" class="button button--small logout" @click="signOut">

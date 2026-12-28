@@ -4,6 +4,7 @@ import { createMemoryHistory, createRouter } from 'vue-router';
 import { fetchYearStatistics } from '../src/api/statistics';
 import { routes } from '../src/router';
 import YearView from '../src/views/YearView.vue';
+import { showStation } from '../src/station-view';
 import { year } from './support/statistics-data';
 
 vi.mock('../src/api/statistics', async (original) => ({
@@ -46,6 +47,7 @@ describe('YearView', () => {
     vi.mocked(fetchYearStatistics).mockReset().mockResolvedValue(year);
     chart.setOption.mockReset();
     handlers.length = 0;
+    showStation.value = false;
   });
 
   afterEach(() => vi.useRealTimers());
@@ -97,6 +99,33 @@ describe('YearView', () => {
     );
     expect(await point(wrapper, 1)).toBe('10. Januar: 2,0 °C');
     expect(await point(wrapper, 99)).toBe('Auf das Diagramm tippen, um einzelne Werte zu sehen.');
+  });
+
+  it('blendet auf Wunsch die Wetterstation ein', async () => {
+    vi.mocked(fetchYearStatistics).mockResolvedValue({
+      ...year,
+      station: { station_id: '00042', station_name: null },
+      slots: year.slots.map((slot, index) => ({
+        ...slot,
+        station_current_tenths: index === 0 ? -20 : null,
+        station_min_tenths: null,
+        station_max_tenths: null,
+      })),
+    });
+    const { wrapper } = await render();
+    expect(await point(wrapper, 1)).toBe('10. Januar: 2,0 °C');
+
+    await wrapper.get('[data-test="show-station"]').setValue(true);
+    await flushPromises();
+
+    const option = chart.setOption.mock.lastCall?.[0];
+    expect(option.series).toHaveLength(5);
+    expect(option.legend.data[3]).toBe('Wetterstation');
+    expect(option.series[4].data[0]).toBe(-2);
+    expect(wrapper.get('[data-test="station-source"]').text()).toContain('Deutscher Wetterdienst');
+    expect(await point(wrapper, 0)).toBe(
+      '5. Januar: \u22121,2 °C, üblich 1,0 °C (meist zwischen \u22123,0 und 5,2 °C) · Station \u22122,0 °C',
+    );
   });
 
   it('wechselt die Messgröße', async () => {

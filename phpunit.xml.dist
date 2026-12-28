@@ -23,5 +23,7 @@
     <php>
         <ini name="date.timezone" value="Europe/Berlin"/>
         <ini name="error_reporting" value="-1"/>
+        <!-- Mit Abdeckung reichen 128 MB nicht mehr; fest eingetragen, damit lokal und in der CI dasselbe gilt. -->
+        <ini name="memory_limit" value="512M"/>
     </php>
 </phpunit>

@@ -6,7 +6,9 @@ import { berlinClock } from '../target-time';
 import { useWideScreen } from '../wide-screen';
 
 const wide = useWideScreen();
-const thisMonth = Number(berlinClock(new Date()).date.slice(5, 7));
+const today = berlinClock(new Date()).date;
+const thisMonth = Number(today.slice(5, 7));
+const thisYear = today.slice(0, 4);
 </script>
 
 <template>
@@ -44,6 +46,10 @@ const thisMonth = Number(berlinClock(new Date()).date.slice(5, 7));
       <RouterLink to="/trend" class="button button--secondary" data-test="trend">
         <NavIcon name="trend" />
         {{ t('analysisTrend') }}
+      </RouterLink>
+      <RouterLink :to="`/station/${thisYear}`" class="button button--secondary" data-test="station">
+        <NavIcon name="station" />
+        {{ t('analysisStation') }}
       </RouterLink>
       <!-- Vollständigkeit, Heatmap und Verteilung gibt es nur am Desktop (SPEC 7.3). -->
       <RouterLink

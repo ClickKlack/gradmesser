@@ -68,6 +68,24 @@ final class TableWorkbookTest extends TestCase
         self::assertSame('', $book->getProperties()->getCreator());
     }
 
+    public function testSourceStandsItalicBelowEveryTable(): void
+    {
+        $source = 'Quelle: Deutscher Wetterdienst, eigene Auswertung';
+        $book = self::book(new TableExport('Monat', 'Monat', [
+            new ExportTable('Stichtage', 1, [['Datum', 'Station'], ['5.12.', new ExportNumber(12, 1)]]),
+            new ExportTable('Eine Spalte', 0, [['x']]),
+        ], $source));
+
+        $sheet = $book->getSheet(0);
+        self::assertNull($sheet->getCell('A6')->getValue());
+        self::assertSame($source, $sheet->getCell('A7')->getValue());
+        self::assertTrue($sheet->getStyle('A7')->getFont()->getItalic());
+        self::assertSame(['A7:B7' => 'A7:B7'], $sheet->getMergeCells());
+        $single = $book->getSheet(1);
+        self::assertSame($source, $single->getCell('A6')->getValue());
+        self::assertSame([], $single->getMergeCells());
+    }
+
     public function testSheetTitlesAreValidAndUnique(): void
     {
         $used = [];

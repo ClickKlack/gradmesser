@@ -67,6 +67,7 @@ describe('TasksCard', () => {
       task({ name: 'future', last_success_at: '2027-03-14T02:00:07Z' }),
       task({ name: 'reminders', last_success_at: '2027-03-13T15:45:00Z' }),
       task({ name: 'report', last_success_at: '2027-03-01T06:00:00Z' }),
+      task({ name: 'current_weather', last_success_at: '2027-03-14T01:45:00Z' }),
     ]);
 
     const rows = wrapper.findAll('[data-test="task"]').map((row) => row.text());
@@ -80,6 +81,7 @@ describe('TasksCard', () => {
     expect(rows[2]).toContain('future');
     expect(rows[3]).toContain('Erinnerungen senden');
     expect(rows[4]).toContain('Monatsversand');
+    expect(rows[5]).toContain('Aktuelles Wetter holen');
   });
 
   it('zeigt einen Fehler ohne Meldung', async () => {

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  formatClockTime,
   formatDayMonth,
   formatDayMonthShort,
   formatDegrees,
@@ -10,6 +11,7 @@ import {
   formatMonthYear,
   formatSignedDegrees,
   formatLongDate,
+  formatCount,
   formatTenths,
   formatWeekdayDayMonth,
 } from '../src/format';
@@ -112,5 +114,30 @@ describe('Monate und Kommazahlen', () => {
     [null, '–'],
   ])('zeigt die Abweichung %s mit Vorzeichen', (tenths, expected) => {
     expect(formatSignedDegrees(tenths)).toBe(expected);
+  });
+});
+
+describe('formatCount', () => {
+  it.each([
+    [0, '0'],
+    [999, '999'],
+    [17167, '17.167'],
+    [1234567, '1.234.567'],
+  ])('%i wird %s', (value, expected) => {
+    expect(formatCount(value)).toBe(expected);
+  });
+});
+
+describe('formatClockTime', () => {
+  it.each([
+    ['2026-12-28T19:50:00Z', '20:50'],
+    ['2026-06-21T19:50:00Z', '21:50'],
+    ['2026-12-31T23:05:00Z', '00:05'],
+  ])('%s ist in Berlin %s', (timestamp, expected) => {
+    expect(formatClockTime(timestamp)).toBe(expected);
+  });
+
+  it('lehnt Unlesbares ab', () => {
+    expect(() => formatClockTime('2026-12-28 19:50')).toThrow('Ungültiger Zeitpunkt');
   });
 });

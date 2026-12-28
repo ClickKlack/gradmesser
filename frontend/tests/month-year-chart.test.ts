@@ -55,6 +55,36 @@ describe('monthChartOption', () => {
     expect(min.series[0]?.color).toBe('#184f94');
     expect(min.series[1]?.data).toEqual([-1.55, -1.55, -1.55]);
   });
+
+  it('blendet die Wetterstation gestrichelt ein, Lücken bleiben Lücken', () => {
+    const withStation = monthChartOption({
+      slots: [
+        { ...monthSlot(1, 59, 12.5), station_max_tenths: 35 },
+        { ...monthSlot(2, null, null), station_max_tenths: null },
+      ],
+      field: 'max',
+      labels: ['5.12.', '10.12.'],
+      seriesName: '2026',
+      referenceName: 'Üblich',
+      stationName: 'Wetterstation Musterstadt-Süd',
+    });
+
+    expect(withStation.legend.data).toEqual(['2026', 'Üblich', 'Wetterstation Musterstadt-Süd']);
+    // Eine Legendenzeile mehr, damit die umgebrochene Legende nicht über der Achse liegt.
+    expect(withStation.grid.top).toBe(option.grid.top + 32);
+    expect(withStation.series).toHaveLength(3);
+    expect(withStation.series[2]).toMatchObject({
+      name: 'Wetterstation Musterstadt-Süd',
+      data: [3.5, null],
+      connectNulls: false,
+      color: '#6b7f8b',
+      lineStyle: { type: 'dashed', width: 3 },
+    });
+  });
+
+  it('lässt die Wetterstation ohne Namen weg', () => {
+    expect(option.series).toHaveLength(2);
+  });
 });
 
 function yearSlot(index: number, current: number | null, withBand: boolean): YearSlot {
@@ -143,6 +173,30 @@ describe('yearChartOption', () => {
 
     expect(min.series[0]?.data.every((value) => value === null)).toBe(true);
     expect(min.series[3]?.color).toBe('#184f94');
+  });
+
+  it('blendet die Wetterstation gestrichelt ein', () => {
+    const withStation = yearChartOption({
+      slots: slots.map((slot, index) => ({
+        ...slot,
+        station_current_tenths: index === 0 ? -12 : null,
+      })),
+      field: 'current',
+      monthLabels: months,
+      seriesName: '2026',
+      medianName: 'Median',
+      bandName: 'Band',
+      stationName: 'Wetterstation',
+    });
+
+    expect(withStation.legend.data).toEqual(['2026', 'Median', 'Band', 'Wetterstation']);
+    expect(withStation.grid.top).toBe(option.grid.top + 32);
+    expect(withStation.series[4]).toMatchObject({
+      name: 'Wetterstation',
+      lineStyle: { type: 'dashed' },
+    });
+    expect(withStation.series[4]?.data.slice(0, 2)).toEqual([-1.2, null]);
+    expect(option.series).toHaveLength(4);
   });
 
   it('lässt der Achsenbeschriftung Platz unter der Legende', () => {

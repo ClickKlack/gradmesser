@@ -41,18 +41,37 @@ describe('ExportBar', () => {
     expect(wrapper.get('[role="group"]').attributes('aria-label')).toBe(
       'Diese Ansicht exportieren',
     );
-    expect(downloadTables).toHaveBeenCalledWith('Rekorde', 'Rekorde', [
-      {
-        name: 'Höchste HT',
-        header_rows: 1,
-        rows: [
-          ['Stichtag', 'HT'],
-          ['26.12.2026', { scaled: 77, decimals: 1 }],
-        ],
-      },
-    ]);
+    expect(downloadTables).toHaveBeenCalledWith(
+      'Rekorde',
+      'Rekorde',
+      [
+        {
+          name: 'Höchste HT',
+          header_rows: 1,
+          rows: [
+            ['Stichtag', 'HT'],
+            ['26.12.2026', { scaled: 77, decimals: 1 }],
+          ],
+        },
+      ],
+      null,
+    );
     expect(deliverFile).toHaveBeenCalledWith(file);
     expect(wrapper.find('[data-test="export-state"]').exists()).toBe(false);
+  });
+
+  it('nimmt eine Quellenangabe der Seite mit', async () => {
+    const wrapper = mount(
+      page(`${TABLE}<p data-export-source> Quelle: Deutscher Wetterdienst, eigene Auswertung </p>`),
+      { attachTo: document.body },
+    );
+
+    await wrapper.get('[data-test="export-excel"]').trigger('click');
+    await flushPromises();
+
+    expect(vi.mocked(downloadTables).mock.lastCall?.[3]).toBe(
+      'Quelle: Deutscher Wetterdienst, eigene Auswertung',
+    );
   });
 
   it('zeigt während des Erstellens einen Hinweis und sperrt den Knopf', async () => {

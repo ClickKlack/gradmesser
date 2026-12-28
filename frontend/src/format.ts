@@ -64,6 +64,13 @@ export function formatTenths(tenths: number | null): string {
   return `${tenths < 0 ? '\u2212' : ''}${Math.floor(absolute / 10)},${absolute % 10} °C`;
 }
 
+const count = new Intl.NumberFormat('de-DE');
+
+/** Anzahl mit Tausenderpunkt, etwa „17.167“. */
+export function formatCount(value: number): string {
+  return count.format(value);
+}
+
 const shortDate = new Intl.DateTimeFormat('de-DE', {
   day: '2-digit',
   month: '2-digit',
@@ -96,6 +103,11 @@ const shortTime = new Intl.DateTimeFormat('de-DE', {
 export function formatTimestamp(timestamp: string): string {
   const date = parseTimestamp(timestamp);
   return `${shortDate.format(date)}, ${shortTime.format(date)} Uhr`;
+}
+
+/** Uhrzeit eines Zeitpunkts aus der Datenbank in Ortszeit: „20:50“ */
+export function formatClockTime(timestamp: string): string {
+  return shortTime.format(parseTimestamp(timestamp));
 }
 
 function parseTimestamp(timestamp: string): Date {

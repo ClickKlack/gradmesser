@@ -1,5 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
-import { chartPng, IMAGE_SCALE, PADDING, TITLE_HEIGHT } from '../src/export/chart-image';
+import {
+  chartPng,
+  IMAGE_SCALE,
+  PADDING,
+  SOURCE_HEIGHT,
+  TITLE_HEIGHT,
+} from '../src/export/chart-image';
 
 function fakeCanvas(blob: Blob | null, withContext = true) {
   const context = {
@@ -31,7 +37,7 @@ describe('chartPng', () => {
     const { canvas, context } = fakeCanvas(png);
     const loadImage = vi.fn().mockResolvedValue(image);
 
-    const result = await chartPng('data:svg', { width: 600, height: 300 }, 'Jahresverlauf', {
+    const result = await chartPng('data:svg', { width: 600, height: 300 }, 'Jahresverlauf', null, {
       loadImage,
       createCanvas: () => canvas as unknown as HTMLCanvasElement,
     });
@@ -46,11 +52,31 @@ describe('chartPng', () => {
     expect(context.drawImage).toHaveBeenCalledWith(image, PADDING, TITLE_HEIGHT, 600, 300);
   });
 
+  it('setzt eine Quelle als kursive Fußzeile darunter', async () => {
+    const { canvas, context } = fakeCanvas(new Blob(['png']));
+    const fonts: string[] = [];
+    context.fillText.mockImplementation(() => fonts.push(context.font));
+
+    await chartPng('data:svg', { width: 600, height: 300 }, 'Monat', 'Quelle: DWD', {
+      loadImage: vi.fn().mockResolvedValue(image),
+      createCanvas: () => canvas as unknown as HTMLCanvasElement,
+    });
+
+    expect(canvas.height).toBe((300 + TITLE_HEIGHT + PADDING + SOURCE_HEIGHT) * IMAGE_SCALE);
+    expect(context.fillText).toHaveBeenLastCalledWith(
+      'Quelle: DWD',
+      PADDING,
+      TITLE_HEIGHT + 300 + SOURCE_HEIGHT / 2,
+      600,
+    );
+    expect(fonts[1]).toContain('italic');
+  });
+
   it('scheitert ohne Zeichenbereich', async () => {
     const { canvas } = fakeCanvas(null, false);
 
     await expect(
-      chartPng('data:svg', { width: 10, height: 10 }, 'x', {
+      chartPng('data:svg', { width: 10, height: 10 }, 'x', null, {
         loadImage: async () => image,
         createCanvas: () => canvas as unknown as HTMLCanvasElement,
       }),
@@ -61,7 +87,7 @@ describe('chartPng', () => {
     const { canvas } = fakeCanvas(null);
 
     await expect(
-      chartPng('data:svg', { width: 10, height: 10 }, 'x', {
+      chartPng('data:svg', { width: 10, height: 10 }, 'x', null, {
         loadImage: async () => image,
         createCanvas: () => canvas as unknown as HTMLCanvasElement,
       }),

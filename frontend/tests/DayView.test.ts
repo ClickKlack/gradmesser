@@ -62,6 +62,7 @@ const detail: ReadingDetail = {
   reading_date: '2025-12-20',
   reading: stored,
   period: { start: '2025-12-16', end: '2025-12-20', previous_missing: false },
+  station: null,
   figures: {
     current: figure,
     min: { ...figure, value: -40, rank: null, warmest: null, coldest: null },
@@ -176,6 +177,57 @@ describe('DayView', () => {
     expect(wrapper.get('[data-test="note"]').text()).toBe('Bemerkung: Thermometer im Schatten');
     expect(wrapper.find('[data-test="previous-missing"]').exists()).toBe(false);
     expect(wrapper.get('a[href="/history?month=2025-12"]').text()).toBe('Zurück');
+  });
+
+  it('zeigt ohne Station keinen Vergleich', async () => {
+    const { wrapper } = await render();
+
+    expect(wrapper.find('[data-test="station"]').exists()).toBe(false);
+  });
+
+  it('vergleicht mit der Wetterstation in neutralen Worten', async () => {
+    vi.mocked(fetchReadingDetail).mockResolvedValue({
+      ...detail,
+      station: {
+        station_id: '00042',
+        station_name: 'Musterstadt-Süd',
+        current: { station_tenths: 37, difference_tenths: 22 },
+        min: { station_tenths: -35, difference_tenths: -5 },
+        max: { station_tenths: null, difference_tenths: null },
+      },
+    });
+    const { wrapper } = await render();
+    const station = wrapper.get('[data-test="station"]');
+
+    expect(station.get('h2').text()).toBe('Wetterstation Musterstadt-Süd');
+    expect(wrapper.get('[data-test="station-current"]').text()).toBe(
+      'Abgelesen: 3,7 °C (eigener Wert 2,2 °C höher)',
+    );
+    expect(wrapper.get('[data-test="station-min"]').text()).toBe(
+      'NT: \u22123,5 °C (eigener Wert 0,5 °C niedriger)',
+    );
+    expect(wrapper.get('[data-test="station-max"]').text()).toBe('HT: kein Vergleich');
+    expect(station.text()).toContain('Unterschiede sind normal.');
+    expect(station.text()).toContain('Quelle: Deutscher Wetterdienst, eigene Auswertung');
+    expect(station.text()).not.toMatch(/Fehler|falsch|unplausibel/);
+  });
+
+  it('nennt den Stationswert auch ohne eigenen Wert', async () => {
+    vi.mocked(fetchReadingDetail).mockResolvedValue({
+      ...detail,
+      reading: null,
+      station: {
+        station_id: '00042',
+        station_name: null,
+        current: { station_tenths: null, difference_tenths: null },
+        min: { station_tenths: -35, difference_tenths: null },
+        max: { station_tenths: 80, difference_tenths: null },
+      },
+    });
+    const { wrapper } = await render();
+
+    expect(wrapper.get('[data-test="station"] h2').text()).toBe('Wetterstation');
+    expect(wrapper.get('[data-test="station-max"]').text()).toBe('HT: 8,0 °C');
   });
 
   it('weist auf einen fehlenden vorigen Wert und unbekannte Ablesezeit hin', async () => {

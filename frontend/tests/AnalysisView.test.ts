@@ -76,12 +76,14 @@ describe('AnalysisView', () => {
       'seasons',
       'decades',
       'trend',
+      'station',
       'completeness',
       'heatmap',
       'distribution',
       'export',
     ]);
     expect(links.every((link) => link.get('svg').element.childElementCount > 0)).toBe(true);
+    expect(wrapper.get('[data-test="station"]').attributes('href')).toBe('/station/2026');
   });
 
   it('führt am Desktop auch direkt zu den Zahlentabellen', async () => {

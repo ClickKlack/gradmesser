@@ -8,7 +8,9 @@ import {
   SURFACE,
   TEXT,
   TEXT_STYLE,
+  legend,
   toDegrees,
+  withStation,
   ZERO_LINE,
 } from './common';
 
@@ -24,6 +26,8 @@ export interface YearsChartInput {
   meanLabel: string;
   seriesName: string;
   thermometerLabel: string;
+  /** Wetterstation, wenn sie eingeblendet ist; Werte in derselben Reihenfolge wie years */
+  station?: { name: string; tenths: (number | null)[] } | null;
 }
 
 /**
@@ -70,7 +74,7 @@ export function yearsChartOption(input: YearsChartInput) {
     });
   }
 
-  return {
+  const option = {
     animation: false,
     grid: { left: 56, right: 16, top: 40, bottom: 36 },
     textStyle: TEXT_STYLE,
@@ -99,4 +103,14 @@ export function yearsChartOption(input: YearsChartInput) {
       },
     ],
   };
+  const station = input.station;
+  if (!station) {
+    return option;
+  }
+  // Mit Station braucht es eine Legende; withStation schafft oben Platz für sie.
+  return withStation(
+    { ...option, legend: legend([input.seriesName]) },
+    station.name,
+    input.years.map((row, index) => [row.year, toDegrees(station.tenths[index])]),
+  );
 }

@@ -73,6 +73,11 @@ final class StatisticsAction
         if ($args['view'] === 'frost') {
             return $this->responder->respond($response, $this->statistics->frostAndHeat());
         }
+        if ($args['view'] === 'station') {
+            return $year === null
+                ? $this->responder->respond($response, ['code' => 'invalid_period'], 422)
+                : $this->responder->respond($response, $this->statistics->station($year));
+        }
         if ($args['view'] === 'year') {
             return $year === null
                 ? $this->responder->respond($response, ['code' => 'invalid_period'], 422)

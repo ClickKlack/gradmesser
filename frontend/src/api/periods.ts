@@ -1,6 +1,6 @@
 import { ApiError, type ApiClient } from './client';
 import { asFields, isInt, isListOf, isNumberOrNull, isTenths } from './guards';
-import { READING_FIELDS } from './history';
+import { isStationHeader, READING_FIELDS, type StationHeader } from './history';
 import type { FieldSummary, PerField, ReferencePeriod } from './statistics';
 
 /** Ein Jahr einer Reihe über die Jahre: Monat oder Jahreszeit. */
@@ -20,10 +20,16 @@ export interface RankEntry {
   mean_tenths: number;
 }
 
+/** Ein Jahr in A6; mit Station auch ihr Mittel über dieselben Stichtage. */
+export interface MonthYear extends PeriodYear {
+  station_mean_tenths?: number | null;
+  station_n?: number;
+}
+
 export interface MonthOverYearsField {
   summary: FieldSummary;
   reference: FieldSummary;
-  years: PeriodYear[];
+  years: MonthYear[];
   ranking: RankEntry[];
 }
 
@@ -31,6 +37,7 @@ export interface MonthOverYearsField {
 export interface MonthOverYears extends PerField<MonthOverYearsField> {
   month: number;
   reference_period: ReferencePeriod;
+  station: StationHeader | null;
 }
 
 export const SEASONS = ['winter', 'spring', 'summer', 'autumn'] as const;
@@ -117,13 +124,23 @@ function perField(value: unknown, check: (item: unknown) => boolean): boolean {
   return fields !== null && READING_FIELDS.every((field) => check(fields[field]));
 }
 
-function isMonthField(value: unknown): boolean {
+function isMonthYear(value: unknown, withStation: boolean): boolean {
+  const fields = asFields(value);
+  if (fields === null || !isPeriodYear(value)) {
+    return false;
+  }
+  return withStation
+    ? isNumberOrNull(fields.station_mean_tenths) && isInt(fields.station_n)
+    : fields.station_mean_tenths === undefined && fields.station_n === undefined;
+}
+
+function isMonthField(value: unknown, withStation: boolean): boolean {
   const fields = asFields(value);
   return (
     fields !== null &&
     isSummary(fields.summary) &&
     isSummary(fields.reference) &&
-    isListOf(fields.years, isPeriodYear) &&
+    isListOf(fields.years, (year) => isMonthYear(year, withStation)) &&
     isListOf(fields.ranking, isRankEntry)
   );
 }
@@ -134,7 +151,8 @@ export function isMonthOverYears(value: unknown): value is MonthOverYears {
     fields !== null &&
     isInt(fields.month) &&
     isPeriod(fields.reference_period) &&
-    perField(value, isMonthField)
+    (fields.station === null || isStationHeader(fields.station)) &&
+    perField(value, (field) => isMonthField(field, fields.station !== null))
   );
 }
 

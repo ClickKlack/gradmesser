@@ -9,6 +9,7 @@ import ExportBar from '../components/ExportBar.vue';
 import ChartView from '../components/ChartView.vue';
 import FieldChoice from '../components/FieldChoice.vue';
 import PageHeader from '../components/PageHeader.vue';
+import StationToggle from '../components/StationToggle.vue';
 import { FIELD_KEYS } from '../fields';
 import {
   formatDayMonth,
@@ -20,6 +21,7 @@ import {
   formatTenths,
 } from '../format';
 import { t } from '../i18n';
+import { showStation, stationLabel } from '../station-view';
 import { berlinClock } from '../target-time';
 
 /** Jahr aus der Adresse, vierstellig. */
@@ -88,6 +90,12 @@ const unreliable = computed(() =>
   ),
 );
 
+/** Name der Station, solange sie eingeblendet ist, sonst null. */
+const stationName = computed(() => {
+  const station = statistics.value?.station ?? null;
+  return station !== null && showStation.value ? stationLabel(station) : null;
+});
+
 const chartOption = computed(() =>
   statistics.value === null
     ? null
@@ -98,6 +106,7 @@ const chartOption = computed(() =>
         seriesName: String(yearNumber.value),
         medianName: t('yearMedianName', period.value),
         bandName: t('yearBandName', period.value),
+        stationName: stationName.value,
       }),
 );
 
@@ -111,13 +120,20 @@ const pointLine = computed(() => {
     date: formatDayMonth(slot.reading_date),
     value: formatTenths(slot[`${field.value}_tenths`]),
   };
-  return band === null
-    ? t('yearPointLineNoBand', values)
-    : t('yearPointLine', {
-        ...values,
-        median: `${formatMeanDegrees(band.median)} °C`,
-        p10: formatMeanDegrees(band.p10),
-        p90: formatMeanDegrees(band.p90),
+  const line =
+    band === null
+      ? t('yearPointLineNoBand', values)
+      : t('yearPointLine', {
+          ...values,
+          median: `${formatMeanDegrees(band.median)} °C`,
+          p10: formatMeanDegrees(band.p10),
+          p90: formatMeanDegrees(band.p90),
+        });
+  return stationName.value === null
+    ? line
+    : t('stationPointValue', {
+        line,
+        value: formatTenths(slot[`station_${field.value}_tenths`] ?? null),
       });
 });
 
@@ -201,10 +217,12 @@ watch(
         <section class="card stack">
           <h2 class="section-title">{{ t('yearCourseTitle') }}</h2>
           <FieldChoice v-model="field" />
+          <StationToggle v-if="statistics.station" :field="field" />
           <ChartView
             v-if="chartOption"
             downloadable
             :option="chartOption"
+            :source="stationName ? t('stationComparisonSource') : null"
             :label="t('yearChartLabel', { field: t(FIELD_KEYS[field]), year })"
             @point="point = $event"
           />

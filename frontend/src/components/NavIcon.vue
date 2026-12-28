@@ -22,6 +22,7 @@ export type NavIconName =
   | 'decades'
   | 'trend'
   | 'completeness'
+  | 'station'
   | 'heatmap'
   | 'distribution'
   | 'add-device'
@@ -128,6 +129,12 @@ defineProps<{ name: NavIconName }>();
     <template v-else-if="name === 'completeness'">
       <rect x="3" y="3" width="18" height="18" rx="2" />
       <path d="M8 12l3 3 5-6" />
+    </template>
+    <template v-else-if="name === 'station'">
+      <path d="M12 3v18" />
+      <path d="M8 21h8" />
+      <path d="M12 6l6-2v5l-6-1" />
+      <circle cx="12" cy="13" r="2" />
     </template>
     <template v-else-if="name === 'heatmap'">
       <rect x="3" y="3" width="5" height="5" rx="1" fill="currentColor" />

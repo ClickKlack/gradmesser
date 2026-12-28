@@ -33,6 +33,7 @@ import { t } from '../i18n';
 import { offlineStore } from '../offline';
 import { readRecentReadings } from '../offline/recent-readings';
 import { currentSession } from '../session';
+import { describeDifference, stationLabel } from '../station-view';
 import { berlinClock } from '../target-time';
 import { createUuid } from '../uuid';
 import { useWideScreen } from '../wide-screen';
@@ -66,6 +67,33 @@ watch(wide, (isWide) => {
 });
 
 const COLUMN_KEYS = FIELD_KEYS;
+
+/** Eine Zeile je Messgröße: Stationswert und Unterschied in neutralen Worten (SPEC 7.5). */
+const stationLines = computed(() => {
+  const station = detail.value?.station ?? null;
+  if (station === null) {
+    return [];
+  }
+  return READING_FIELDS.map((name) => {
+    const entry = station[name];
+    const label = t(COLUMN_KEYS[name]);
+    if (entry.station_tenths === null) {
+      return { name, text: t('stationDayNone', { field: label }) };
+    }
+    const value = formatTenths(entry.station_tenths);
+    return {
+      name,
+      text:
+        entry.difference_tenths === null
+          ? t('stationDayOnly', { field: label, station: value })
+          : t('stationDayLine', {
+              field: label,
+              station: value,
+              difference: describeDifference(entry.difference_tenths),
+            }),
+    };
+  });
+});
 
 const isAdmin = computed(() => currentSession.value?.user.role === 'admin');
 const previous = computed(() => previousReadingDate(props.date));
@@ -398,6 +426,17 @@ watch(
               {{ t('dayEnter') }}
             </button>
           </template>
+        </section>
+
+        <section v-if="detail.station" class="card stack" data-test="station">
+          <h2 class="section-title">{{ stationLabel(detail.station) }}</h2>
+          <p v-for="line in stationLines" :key="line.name" :data-test="`station-${line.name}`">
+            {{ line.text }}
+          </p>
+          <div class="chart-notes">
+            <p>{{ t('stationHelp') }}</p>
+            <p class="chart-source" data-export-source>{{ t('stationComparisonSource') }}</p>
+          </div>
         </section>
 
         <section class="card stack">

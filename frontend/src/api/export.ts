@@ -40,7 +40,13 @@ export function downloadTables(
   title: string,
   fileName: string,
   tables: ExportTable[],
+  source: string | null = null,
   client: FileClient = api,
 ): Promise<DownloadedFile> {
-  return client.download('POST', '/export/table', { title, file_name: fileName, tables });
+  return client.download('POST', '/export/table', {
+    title,
+    file_name: fileName,
+    tables,
+    ...(source === null ? {} : { source }),
+  });
 }

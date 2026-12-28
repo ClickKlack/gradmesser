@@ -5,6 +5,41 @@ import { isReading, type Reading } from './readings';
 export type ReadingField = 'current' | 'min' | 'max';
 export const READING_FIELDS: ReadingField[] = ['current', 'min', 'max'];
 
+/** Die eingetragene Wetterstation, auf der ein Vergleich beruht (SPEC 7.5). */
+export interface StationHeader {
+  station_id: string;
+  station_name: string | null;
+}
+
+/** Stationswert und Unterschied (eigener Wert minus Station) für eine Messgröße. */
+export interface StationDifference {
+  station_tenths: number | null;
+  difference_tenths: number | null;
+}
+
+export type DayStation = StationHeader & { [field in ReadingField]: StationDifference };
+
+export function isStationHeader(value: unknown): value is StationHeader {
+  const fields = asFields(value);
+  return (
+    fields !== null &&
+    typeof fields.station_id === 'string' &&
+    (fields.station_name === null || typeof fields.station_name === 'string')
+  );
+}
+
+function isDayStation(value: unknown): value is DayStation {
+  const fields = asFields(value);
+  return (
+    fields !== null &&
+    isStationHeader(value) &&
+    READING_FIELDS.every((field) => {
+      const entry = asFields(fields[field]);
+      return entry !== null && isTenths(entry.station_tenths) && isTenths(entry.difference_tenths);
+    })
+  );
+}
+
 /** Gespeicherte Ablesung mit Bemerkung, wie sie Liste und Detail liefern. */
 export interface StoredReading extends Reading {
   note: string | null;
@@ -48,6 +83,8 @@ export interface ReadingDetail {
   period: { start: string; end: string; previous_missing: boolean };
   figures: { [field in ReadingField]: Figure };
   years: YearRow[];
+  /** null, solange keine Wetterstation eingetragen ist */
+  station: DayStation | null;
 }
 
 export type DeleteOutcome = { kind: 'deleted' } | { kind: 'conflict' } | { kind: 'notFound' };
@@ -121,7 +158,8 @@ export function isReadingDetail(value: unknown): value is ReadingDetail {
     typeof period.previous_missing === 'boolean' &&
     READING_FIELDS.every((field) => isFigure(figures[field])) &&
     Array.isArray(fields.years) &&
-    fields.years.every(isYearRow)
+    fields.years.every(isYearRow) &&
+    (fields.station === null || isDayStation(fields.station))
   );
 }
 

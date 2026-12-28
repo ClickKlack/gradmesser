@@ -48,6 +48,7 @@ export function monthOverYearsData(): MonthOverYears {
   return {
     month: 7,
     reference_period: { start_year: 1996, end_year: 2025 },
+    station: null,
     current: monthField(),
     min: { ...monthField(), ranking: [] },
     max: monthField(),
