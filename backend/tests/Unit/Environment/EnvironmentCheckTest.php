@@ -31,6 +31,7 @@ final class EnvironmentCheckTest extends TestCase
                 '✓ PHP ab 8.2.0: 8.2.0',
                 '✓ Erweiterung pdo_sqlite', '✓ Erweiterung zip', '✓ Erweiterung mbstring', '✓ Erweiterung gd',
                 '✓ Erweiterung xml', '✓ Erweiterung intl', '✓ Erweiterung curl', '✓ Erweiterung openssl',
+                '✓ SQLite ab 3.38.0: 3.45.1',
                 '✓ Logordner beschreibbar',
                 '✓ Datenbankordner beschreibbar',
                 '✓ Datenbank aktuell',
@@ -48,6 +49,20 @@ final class EnvironmentCheckTest extends TestCase
         $lines = $this->lines($this->check(phpVersion: '8.1.27'));
 
         self::assertContains('✗ PHP ab 8.2.0: vorhanden ist 8.1.27', $lines);
+    }
+
+    public function testOldSqliteFails(): void
+    {
+        $lines = $this->lines($this->check(sqliteVersion: '3.7.17'));
+
+        self::assertContains('✗ SQLite ab 3.38.0: vorhanden ist 3.7.17', $lines);
+    }
+
+    public function testSqliteWithoutPdoSqliteFails(): void
+    {
+        $lines = $this->lines($this->check(sqliteVersion: null));
+
+        self::assertContains('✗ SQLite ab 3.38.0: nicht ermittelbar, pdo_sqlite fehlt', $lines);
     }
 
     public function testMissingExtensionFails(): void
@@ -144,6 +159,7 @@ final class EnvironmentCheckTest extends TestCase
      */
     private function check(
         string $phpVersion = '8.2.0',
+        ?string $sqliteVersion = '3.45.1',
         ?\Closure $extensions = null,
         ?\Closure $writable = null,
         ?\Closure $pending = null,
@@ -151,6 +167,7 @@ final class EnvironmentCheckTest extends TestCase
     ): EnvironmentCheck {
         return new EnvironmentCheck(
             $phpVersion,
+            $sqliteVersion,
             $extensions ?? static fn (string $name): bool => true,
             $writable ?? static fn (string $directory): bool => true,
             $pending ?? static fn (): array => [],

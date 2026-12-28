@@ -55,8 +55,8 @@ self.addEventListener('push', (event) => {
         await self.registration.showNotification(notice.title, {
           body: notice.body,
           tag: notice.tag,
-          icon: '/icons/icon-192.png',
-          badge: '/icons/icon-192.png',
+          icon: '/app-icons/icon-192.png',
+          badge: '/app-icons/icon-192.png',
           data: { url: notice.url },
         });
       }

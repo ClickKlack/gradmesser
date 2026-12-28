@@ -4,7 +4,7 @@ Web-App zur Erfassung und Auswertung privater Temperaturmessungen, sechsmal im M
 
 ## Voraussetzungen
 
-- PHP ab 8.2 mit `pdo_sqlite`, `mbstring`, `intl`, `zip`, `gd`, `xml`, `curl`, `openssl`; für die Testabdeckung Xdebug oder PCOV
+- PHP ab 8.2 mit `pdo_sqlite` (SQLite ab 3.38), `mbstring`, `intl`, `zip`, `gd`, `xml`, `curl`, `openssl`; für die Testabdeckung Xdebug oder PCOV
 - Composer 2
 - Node.js mit npm (nur zum Bauen und Testen)
 - [gitleaks](https://github.com/gitleaks/gitleaks) für den Hook vor dem Commit
@@ -123,7 +123,7 @@ Am Anfang jedes Monats verschickt der Cron die Liste des Vormonats per Mail (ab 
 
 ## Deployment
 
-Ausgeliefert wird per rsync über SSH (SPEC 13.7). Auf dem Server braucht es SSH-Zugang, rsync und PHP ab 8.2 mit `pdo_sqlite`; der Webroot der Domain zeigt auf den Unterordner `public/`.
+Ausgeliefert wird per rsync über SSH (SPEC 13.7). Auf dem Server braucht es SSH-Zugang, rsync und PHP ab 8.2 mit `pdo_sqlite` und SQLite ab 3.38. Manche Hoster bieten mehrere PHP-Builds an, von denen nur einige eine aktuelle SQLite haben; `bin/check-environment` zeigt die Version. `DEPLOY_PHP`, Cron und PHP der Domain müssen denselben Build nutzen; der Webroot der Domain zeigt auf den Unterordner `public/`.
 
 **Einmal einrichten:**
 

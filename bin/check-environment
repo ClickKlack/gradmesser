@@ -26,8 +26,12 @@ try {
 }
 echo "✓ Konfiguration vollständig\n";
 
+$sqlite = extension_loaded('pdo_sqlite')
+    ? (new PDO('sqlite::memory:'))->query('SELECT sqlite_version()')->fetchColumn()
+    : null;
 $check = new EnvironmentCheck(
     PHP_VERSION,
+    is_string($sqlite) ? $sqlite : null,
     static fn (string $extension): bool => extension_loaded($extension),
     static fn (string $directory): bool => is_dir($directory) && is_writable($directory),
     static fn (): array => array_map(

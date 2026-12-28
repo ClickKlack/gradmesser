@@ -8,7 +8,7 @@ import { formatLongDate } from '../format';
 import { t } from '../i18n';
 
 // Liegt in public/ und wird nicht gebündelt; als Bindung bleibt der Pfad unverändert.
-const ICON_URL = '/icons/icon-192.png';
+const ICON_URL = '/app-icons/icon-192.png';
 const DWD_URL = 'https://www.dwd.de/';
 const CC_BY_URL = 'https://creativecommons.org/licenses/by/4.0/deed.de';
 
